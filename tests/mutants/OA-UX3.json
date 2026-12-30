@@ -1,0 +1,421 @@
+{
+  "package": "OA-UX3",
+  "note": "Killer mutants of package OA-UX3 (repair notes and \"Replace key\" of the accesses with a key, the redirect to another sign-in, diagnostics OA-I-09, system health OA-I-11, the reminder to revoke a key). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-05-1",
+      "description": "the client diagnostics hold the key (OA-1 M-05, checked again through the diagnostics of an entry, OA-I-09)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            \"rate_headers_unusable\": self._unusable_headers,\n",
+      "replace": "            \"rate_headers_unusable\": self._unusable_headers,\n            \"key\": self._key.reveal(),\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id"
+      ]
+    },
+    {
+      "id": "M-71-1",
+      "description": "the request ID of an error reaches the diagnostics instead of its category (OA-1 M-71, OA-I-09)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        self._last_error = category\n",
+      "replace": "        self._last_error = (answer.problem.request_id if answer.problem else None) or category\n",
+      "killers": [
+        "tests/test_open_web_api_client.py::test_the_diagnostics_hold_no_key_gateway_or_request_id",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-1",
+      "description": "the diagnostics of an access with a key hold its credentials",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "    extras: dict[str, Any] = {}\n",
+      "replace": "    extras: dict[str, Any] = {\n        \"credentials\": runtime.entry.data[\"connections\"][connection_id][\"credentials\"]\n    }\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-2",
+      "description": "the module note names the gateway ID instead of the running number",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "{\"binding\": bindings[binding], \"note\": notes[gateway]}",
+      "replace": "{\"binding\": gateway, \"note\": notes[gateway]}",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-3",
+      "description": "\"Replace key\" saves without naming the systems the key does not reach",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "    async def _owa_checked(self) -> ConfigFlowResult:\n        return await self._save(confirmed=())\n",
+      "replace": "    async def _owa_checked(self) -> ConfigFlowResult:\n        return await self._save(confirmed=self._missing())\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-4",
+      "description": "the confirmation of the missing systems is lost (they never rest as not_listed)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        return await self._save(confirmed=self._missing())\n",
+      "replace": "        return await self._save(confirmed=())\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-5",
+      "description": "the end page of \"Replace key\" loses the link to revoke the old key",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                    \"count\": str(len(missing)),\n                    \"keys_url\": KEYS_URL,\n",
+      "replace": "                    \"count\": str(len(missing)),\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-6",
+      "description": "the page after removing an access with a key loses the reminder to revoke it",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "                        edit, \"connection_removed_key\", {\"keys_url\": KEYS_URL}\n",
+      "replace": "                        edit, \"connection_removed\", None\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s13_removing_a_key_access_reminds_to_revoke_it"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-7",
+      "description": "a partial removal of entries without a source ends the note",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if left is not None and left.count:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_repair_lists_and_removes_only_what_is_selected"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-8",
+      "description": "a switched-off access keeps its notes",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "connection.kind != OPEN_WEB_API_KIND or settings.get(\"enabled\") is False",
+      "replace": "connection.kind != OPEN_WEB_API_KIND",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s02_no_reminder_without_a_readable_date"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-9",
+      "description": "a note no longer needed is never removed",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "    for issue_id in raised.keys() - wanted.keys():\n        ir.async_delete_issue(hass, DOMAIN, issue_id)\n",
+      "replace": "    for issue_id in raised.keys() - wanted.keys():\n        pass\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s04_the_notes_are_raised_changed_and_removed",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s05_the_notes_follow_the_runtime_and_the_clock"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-10",
+      "description": "the hourly check runs also for an entry without an access with a key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "        if keys and self._timer is None:\n",
+      "replace": "        if self._timer is None:\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s05_the_notes_follow_the_runtime_and_the_clock"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-11",
+      "description": "the redirect sees an open sign-in where there is none (the generator is always true)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if any(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):\n            return self.async_abort(reason=REAUTH_OPEN)\n",
+      "replace": "        if entry.async_get_active_flows(self.hass, {SOURCE_REAUTH}):\n            return self.async_abort(reason=REAUTH_OPEN)\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-12",
+      "description": "system health counts an access with a key as a local access",
+      "file": "custom_components/bosch_buderus_heating/system_health.py",
+      "search": "(cloud if is_cloud_kind(connection.kind) else local)",
+      "replace": "(cloud if connection.kind == \"singlekey_cloud\" else local)",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s11_system_health_counts_the_api_as_cloud_with_budget"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-13",
+      "description": "the reminder comes one day late (the lead of 3 days for a key of 7 days)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_key_entry.py",
+      "search": "    if days <= 7:\n        return 3\n",
+      "replace": "    if days <= 7:\n        return 2\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s01_the_reminder_follows_the_stored_date"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-14",
+      "description": "a note of an access still without facts is deleted (unknown taken as resolved, RV-OA-UX3 K-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "            keep(key, None, READ_ONLY_PREFIX, ACCESS_ENDED_PREFIX)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s14_an_ignored_note_survives_a_reload_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-15",
+      "description": "the module notes of every gateway reach the diagnostics, also of other entries (RV-1, W-1)",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "            {\"binding\": bindings[binding], \"note\": notes[gateway]}\n            for binding, gateway in own.items()\n            if isinstance(notes.get(gateway), str)\n",
+      "replace": "            {\"binding\": 1, \"note\": note}\n            for note in notes.values()\n            if isinstance(note, str)\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-16",
+      "description": "the redirect starts a second sign-in while one is open (RV-4, KL-3)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if any(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):\n            return self.async_abort(reason=REAUTH_OPEN)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-17",
+      "description": "\"Replace key\" opens although the Open Web API is switched off (RV-7, KL-4)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        if found is None or not open_web_api_offered():\n",
+      "replace": "        if found is None:\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s08_replace_key_ends_when_the_access_is_gone"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-18",
+      "description": "the raised notes are read once and kept: a note a flow removed is not raised again (KL-5)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "        raised = raised_notes(self.hass, self.entry.entry_id)\n",
+      "replace": "        raised = self.__dict__.setdefault(\n            \"_kept\", raised_notes(self.hass, self.entry.entry_id)\n        )\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s15_a_note_a_flow_removed_comes_back_while_needed"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-19",
+      "description": "the diagnostics never say the writes passed their target (F-36)",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "                \"above_write_target\": bool(exceeded(gateway)),\n",
+      "replace": "                \"above_write_target\": False,\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s16_the_diagnostics_name_many_changes_by_automations"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-20",
+      "description": "the diagnostics count another purpose as writes (F-36)",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "Purpose.WRITE.value",
+      "replace": "Purpose.DISCOVERY.value",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s16_the_diagnostics_name_many_changes_by_automations",
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s10_the_diagnostics_name_kind_budget_and_the_last_429"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-21",
+      "description": "an inactive note after a restart counts as raised: it never becomes active again (K-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "        and issue.active\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s14_an_ignored_note_survives_a_reload_and_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-22",
+      "description": "the redirect ends with an entry, so Home Assistant removes the note (KL-3)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "        return self.async_abort(reason=REAUTH_STARTED)\n",
+      "replace": "        return self.async_create_entry(data={})\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s09_the_redirect_starts_the_sign_in_of_another_access"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-23",
+      "description": "the third group is ticked beforehand (AENDERUNGEN 0f no. 23)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                fields[vol.Optional(self.REMOVE_ACTIVE, default=[])] = _entity_choice(\n",
+      "replace": "                fields[vol.Optional(self.REMOVE_ACTIVE, default=list(offered.active_untouched))] = _entity_choice(\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-24",
+      "description": "a name, an area or a label does not keep an enabled entry out of the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if entity.disabled_by is not None or _user_customised(entity):\n",
+      "replace": "    if entity.disabled_by is not None:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-25",
+      "description": "an automation or a script does not keep an enabled entry out of the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    return not (_referenced(hass, entity.entity_id) or _grouped(hass, entity.entity_id))\n",
+      "replace": "    return not _grouped(hass, entity.entity_id)\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group",
+        "tests/test_local_only_cleanup.py::test_without_candidates_the_repair_has_no_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-26",
+      "description": "no third group: enabled entries are never offered",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        if in_use and not active_untouched(hass, entity):\n",
+      "replace": "        if in_use:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group",
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-27",
+      "description": "the ticked entries of the third group are not removed",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    allowed = {*offered.no_source, *offered.unit_mismatch, *offered.active_untouched}\n",
+      "replace": "    allowed = {*offered.no_source, *offered.unit_mismatch}\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-28",
+      "description": "the third group does not count for the notice",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            len(self.no_source) + len(self.unit_mismatch) + len(self.active_untouched)\n",
+      "replace": "            len(self.no_source) + len(self.unit_mismatch)\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-29",
+      "description": "the field of the third group misses in the repair",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "            if offered.active_untouched:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_the_third_group_is_never_ticked"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-30",
+      "description": "mutant RV2-1 of the review (round 2): without facts the note \"not supported\" stays for every bound system, also a switched-off one (RV-OA-UX3 round 2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api_repairs.py",
+      "search": "            for binding, _gateway in switched_on:\n                keep(key, binding, NOT_SUPPORTED_PREFIX)\n",
+      "replace": "            for binding in bound_gateways(snapshot, key):\n                keep(key, binding, NOT_SUPPORTED_PREFIX)\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s14_a_switched_off_system_loses_its_note_without_facts"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-31",
+      "description": "mutant RV3-1 of the review (round 3): an icon or \"hidden by the user\" does not keep an enabled entry out of the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if entity.disabled_by is not None or _user_customised(entity):\n",
+      "replace": "    if entity.disabled_by is not None or bool(entity.name or entity.area_id or entity.labels):\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-32",
+      "description": "mutant RV3-2 of the review (round 3): an entry a device disabled lands in the third group",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    if entity.disabled_by is not None or _user_customised(entity):\n",
+      "replace": "    if entity.disabled_by is er.RegistryEntryDisabler.USER or _user_customised(entity):\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-33",
+      "description": "mutant RV3-3 of the review (round 3): a later entry of the third group is offered without its own two checks",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            tuple(item for item in self.active_untouched if item in allowed),\n",
+      "replace": "            self.active_untouched,\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_a_later_active_candidate_needs_its_own_two_checks"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-34",
+      "description": "a scene does not keep an enabled entry out of the third group (RV-OA-UX3 round 3 W-1)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            if scenes is None or scenes.scenes_with_entity(hass, entity_id):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-35",
+      "description": "a group does not keep an enabled entry out of the third group (RV-OA-UX3 round 3 W-1)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            if groups_with_entity(hass, entity_id):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-36",
+      "description": "scenes whose platform is not loaded count as no scene (not in doubt in use)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "            if scenes is None or scenes.scenes_with_entity(hass, entity_id):\n",
+      "replace": "            if scenes is not None and scenes.scenes_with_entity(hass, entity_id):\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-37",
+      "description": "the page of \"Replace key\" does not name the days left of the note (RV-OA-UX3 round 3 K-1)",
+      "file": "custom_components/bosch_buderus_heating/repairs.py",
+      "search": "                \"days\": days,\n",
+      "replace": "                \"days\": \"0\",\n",
+      "killers": [
+        "tests/test_oa_ux3_repairs.py::test_oa_ux3_s06_replace_key_names_the_missing_and_saves_once"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-38",
+      "description": "a group helper made in the user interface does not keep an enabled entry out of the third group (RV-OA-UX3 round 4 W-1)",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "        if entity_id in _group_members(hass):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    },
+    {
+      "id": "M-OA-UX3-39",
+      "description": "mutant RV4-1 of the review (round 4): a failing lookup of scenes, groups or group helpers counts as not in use",
+      "file": "custom_components/bosch_buderus_heating/local_only_cleanup.py",
+      "search": "    except Exception:  # in doubt the entity is in use\n        return True\n    return False\n\n\ndef _group_members",
+      "replace": "    except Exception:  # in doubt the entity is in use\n        return False\n    return False\n\n\ndef _group_members",
+      "killers": [
+        "tests/test_local_only_cleanup.py::test_an_active_untouched_entry_is_the_third_group"
+      ]
+    }
+  ]
+}

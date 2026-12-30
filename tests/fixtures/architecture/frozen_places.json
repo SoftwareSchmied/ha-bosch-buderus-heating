@@ -209,9 +209,6 @@
     "startup_data.py": {
       "value:bosch": 1,
       "value:buderus": 1
-    },
-    "system_health.py": {
-      "name:CLOUD_KIND": 1
     }
   },
   "R-2": {

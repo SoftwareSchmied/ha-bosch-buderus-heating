@@ -1533,47 +1533,15 @@ async def test_oa_p13_update_entity_every_minute_for_a_day(
         assert most <= 0.6 * QUOTA, (most, dict(purposes))
 
 
-WRITE_HINT_WORDS = ("write target", "many changes")
-WRITE_HINT_KEYS = ("write_target", "many_changes")
-
-
-def flagged(data: Any, names: tuple[str, ...], where: str = "") -> str | None:
-    """The first entry of the diagnostics whose key holds one of ``names``
-    and whose value is true (its place), None without one."""
-    if isinstance(data, dict):
-        for key, value in data.items():
-            place = f"{where}/{key}"
-            if any(name in str(key) for name in names) and value:
-                return place
-            if (found := flagged(value, names, place)) is not None:
-                return found
-    elif isinstance(data, list):
-        for index, value in enumerate(data):
-            if (found := flagged(value, names, f"{where}/{index}")) is not None:
-                return found
-    return None
-
-
-async def write_hint(
-    harness: ModeHarness, records: list[logging.LogRecord]
-) -> str | None:
-    """F-36: the integration names the changes above the write target, as a
-    message at the change (a line of the integration at INFO or above that
-    names the write target or the many changes) or in its diagnosis (a true
-    entry named for it); None without either."""
-    for record in records:
-        text = record.getMessage()
-        if (
-            record.name.startswith(INTEGRATION)
-            and record.levelno >= logging.INFO
-            and any(word in text.lower() for word in WRITE_HINT_WORDS)
-        ):
-            return text[:200]
+async def write_flags(harness: ModeHarness) -> list[dict[str, Any]]:
+    """F-36 (AENDERUNGEN 0f no. 24): the entries "writes" of the accesses
+    with a key in the diagnostics of the entry, per binding the writes of
+    24 h and whether they passed the write target."""
     assert harness.entry is not None
     data = await diagnostics.async_get_config_entry_diagnostics(
         harness.hass, harness.entry
     )
-    return flagged(data, WRITE_HINT_KEYS)
+    return [row for access in data["connections"] for row in access.get("writes", ())]
 
 
 @multiday_run
@@ -1589,8 +1557,8 @@ async def test_oa_p14_ninety_six_changes_a_day(
     a control: every change reaches the Open Web API, no 429 of the rule
     default, within 0.8 q; the writes pass the write target (0.15 q) and the
     main readings are thinned then (fewer than one per main interval); the
-    integration names the many changes at the change or in its diagnosis
-    (F-36; known gap OA-UX2)."""
+    diagnostics name the writes of 24 h of the binding and that they passed
+    the write target (F-36, AENDERUNGEN 0f no. 24)."""
     caplog.set_level(logging.INFO, logger=INTEGRATION)
     async with long_run(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, monkeypatch=monkeypatch
@@ -1618,13 +1586,14 @@ async def test_oa_p14_ninety_six_changes_a_day(
         assert purposes[str(Purpose.WRITE)] >= 96
         assert above
         assert len(core) < DAY / main, (len(core), main)
-        known_gap(
-            await write_hint(harness, caplog.records) is not None,
-            f"{HINTS} (F-36: message at the change, diagnosis of many changes)",
-            f"{purposes[str(Purpose.WRITE)]} write requests in 24 h above the"
-            " write target of 0.15 q: no message at a change and no entry of"
-            " the diagnostics names them",
-        )
+        flags = await write_flags(harness)
+        assert len(flags) == 1 and set(flags[0]) == {
+            "binding",
+            "writes_24h",
+            "above_write_target",
+        }, flags
+        assert flags[0]["binding"] == 1 and flags[0]["above_write_target"] is True
+        assert 0.15 * QUOTA <= flags[0]["writes_24h"] <= purposes[str(Purpose.WRITE)]
 
 
 # ------------------------------------------------------------------ OA-P-16

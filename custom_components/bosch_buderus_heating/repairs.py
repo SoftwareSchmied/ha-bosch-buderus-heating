@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, cast
@@ -14,6 +14,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
     ConfigFlowContext,
+    ConfigFlowResult,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -23,11 +24,13 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     # Home Assistant 2026.3 has no runtime alias; annotations stay lazy.
     from homeassistant.components.repairs import RepairsFlowResult
 
+from .access_types import reauthenticates
 from .cloud_change_notes import NO_VALUES, NO_VALUES_PREFIX, no_values_issue_id
 from .configuration import CLOUD_KIND, ConfigurationError
 from .configuration_access import EntryConfiguration
@@ -35,6 +38,8 @@ from .configuration_management import (
     TARGETS_NOT_FOUND_PREFIX,
     ConfigurationManagement,
     ConnectionEdit,
+    not_found_bindings,
+    section,
 )
 from .connection_runtime import (
     REAUTH_WAITING_KEY,
@@ -77,6 +82,37 @@ from .local_only_cleanup import TRANSLATION_KEY as WITHOUT_SOURCE_KEY
 from .local_only_cleanup import async_offered, async_remove_selected
 from .local_only_cleanup import issue_id as without_source_issue_id
 from .log_helpers import log_failure
+from .managed_open_web_api import OPEN_WEB_API_KIND
+from .open_web_api_flow import (
+    KEYS_URL,
+    STEP_KEY,
+    STEP_KEY_STEPS,
+    STEP_MISSING,
+    STEP_SAVE_MISSING,
+    KeyEntryPoint,
+    OpenWebApiKeyPages,
+    link_placeholders,
+    open_web_api_offered,
+)
+from .open_web_api_key_entry import (
+    GATEWAY_NOT_IN_ACCOUNT,
+    MISSING_NOT_CONFIRMED,
+    WRONG_ACCOUNT,
+    KeyCheck,
+    KeyEntryError,
+    ListResult,
+    apply_key,
+    bound_gateways,
+    check_key,
+)
+from .open_web_api_repairs import (
+    ACCESS_ENDED_PREFIX,
+    EXPIRES_SOON_PREFIX,
+    NOT_SUPPORTED_PREFIX,
+    READ_ONLY_PREFIX,
+    TRANSLATION_KEYS,
+    days_left,
+)
 from .repair_scope import repair_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -681,12 +717,15 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
 
     The list appears only here: the entries the integration disabled that
     nobody uses (selected) and the entries beside a cloud sensor with
-    another unit (8C-c, rule 7; removed only when selected). Each is checked
-    again right before it is removed.
+    another unit (8C-c, rule 7; removed only when selected), and the enabled
+    entries nobody touched (AENDERUNGEN 0f no. 23; never selected, Home
+    Assistant cannot tell about dashboards). Each is checked again right
+    before it is removed.
     """
 
     REMOVE = "remove"
     REMOVE_UNIT_MISMATCH = "remove_unit_mismatch"
+    REMOVE_ACTIVE = "remove_active"
 
     def __init__(self, entry_id: str, target_id: str, issue_id: str) -> None:
         self._entry_id, self._target_id = entry_id, target_id
@@ -718,6 +757,10 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
                 fields[vol.Optional(self.REMOVE_UNIT_MISMATCH, default=[])] = (
                     _entity_choice(offered.unit_mismatch)
                 )
+            if offered.active_untouched:
+                fields[vol.Optional(self.REMOVE_ACTIVE, default=[])] = _entity_choice(
+                    offered.active_untouched
+                )
             return self.async_show_form(
                 step_id="confirm",
                 data_schema=vol.Schema(fields),
@@ -734,10 +777,24 @@ class EntitiesWithoutSourceRepairFlow(RepairsFlow):
                 for item in user_input.get(self.REMOVE_UNIT_MISMATCH, ())
                 if item in offered.unit_mismatch
             ),
+            *(
+                item
+                for item in user_input.get(self.REMOVE_ACTIVE, ())
+                if item in offered.active_untouched
+            ),
         }
         await async_remove_selected(
             self.hass, self._entry_id, self._target_id, selected
         )
+        left = await async_offered(self.hass, self._entry_id, self._target_id)
+        if left is not None and left.count:
+            # Home Assistant removes the note when a flow ends with an entry:
+            # only once nothing is left (an empty choice or one group kept
+            # leaves the note, with what is left).
+            return self.async_abort(
+                reason="entities_without_source_kept",
+                description_placeholders={"count": str(left.count)},
+            )
         return self.async_create_entry(data={})
 
 
@@ -756,6 +813,257 @@ def _without_source_flow(context: RepairContext) -> RepairsFlow:
     return EntitiesWithoutSourceRepairFlow(
         _entry_id(context), cast(str, context.data["target_id"]), context.issue_id
     )
+
+
+# ------------------------------------------- the key of the Open Web API
+STEP_INIT: Final = "init"
+KEY_REPLACED: Final = "open_web_api_key_replaced"
+
+
+class OpenWebApiKeyRepairFlow(OpenWebApiKeyPages, RepairsFlow):  # type: ignore[misc]
+    """Plan 6.3, 6.6: "Replace key", the one flow of the notes "key expires
+    soon" and "key may only read" (ways 6 and 7 of KEY_ENTRY_WAYS): a menu
+    with the key form and the steps that get a key; the new key is checked
+    in the scope of the access (one GET /gateways); the switched-on gateways
+    it does not reach are named and confirmed before it is saved (tolerant
+    like the app; they rest, ``not_listed``); one save with ``apply_key``.
+    The page after the save reminds to revoke the old key in the developer
+    portal. The key is never shown: a password field, never filled in, in
+    no placeholder, error or log line."""
+
+    _owa_dark = STEP_INIT
+
+    def __init__(
+        self, entry_id: str, issue_id: str, connection_id: str, point: KeyEntryPoint
+    ) -> None:
+        self._entry_id, self._issue_id = entry_id, issue_id
+        self._connection_id, self._point = connection_id, point
+        self._entry: ConfigEntry[Any] | None = None
+        self._managed_edit: ConnectionEdit | None = None
+
+    def _access(self) -> tuple[ConfigEntry[Any], ConnectionEdit] | None:
+        """The entry and the edit of the access, while it is one with a key."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None:
+            return None
+        try:
+            management = ConfigurationManagement(self.hass, entry)
+            edit = management.edit(self._connection_id)
+            kind = management.current().connections[self._connection_id].kind
+        except ConfigurationError, KeyError:
+            return None
+        return (entry, edit) if kind == OPEN_WEB_API_KIND else None
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        # Home Assistant hands the issue to the first step; it is no choice.
+        if self.hass.config_entries.async_get_entry(self._entry_id) is None:
+            return cast(ConfigFlowResult, self.async_abort(reason="entry_not_found"))
+        found = self._access()
+        if found is None or not open_web_api_offered():
+            return cast(
+                ConfigFlowResult, self.async_abort(reason="configuration_changed")
+            )
+        self._entry, self._managed_edit = found
+        self.open_key_pages(self._point, STEP_INIT)
+        # The page says why the note came (RV-OA-UX3 round 3: a fixable note
+        # has no description of its own): the title and, for "expires soon",
+        # the days left as the note names them (counted like the note when
+        # it is gone).
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self._issue_id)
+        days = dict(issue.translation_placeholders or {}).get("days") if issue else None
+        if days is None:
+            settings = section(
+                ConfigurationManagement(self.hass, found[0]).current().to_options(),
+                "connections",
+            ).get(self._connection_id, {})
+            left = days_left(settings, dt_util.now().date())
+            days = str(left if left is not None else 0)
+        return self.async_show_menu(
+            step_id=STEP_INIT,
+            menu_options=[STEP_KEY, STEP_KEY_STEPS],
+            description_placeholders={
+                **link_placeholders(self.hass.config.language),
+                "title": found[0].title,
+                "days": days,
+            },
+        )
+
+    async def _owa_check_key(self, raw: object) -> KeyCheck:
+        entry, edit = self._entry, self._managed_edit
+        assert entry is not None and edit is not None
+        snapshot = ConfigurationManagement(self.hass, entry).current()
+        bound = set(bound_gateways(snapshot, edit.connection_id).values())
+        return await check_key(
+            self.hass,
+            raw if isinstance(raw, str) else "",
+            bound=tuple(sorted(bound)),
+            access=(entry.entry_id, edit.connection_id),
+        )
+
+    async def _owa_checked(self) -> ConfigFlowResult:
+        return await self._save(confirmed=())
+
+    def _missing(self) -> list[str]:
+        """The switched-on bound gateways the checked key does not reach."""
+        entry, edit, check = self._entry, self._managed_edit, self._owa_check
+        if entry is None or edit is None or check is None:
+            return []
+        snapshot = ConfigurationManagement(self.hass, entry).current()
+        settings = section(snapshot.to_options(), "bindings")
+        return sorted(
+            {
+                gateway
+                for binding, gateway in bound_gateways(
+                    snapshot, edit.connection_id
+                ).items()
+                if settings[binding].get("enabled")
+                and check.results.get(gateway) is not ListResult.LISTED
+            }
+        )
+
+    async def async_step_open_web_api_key_missing(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The gateways the new key does not reach, named before it is saved
+        (OA-UX-07)."""
+        if self._owa_check is None:
+            return await self.async_step_init()
+        return self.async_show_menu(
+            step_id=STEP_MISSING,
+            menu_options=[STEP_SAVE_MISSING, STEP_KEY],
+            description_placeholders={
+                "missing": ", ".join(f"…{g[-4:]}" for g in self._missing())
+            },
+        )
+
+    async def async_step_open_web_api_key_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Save the new key; the gateways named before rest."""
+        if self._owa_check is None:
+            return await self.async_step_init()
+        return await self._save(confirmed=self._missing())
+
+    async def _save(self, *, confirmed: Collection[str]) -> ConfigFlowResult:
+        """Save the checked key of the access (apply_key, one save); the
+        note ends, the page reminds to revoke the old key."""
+        entry, edit = self._entry, self._managed_edit
+        key, check = self._owa_key, self._owa_check
+        if entry is None or edit is None or key is None or check is None:
+            return cast(
+                ConfigFlowResult, self.async_abort(reason="configuration_changed")
+            )
+        try:
+            await apply_key(
+                self.hass,
+                entry,
+                edit,
+                key.reveal(),
+                validity=self._owa_validity or "",
+                check=check,
+                confirmed=confirmed,
+            )
+        except ConfigurationError as error:
+            reason = str(error)
+            if reason == MISSING_NOT_CONFIRMED:
+                return await self.async_step_open_web_api_key_missing()
+            if reason == WRONG_ACCOUNT:
+                self._owa_key = self._owa_check = None
+                return self._owa_key_form({"base": GATEWAY_NOT_IN_ACCOUNT})
+            return cast(
+                ConfigFlowResult, self.async_abort(reason="configuration_changed")
+            )
+        except KeyEntryError:
+            return cast(
+                ConfigFlowResult, self.async_abort(reason="configuration_changed")
+            )
+        self._owa_key = self._owa_check = None
+        # The managed entry starts the access again with the new key.
+        restart = getattr(runtime_of(entry), "schedule_reauthentication", None)
+        if callable(restart):
+            self.hass.loop.call_soon(restart)
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+        missing = not_found_bindings(self.hass, entry, edit.connection_id)
+        return cast(
+            ConfigFlowResult,
+            self.async_abort(
+                reason=KEY_REPLACED,
+                description_placeholders={
+                    "count": str(len(missing)),
+                    "keys_url": KEYS_URL,
+                },
+            ),
+        )
+
+
+def _key_flow(point: KeyEntryPoint) -> Callable[[RepairContext], RepairsFlow]:
+    def build(context: RepairContext) -> RepairsFlow:
+        return OpenWebApiKeyRepairFlow(
+            _entry_id(context), context.issue_id, _connection(context), point
+        )
+
+    return build
+
+
+# Hook OA-RES (RESERVE.md 13): the issue data that name the access to sign in.
+REAUTH_FIELD: Final = "reauth_connection_id"
+REAUTH_OPEN: Final = "reauth_already_open"
+REAUTH_STARTED: Final = "reauth_started"
+
+
+class ReauthRedirectFlow(RepairsFlow):
+    """Hook OA-RES (RESERVE.md 13): the fix of a note is the sign-in of
+    another access of the same entry, named in the issue data
+    (``reauth_connection_id``), for example the warning "backup active"
+    that starts the sign-in of the app account. It starts the same
+    reauthentication as Home Assistant's card; while a sign-in of the entry
+    is open it only says so. Nothing is stored. It ends with an abort, not an
+    entry: Home Assistant removes a note at every other end of a fix flow,
+    and such a note names a state (the backup reads) that starting a sign-in
+    does not end; the module that raised the note removes it once the state
+    ends (RV-OA-UX3 KL-3)."""
+
+    def __init__(self, entry_id: str, connection_id: str) -> None:
+        self._entry_id, self._connection_id = entry_id, connection_id
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None:
+            return self.async_abort(reason="entry_not_found")
+        try:
+            stored = ConfigurationManagement(self.hass, entry).current()
+            kind = stored.connections[self._connection_id].kind
+        except ConfigurationError, KeyError:
+            return self.async_abort(reason="configuration_changed")
+        if not reauthenticates(kind):
+            return self.async_abort(reason="configuration_changed")
+        if any(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):
+            return self.async_abort(reason=REAUTH_OPEN)
+        if user_input is None:
+            return self.async_show_form(step_id="confirm")
+        entry.async_start_reauth(
+            self.hass,
+            context=cast(ConfigFlowContext, {"connection_id": self._connection_id}),
+        )
+        return self.async_abort(reason=REAUTH_STARTED)
+
+
+def reauth_redirect_flow(context: RepairContext) -> RepairsFlow:
+    """The flow of a note whose data name the access to sign in (hook
+    OA-RES; no note uses it yet)."""
+    target = context.data.get(REAUTH_FIELD)
+    if not isinstance(target, str):
+        return InvalidRepairFlow()
+    return ReauthRedirectFlow(_entry_id(context), target)
 
 
 _EVIDENCE_STEPS = {
@@ -1124,6 +1432,29 @@ REPAIR_SPECS: Final[Mapping[str, RepairSpec]] = MappingProxyType(
                 ),
                 flow=_without_source_flow,
             ),
+            # OA-UX3 (Plan 6.6): the notes of an access with a key; both
+            # fixable ones open "Replace key" (open_web_api_repairs.py).
+            _spec(
+                EXPIRES_SOON_PREFIX,
+                "access",
+                TRANSLATION_KEYS[EXPIRES_SOON_PREFIX],
+                kinds=frozenset({OPEN_WEB_API_KIND}),
+                flow=_key_flow(KeyEntryPoint.REPAIR_EXPIRES),
+            ),
+            _spec(
+                READ_ONLY_PREFIX,
+                "access",
+                TRANSLATION_KEYS[READ_ONLY_PREFIX],
+                kinds=frozenset({OPEN_WEB_API_KIND}),
+                flow=_key_flow(KeyEntryPoint.REPAIR_READ_ONLY),
+            ),
+            _spec(
+                NOT_SUPPORTED_PREFIX,
+                "binding",
+                TRANSLATION_KEYS[NOT_SUPPORTED_PREFIX],
+                binding="required",
+            ),
+            _spec(ACCESS_ENDED_PREFIX, "access", TRANSLATION_KEYS[ACCESS_ENDED_PREFIX]),
             _spec(
                 REAUTH_WAITING_PREFIX,
                 "access",

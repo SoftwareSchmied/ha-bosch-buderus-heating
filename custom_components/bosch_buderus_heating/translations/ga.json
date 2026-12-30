@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Ceangail Home Comfort",
-        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nSíníonn **rochtain néil** isteach i do chuntas. Cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Léann sí; ní ghlacann ach geata iCom athruithe ar a rialuithe tríthi freisin (gan sceidil, gan laethanta saoire). Nuashonraíonn sí a lán léamh níos minice agus is féidir léi léamh teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamh ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**. Is féidir geata iCom a shocrú go háitiúil freisin gan chuntas néil agus ansin rialaítear é trína rochtain áitiúil freisin.",
+        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nNascann **rochtain néil** trí néal an mhonaróra. Síníonn sí isteach leis an gcuntas aipe (SingleKey ID) d'aipe téimh agus cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Léann sí; ní ghlacann ach geata iCom athruithe ar a rialuithe tríthi freisin (gan sceidil, gan laethanta saoire). Nuashonraíonn sí a lán léamha níos minice agus is féidir léi léamha teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamha ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**. Is féidir geata iCom a shocrú go háitiúil freisin gan rochtain néil agus ansin rialaítear é trína rochtain áitiúil freisin.",
         "menu_options": {
           "cloud": "Rochtain néil",
           "cloud_local": "Rochtain néil agus áitiúil (molta)",
-          "local_only": "Rochtain áitiúil amháin"
+          "local_only": "Rochtain áitiúil amháin",
+          "access_guide": "Níl tú cinnte cén rochtain? Cliceáil anseo"
+        }
+      },
+      "access_guide": {
+        "title": "Níl tú cinnte cén rochtain?",
+        "description": "Sroicheann na rochtainí seo do chóras. Go hachomair:\n\n**Cuntas aipe (SingleKey ID)**: síníonn sé isteach trí néal an mhonaróra le cuntas d'aipe téimh.\n- Buntáiste: Rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras.\n- Buntáiste: Oibríonn sé le gach geata agus gléas a thaispeánann an aip téimh.\n- Míbhuntáiste: Teastaíonn an córas san aip téimh agus an t-idirlíon.{app_account_hints}\n\n{open_web_api}**Rochtain áitiúil amháin**: léann sí i do líonra baile, gan néal an mhonaróra.\n- Buntáiste: Nuashonraíonn sí a lán luachanna níos minice agus cuireann sí luachanna teicniúla leis.\n- Míbhuntáiste: Le {local_gateways} amháin; taispeánann sí luachanna den chuid is mó (is féidir geata iCom a rialú tríthi freisin).\n- Míbhuntáiste: Gan sceidil agus gan laethanta saoire.{local_hints}\n\n[Tuilleadh le pictiúr]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Trí cheist ghearra",
+          "go_app": "Socraigh an cuntas aipe",
+          "go_open_web_api": "Socraigh an Open Web API",
+          "go_local": "Socraigh rochtain áitiúil amháin",
+          "user": "← Siar"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Trí cheist ghearra",
+        "description": "Tugann d'fhreagraí moladh; ní sheoltar chuig áit ar bith iad.",
+        "data": {
+          "gateway": "Cén gléas a nascann an córas leis an idirlíon?",
+          "in_app": "An bhfuil an córas san aip téimh?",
+          "home_network": "An bhfuil an córas sa líonra baile céanna le Home Assistant?",
+          "back": "← Siar go dtí an chéad leathanach"
+        },
+        "data_description": {
+          "gateway": "Tá ainm an mhúnla priontáilte ar an ngléas féin.",
+          "home_network": "Ní bhaineann sé ach le geata a bhfuil rochtain áitiúil aige.",
+          "back": "Cas air é agus brúigh an cnaipe thíos: filleann an dialóg ar an gcéad leathanach."
+        }
+      },
+      "access_guide_result": {
+        "title": "Ár moladh",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nTéann an chéad rogha thíos díreach chuig a socrú; is roghanna eile iad na cinn eile.",
+        "menu_options": {
+          "go_app_local": "Socraigh rochtain néil agus áitiúil leis an gcuntas aipe",
+          "go_app": "Socraigh an cuntas aipe",
+          "go_open_web_api_local": "Socraigh rochtain néil agus áitiúil leis an Open Web API",
+          "go_open_web_api": "Socraigh an Open Web API",
+          "go_local": "Socraigh rochtain áitiúil amháin",
+          "user": "← Siar"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Roghnaigh branda na haipe soghluaiste atá nasctha cheana leis an gcóras téimh. Roghnaigh **Bosch** don aip Bosch nó **Buderus** don aip Buderus. Tá branda na haipe níos tábhachtaí ná an lógó ar an trealamh.",
         "data": {
           "brand": "Branda"
+        }
+      },
+      "cloud_kind": {
+        "title": "Conas ar chóir do Home Assistant síniú isteach i néal an mhonaróra?",
+        "description": "Teastaíonn SingleKey ID agus an córas san aip téimh don dá bhealach néil.",
+        "menu_options": {
+          "cloud_app": "Le mo chuntas aipe (molta)",
+          "open_web_api_intro": "Le m'eochair féin (Open Web API, K30/K40 = MX300/MX400 amháin)",
+          "user": "← Siar"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Sroicheann an Open Web API {gateways} trí néal an mhonaróra le d'eochair féin ón [tairseach forbróirí]({portal_url}). Caithfidh an córas a bheith san aip téimh freisin.\n\n- Luachanna thart ar gach {minutes} nóiméad.\n- Is féidir suas le {settings} príomhshocrú a athrú, cuid acu cúpla uair sa lá amháin.\n- Gan sceidil agus gan laethanta saoire.\n- Roinneann gach clár a bhfuil a eochair féin aige ar an ngeata céanna iarratais laethúla an gheata.\n\nCén geata a nascann do chóras leis an idirlíon?",
+        "menu_options": {
+          "open_web_api_key": "Tá K30/K40 agus eochair agam",
+          "open_web_api_key_steps": "Tá K30/K40 agam: faigh eochair céim ar chéim",
+          "open_web_api_other_gateway": "Gléas eile atá agam (iCom, K21) nó níl a fhios agam",
+          "cloud_kind": "← Siar",
+          "access_guide": "← Siar"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Geata eile",
+        "description": "Ní fhreastalaíonn an Open Web API ach ar {gateways}, mar sin ní theastaíonn eochair uait. Oibríonn an cuntas aipe le gach geata, le geata iCom nó K21 freisin; tá ainm an mhúnla priontáilte ar an ngléas féin. Is féidir K40 nó geata iCom i do líonra baile a shocrú le rochtain áitiúil amháin freisin.",
+        "menu_options": {
+          "cloud_app": "Socraigh an cuntas aipe",
+          "local_only": "Socraigh rochtain áitiúil amháin",
+          "open_web_api_intro": "← Siar"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Faigh eochair céim ar chéim",
+        "description": "1. Teastaíonn K30/K30RF (MX300) nó K40/K40RF (MX400) uait atá cláraithe san aip téimh le do SingleKey ID féin agus atá ar líne.\n2. Oscail [tairseach forbróirí]({portal_url}) an mhonaróra.\n3. Sínigh isteach leis an SingleKey ID céanna agus a úsáideann tú san aip.\n4. Glac leis na téarmaí úsáide má iarrann an tairseach é: úsáid phríobháideach amháin, do chórais féin amháin nó córais a bhfuil cead agat iad a úsáid, gan socrú do chustaiméirí.\n5. Sa roghchlár \"Console\", oscail \"API Keys\" ([oscail go díreach é]({keys_url})). Is féidir suas le 10 n-eochair ghníomhach a bheith ag cuntas.\n6. Faoi \"Create API key\", cuir ainm isteach in \"Key name\". Tá \"Read & write\" réamhroghnaithe: roghnaigh \"Read only\" más luachanna amháin ba chóir do Home Assistant a thaispeáint (molta); coinnigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú (mód oibríochta, socphointe an tseomra, uisce te, neamhláithreacht).\n7. Roghnaigh an bhailíocht: \"7 days\", \"30 days\", \"90 days\" (réamhroghnaithe), \"180 days\", \"365 days\" nó \"No expiry\". Moltar \"365 days\"; ní féidir é a athrú níos déanaí. Ansin brúigh \"Create\".\n8. Ciallaíonn an teachtaireacht ghlas \"Copy your API key now. You will not see it again.\": cóipeáil an eochair anois, ní thaispeántar í ach uair amháin.\n9. Greamaigh in Home Assistant í agus tabhair an bhailíocht a roghnaigh tú.\n\nTuilleadh sonraí le gabhálacha scáileáin de na teachtaireachtaí earráide agus conas an eochair a athnuachan: [doiciméadú]({key_docs_url}).\n\nTéann an cnaipe thíos siar."
+      },
+      "open_web_api_key": {
+        "title": "Cuir isteach an eochair",
+        "description": "Greamaigh an eochair a chruthaigh tú faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}). Stórálann Home Assistant í mar phasfhocal agus ní thaispeánann sé arís choíche í. Úsáideann an tseiceáil 1–2 de na hiarratais laethúla.\n\nTabhair an bhailíocht a roghnaigh tú sa tairseach; meabhraíonn Home Assistant duit sula rachaidh an eochair in éag.",
+        "data": {
+          "api_key": "Eochair",
+          "key_validity": "Bailíocht"
+        },
+        "data_description": {
+          "api_key": "Eochair an Open Web API ón tairseach forbróirí, ní pasfhocal do SingleKey ID.",
+          "key_validity": "Mar a roghnaíodh faoi \"Create API key\"; moltar \"365 days\"."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Roghnaigh geataí",
+        "description": "Sroicheann an eochair na geataí seo den Open Web API. Roghnaigh na cinn ba chóir do Home Assistant a úsáid; cabhraíonn na carachtair dheireanacha leat idirdhealú a dhéanamh eatarthu.{not_usable}",
+        "data": {
+          "gateway_ids": "Geataí",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air é agus brúigh an cnaipe thíos: filleann an dialóg ar an rogha roimh an eochair."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Sínigh isteach arís",
         "description": "Níl an t-údarú sábháilte bailí a thuilleadh. Déan síniú isteach SingleKey ID arís. Coinneofar do rogha gléasanna atá ann cheana."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: teastaíonn eochair nua",
+        "description": "Ní ghlacann an tairseach forbróirí leis an eochair stóráilte a thuilleadh (cúlghairthe nó imithe in éag). Cruthaigh eochair nua faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í. Coinnítear na córais roghnaithe. Tuilleadh: [doiciméadú]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Cuir isteach eochair nua",
+          "open_web_api_key_steps": "Faigh eochair céim ar chéim"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Níor aimsíodh geataí",
+        "description": "Ní shroicheann an eochair nua na geataí seo den rochtain: {missing}. An sábhálfar í mar sin féin? Fanann siad díomhaoin ansin go dtí go sroicheann eochair iad arís; ainmníonn nóta deisiúcháin iad.",
+        "menu_options": {
+          "open_web_api_key_save": "Sábháil an eochair mar sin féin",
+          "open_web_api_key": "← Siar chuig an eochair"
+        }
       },
       "reconfigure": {
         "title": "Athchumraigh agus aimsigh arís",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Úsáid comhartha atá ann cheana",
-        "description": "Cuir isteach comhartha rochtana API áitiúil. Coinneofar go príobháideach é ionas gur féidir an socrú seo a atosú. Caithfear an nasc sonraí agus féiniúlacht an gheata a sheiceáil fós.",
+        "description": "Cuir isteach comhartha rochtana den rochtain áitiúil. Coinneofar go príobháideach é ionas gur féidir an socrú seo a atosú. Caithfear an nasc sonraí agus féiniúlacht an gheata a sheiceáil fós.",
         "data": {
           "token": "Comhartha rochtana áitiúil"
         }
@@ -157,8 +268,8 @@
         "description": "Seiceáil an teachtaireacht thíos agus déan iarracht arís nuair a bheidh tú réidh. Ní chruthaítear ná ní athraítear aon chomhartha go huathoibríoch."
       },
       "p16_icom_local": {
-        "title": "Geata iCom gan chuntas néil",
-        "description": "Ní léann Home Assistant an geata ach thar do líonra baile; ní úsáidtear aon chuntas néil. Faigheann an córas na gléasanna agus na heintitis chéanna agus a gheobhadh sé le rochtain néil; teastaíonn an néal le haghaidh taifeadtaí, liosta nuashonruithe na dochtearraí agus uaireanta optamaithe na taraife. Athraítear socruithe tríd an rochtain áitiúil freisin. Cuir isteach seoladh an gheata, a ID geata agus an dá phasfhocal. Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
+        "title": "Geata iCom gan rochtain néil",
+        "description": "Ní léann Home Assistant an geata ach thar do líonra baile; ní úsáidtear aon rochtain néil. Faigheann an córas na gléasanna agus na haonáin chéanna agus a gheobhadh sé le rochtain néil; teastaíonn an néal le haghaidh taifeadtaí, liosta nuashonruithe na dochtearraí agus uaireanta optamaithe na taraife. Athraítear a shocruithe tríd an rochtain áitiúil freisin. Cuir isteach seoladh an gheata, a ID geata agus an dá phasfhocal. Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
         "data": {
           "host": "Seoladh",
           "gateway_id": "ID an gheata",
@@ -186,8 +297,14 @@
       "unknown": "Tharla earráid gan choinne sa rochtain néil. Fan nóiméad agus déan iarracht arís.",
       "bacon_unavailable": "Níl liosta na ngléasanna breise néil ar fáil faoi láthair. Fan nóiméad amháin ar a laghad agus déan iarracht arís.",
       "bacon_selection_unavailable": "Níorbh fhéidir gléasanna breise néil a cheistiú an uair seo. Is féidir leat geataí téimh inrochtana a roghnú. Coinneofar na gléasanna néil roghnaithe atá ann cheana.",
-      "reauth_targets_missing": "Ní bhfuair an síniú isteach seo aon cheann de na córais ná de na gléasanna atá casta air. Coinnítear na dintiúir roimhe seo. Seiceáil gur shínigh tú isteach leis an gcuntas céanna agus a bhí roimhe. Má baineadh na córais den chuntas, oscail Cumraigh → Naisc → an rochtain néil: cas air córas atá fós sa chuntas faoi **Úsáid do chórais agus do ghléasanna**, nó cas as iad siúd a baineadh agus bain iad le **Déan dearmad ar chórais dhíroghnaithe**. Mura bhfuil aon cheann fágtha, bain an rochtain néil agus ceangail arís í.",
+      "reauth_targets_missing": "Ní bhfuair an síniú isteach seo aon cheann de na córais ná de na gléasanna atá casta air. Coinnítear na dintiúir roimhe seo. Seiceáil gur shínigh tú isteach leis an gcuntas céanna agus a bhí roimhe. Má baineadh na córais den chuntas, oscail Cumraigh → Naisc → an rochtain néil (cuntas aipe): cas air córas atá fós sa chuntas faoi **Úsáid do chórais agus do ghléasanna**, nó cas as iad siúd a baineadh agus bain iad le **Déan dearmad ar chórais dhíroghnaithe**. Mura bhfuil aon cheann fágtha, bain rochtain an chuntais aipe agus ceangail arís é.",
       "cloud_rate_limited": "D'iarr an néal sos. Fan sula ndéanann tú iarracht arís.",
+      "open_web_api_key_invalid_chars": "Tá briseadh líne nó carachtar eile san eochair nach mbíonn in eochair riamh. Cóipeáil arís í ón tairseach forbróirí.",
+      "open_web_api_invalid_key": "Ní ghlacann an tairseach forbróirí leis an eochair seo. Seiceáil gur chóipeáil tú go hiomlán í agus go bhfuil sí fós gníomhach faoi \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Ní shroicheann an eochair seo aon gheata K30/K30RF ná K40/K40RF. Seiceáil go bhfuil an córas san aip téimh leis an SingleKey ID céanna a d'úsáid tú sa tairseach forbróirí.",
+      "open_web_api_gateway_not_in_account": "Ní shroicheann an eochair seo aon cheann de gheataí na rochtana seo. Seiceáil gur chruthaigh tú í leis an SingleKey ID céanna leis an eochair roimhe seo; liostaíonn an tairseach geataí an chuntais faoi \"Gateways\".",
+      "open_web_api_rate_limited": "Seiceáladh rómhinic in achar gearr. Déan iarracht arís i gceann cúpla soicind.",
+      "open_web_api_rate_limited_until": "Iarrann an tairseach forbróirí sos. Déan iarracht arís tar éis {retry_time}.",
       "local_invalid_address": "Cuir isteach seoladh IP nó óstainm gan URL, cosán ná dintiúir.",
       "local_interface_required": "Teastaíonn comhéadan líonra ar óstríomhaire Home Assistant don seoladh IPv6 seo.",
       "local_invalid_token": "Tá formáid an chomhartha neamhbhailí. Cóipeáil an comhartha iomlán gan spásanna.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Níorbh fhéidir an tseiceáil áitiúil a chríochnú. Coinnítear an comhartha atá ar feitheamh, má fuarthas é, le haghaidh aisghabhála.",
       "local_confirmation_required": "Deimhnigh an gníomh seo go sainráite sula leanann tú ar aghaidh.",
       "local_busy": "Tá an rochtain áitiúil gnóthach nó curtha ar sos faoi láthair. Fan sula ndéanann tú iarracht arís.",
-      "local_cloud_auth_required": "Sínigh isteach sa rochtain néil arís ionas gur féidir an chéad nasc a fhíorú. Tosaíonn rochtain áitiúil atá fíoraithe cheana go neamhspleách ar an néal.",
+      "local_cloud_auth_required": "Ní mór an rochtain néil a athnuachan ionas gur féidir an chéad nasc a fhíorú. Tosaíonn rochtain áitiúil atá fíoraithe cheana go neamhspleách ar an néal.",
       "local_cloud_rate_limited": "Tá an néal ag cur srian le hiarratais faoi láthair. Fan go dtiocfaidh deireadh lena sos, ansin déan an chomparáid féiniúlachta arís.",
       "local_cloud_unavailable": "Níorbh fhéidir eolas córais an néil a léamh. Seiceáil an rochtain néil agus déan an chomparáid féiniúlachta arís.",
       "local_auth_forbidden": "Dhiúltaigh seirbhís shínithe isteach an gheata don iarratas. Seiceáil go bhfuil rochtain áitiúil ceadaithe ar an ngeata, ansin déan iarracht arís.",
@@ -248,12 +365,12 @@
       "reauth_required": "Níl an síniú isteach sábháilte bailí a thuilleadh. Dún an dialóg seo agus roghnaigh **Athchumraigh** don chomhtháthú seo faoi Socruithe → Feistí & seirbhísí.",
       "reauth_successful": "Athnuadh an síniú isteach go rathúil.",
       "reauth_wrong_account": "Ní hionann an cuntas roghnaithe agus na gléasanna cumraithe. Sínigh isteach leis an gcuntas bunaidh.",
-      "reauth_no_targets": "Níl aon chóras ná gléas fágtha ag an rochtain néil seo, agus ní féidir an cuntas lena mbaineann sí a dheimhniú. Coinnítear na dintiúir roimhe seo. Chun cuntas néil a úsáid arís, bain an rochtain néil faoi Cumraigh → Naisc agus ceangail arís í.",
+      "reauth_no_targets": "Níl aon chóras ná gléas fágtha ag an rochtain seo leis an gcuntas aipe, agus ní féidir a SingleKey ID a dheimhniú. Coinnítear na dintiúir roimhe seo. Chun an cuntas aipe a úsáid arís, bain a rochtain faoi Cumraigh → Naisc agus ceangail arís é.",
       "reauth_successful_targets_missing": "Athnuadh an síniú isteach. Ní bhfuarthas {count} córas nó gléas casta air sa chuntas; fanann siad cumraithe. Ainmníonn nóta deisiúcháin iad agus míníonn sé conas dearmad a dhéanamh orthu.",
       "reconfigure_successful": "Sábháladh na socruithe. Tá Bosch/Buderus Home Comfort á athlódáil agus á aimsiú gach acmhainn atá ar fáil arís.",
       "connection_required": "Roghnaigh ar dtús faoi **Cumraigh → Naisc** an rochtain a theastaíonn uait síniú isteach uirthi arís.",
       "connection_settings_required": "Bainistigh an rochtain seo faoi **Cumraigh → Naisc**.",
-      "cloud_already_connected": "Tá nasc néil cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara síniú isteach néil comhthreomhar.",
+      "cloud_already_connected": "Tá cuntas aipe (SingleKey ID) cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara cuntas aipe.",
       "cloud_setup_in_progress": "Tá socrú néil eile oscailte cheana. Críochnaigh nó dún an dialóg sin ar dtús.",
       "cloud_setup_taken_over": "Tá dialóg socraithe néil níos nuaí tar éis an ceann seo a chur ina háit. Dún an dialóg seo agus lean ar aghaidh sa cheann níos nuaí.",
       "cloud_target_owned": "Baineann córas nó gléas roghnaithe le hiontráil chumraithe eile nó le nasc néil eile. Athnasc é tríd an iontráil atá ann cheana.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Tá socrú don gheata áitiúil seo ar siúl cheana.",
       "cloud_local_first_other_entry": "Tá an córas seo socraithe cheana trína rochtain áitiúil in iontráil eile den chomhtháthú seo. Cuir an rochtain néil leis san iontráil sin ina áit.",
       "local_entry_not_updated": "Níorbh fhéidir iontráil atá ann cheana den chomhtháthú seo a nuashonrú go dtí an leagan reatha. Deisigh nó bain an iontráil sin ar dtús; ansin is féidir an geata seo a chur leis.",
-      "p16_icom_already_configured": "Tá an geata seo socraithe in Home Assistant cheana."
+      "p16_icom_already_configured": "Tá an geata seo socraithe in Home Assistant cheana.",
+      "reconfigure_access_menu": "Athraigh na rochtainí faoi **Cumraigh → Naisc**: cuir rochtain néil leis, athraigh rochtain néil córais nó bainistigh an eochair ansin."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Cruthaíodh an iontráil. Níl rochtain áitiúil ag K30, mar sin ní léann ach an Open Web API é."
     },
     "progress": {
       "local_work": "Ag seiceáil an naisc áitiúil. Fan, le do thoil."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Athraigh rochtain néil córais",
           "local_setup": "Socraigh rochtain áitiúil",
           "icom_setup": "Socraigh rochtain áitiúil (geata iCom)",
           "back": "← Siar"
@@ -781,6 +903,8 @@
           "local_fast_load": "Léamh tapa (10 s): ag an ngnátheatramh faoi láthair (pointí sonraí faoi ualach iomlán)",
           "local_values": "Úsáid luachanna áitiúla d'aonáin atá ann cheana",
           "icom_setup": "Athraigh sonraí rochtana iCom",
+          "open_web_api_key_manage": "Bainistigh an eochair",
+          "cloud_change": "Athraigh rochtain néil córais",
           "back": "← Siar"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Cas air agus brúigh an cnaipe thíos: téann an dialóg céim siar agus ní athraíonn sí aon rud."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Córais agus gléasanna",
+        "description": "Roghnaigh na spriocanna ar chóir dóibh an rochtain seo a úsáid. Leanann spriocanna eile ag úsáid a naisc go neamhspleách.\n\n**Ar rochtain néil eile** (athraigh í faoi **Athraigh rochtain néil córais**):\n{notes}",
+        "data": {
+          "targets": "Úsáid do",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air é agus brúigh an cnaipe thíos: téann an dialóg céim amháin siar agus ní athraíonn sí aon rud."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Bain rochtain néil",
         "description": "Bainfear an síniú isteach. Coinníonn córais roghnaithe a bhfuil rochtain áitiúil chumasaithe acu a léamh áitiúla á dtaispeáint (leanann na háireamháin ón luach deireanach a taispeánadh); coinníonn córas iCom a rialuithe tríd an rochtain áitiúil freisin, tá gach córas eile inléite amháin. Coinníonn córais gan rochtain den sórt sin a n-aonáin gan luachanna reatha. Má shíníonn tú isteach arís níos déanaí, leanann na haonáin chéanna ar aghaidh. Le haghaidh sosa, múch an rochtain ina ionad: fanann an síniú isteach sábháilte. Ansin oibríonn córas iCom a bhfuil rochtain áitiúil chumasaithe aige go hiomlán tríthi freisin, go buan fiú.",
+        "data": {
+          "confirm": "Bain an rochtain seo"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Bain rochtain néil",
+        "description": "Baintear an eochair de Home Assistant. Coinnítear córais agus aonáin, fiú más í seo an rochtain dheireanach; gan rochtain ar fáil ní thaispeánann siad luachanna reatha. Fanann an eochair féin bailí sa tairseach forbróirí: mura bhfuil sí ag teastáil ó aon chlár eile, cúlghair ansin í ([oscail liosta na n-eochracha]({keys_url})). Fág an lasc as chun dul siar gan athruithe.",
         "data": {
           "confirm": "Bain an rochtain seo"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Úsáid comhartha atá ann cheana",
-        "description": "Cuir isteach comhartha rochtana API áitiúil. Coinneofar go príobháideach é ionas gur féidir an socrú seo a atosú. Caithfear an nasc sonraí agus féiniúlacht an gheata a sheiceáil fós.",
+        "description": "Cuir isteach comhartha rochtana den rochtain áitiúil. Coinneofar go príobháideach é ionas gur féidir an socrú seo a atosú. Caithfear an nasc sonraí agus féiniúlacht an gheata a sheiceáil fós.",
         "data": {
           "token": "Comhartha rochtana áitiúil"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Toradh",
         "description": "Baineadh an rochtain."
+      },
+      "result_connection_removed_key": {
+        "title": "Toradh",
+        "description": "Baineadh an rochtain. Mura bhfuil a heochair ag teastáil ó aon chlár eile, cúlghair í sa tairseach forbróirí: [oscail liosta na n-eochracha]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Toradh",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Toradh",
         "description": "Dheimhnigh an rialaitheoir socrú nua an chomhéadain EMS."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Cuir rochtain néil leis",
+        "description": "Cén rochtain néil is mian leat a chur leis? Ní bhogann cur leis córas riamh: díreach tar éis sheiceáil na heochrach, tairgeann an chéad leathanach eile rochtain néil córais a athrú.",
+        "menu_options": {
+          "connection_add_cloud_app": "Cuntas aipe",
+          "open_web_api_intro": "Open Web API (d'eochair féin)",
+          "back": "← Siar"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Sroicheann an Open Web API {gateways} trí néal an mhonaróra le d'eochair féin ón [tairseach forbróirí]({portal_url}).\n\n- Luachanna thart ar gach {minutes} nóiméad.\n- Is féidir suas le {settings} príomhshocrú a athrú, cuid acu cúpla uair sa lá amháin.\n- Gan sceidil agus gan laethanta saoire.",
+        "menu_options": {
+          "open_web_api_key": "Cuir isteach an eochair",
+          "open_web_api_key_steps": "Faigh eochair céim ar chéim",
+          "back": "← Siar"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Faigh eochair céim ar chéim",
+        "description": "1. Teastaíonn K30/K30RF (MX300) nó K40/K40RF (MX400) uait atá cláraithe san aip téimh le do SingleKey ID féin agus atá ar líne.\n2. Oscail [tairseach forbróirí]({portal_url}) an mhonaróra.\n3. Sínigh isteach leis an SingleKey ID céanna agus a úsáideann tú san aip.\n4. Glac leis na téarmaí úsáide má iarrann an tairseach é: úsáid phríobháideach amháin, do chórais féin amháin nó córais a bhfuil cead agat iad a úsáid, gan socrú do chustaiméirí.\n5. Sa roghchlár \"Console\", oscail \"API Keys\" ([oscail go díreach é]({keys_url})). Is féidir suas le 10 n-eochair ghníomhach a bheith ag cuntas.\n6. Faoi \"Create API key\", cuir ainm isteach in \"Key name\". Tá \"Read & write\" réamhroghnaithe: roghnaigh \"Read only\" más luachanna amháin ba chóir do Home Assistant a thaispeáint (molta); coinnigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú (mód oibríochta, socphointe an tseomra, uisce te, neamhláithreacht).\n7. Roghnaigh an bhailíocht: \"7 days\", \"30 days\", \"90 days\" (réamhroghnaithe), \"180 days\", \"365 days\" nó \"No expiry\". Moltar \"365 days\"; ní féidir é a athrú níos déanaí. Ansin brúigh \"Create\".\n8. Ciallaíonn an teachtaireacht ghlas \"Copy your API key now. You will not see it again.\": cóipeáil an eochair anois, ní thaispeántar í ach uair amháin.\n9. Greamaigh in Home Assistant í agus tabhair an bhailíocht a roghnaigh tú.\n\nTuilleadh sonraí le gabhálacha scáileáin de na teachtaireachtaí earráide agus conas an eochair a athnuachan: [doiciméadú]({key_docs_url}).\n\nTéann an cnaipe thíos siar."
+      },
+      "open_web_api_key": {
+        "title": "Cuir isteach an eochair",
+        "description": "Greamaigh an eochair a chruthaigh tú faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}). Stórálann Home Assistant í mar phasfhocal agus ní thaispeánann sé arís choíche í. Úsáideann an tseiceáil 1–2 de na hiarratais laethúla.\n\nTabhair an bhailíocht a roghnaigh tú sa tairseach; meabhraíonn Home Assistant duit sula rachaidh an eochair in éag.",
+        "data": {
+          "api_key": "Eochair",
+          "key_validity": "Bailíocht"
+        },
+        "data_description": {
+          "api_key": "Eochair an Open Web API ón tairseach forbróirí, ní pasfhocal do SingleKey ID.",
+          "key_validity": "Mar a roghnaíodh faoi \"Create API key\"; moltar \"365 days\"."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Níor aimsíodh geataí",
+        "description": "Ní shroicheann an eochair nua na geataí seo den rochtain: {missing}. An sábhálfar í mar sin féin? Fanann siad díomhaoin ansin go dtí go sroicheann eochair iad arís; ainmníonn nóta deisiúcháin iad.",
+        "menu_options": {
+          "open_web_api_key_save": "Sábháil an eochair mar sin féin",
+          "open_web_api_key": "← Siar chuig an eochair"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Bainistigh an eochair",
+        "description": "Cuir eochair nua in áit eochair na rochtana seo, nó ceartaigh a bailíocht amháin. Seiceáiltear eochair nua ar dtús (1–2 de na hiarratais laethúla) agus ní shábháiltear í ach ansin.",
+        "menu_options": {
+          "open_web_api_key": "Cuir isteach eochair nua",
+          "open_web_api_key_validity": "Athraigh an bhailíocht amháin",
+          "open_web_api_key_steps": "Faigh eochair nua céim ar chéim",
+          "back": "← Siar"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Bailíocht na heochrach",
+        "description": "Mar a roghnaíodh faoi \"Create API key\" sa tairseach forbróirí. Comhairtear an dáta éaga ón lá a rinneadh an eochair, ní ón lá inniu. I gcás eochair a stóráladh gan dul in éag, nó don dáta cruinn, cuir isteach an dáta ón gcolún \"Expires\" i liosta d'eochracha. Meabhraíonn Home Assistant duit sula rachaidh an eochair in éag; ní sheoltar aon rud.",
+        "data": {
+          "key_validity": "Bailíocht",
+          "key_expires": "Dul in éag (dáta ón tairseach, roghnach)",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "key_expires": "An dáta sa cholún \"Expires\" de liosta na n-eochracha sa tairseach forbróirí. Folamh: comhairtear é ón lá a rinneadh an eochair.",
+          "back": "Cas air é agus brúigh an cnaipe thíos: téann an dialóg céim amháin siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Seiceáladh an eochair",
+        "description": "Oibríonn an eochair. Córais den iontráil seo ar an gcuntas aipe a shroicheann an eochair: {systems}.\n\nAistrigh ceann acu anois, nó sábháil an rochtain gan chóras: fanann sí díomhaoin agus ní sheolann sí aon rud go dtí go n-úsáideann córas í.",
+        "menu_options": {
+          "open_web_api_add_switch": "Athraigh rochtain néil córais anois",
+          "open_web_api_add_only": "Sábháil an rochtain amháin (fanann sí díomhaoin)",
+          "open_web_api_intro": "← Siar"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Aistrigh córas",
+        "description": "Roghnaigh an córas a gheobhaidh an Open Web API. Taispeánann an chéad leathanach eile cad a athraíonn sula sábháiltear aon rud.",
+        "data": {
+          "target": "Córas",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air é agus brúigh an cnaipe thíos: téann an dialóg céim amháin siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Geataí nua",
+        "description": "Liostaíonn an eochair na geataí seo nach córais den iontráil seo iad fós. Cuirtear na cinn roghnaithe leis mar chórais den rochtain seo.",
+        "data": {
+          "gateway_ids": "Geataí",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air é agus brúigh an cnaipe thíos: téann an dialóg céim amháin siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "cloud_change": {
+        "title": "Athraigh rochtain néil córais",
+        "description": "Roghnaigh an córas agus an néal a úsáidfidh sé as seo amach. Fanann a aonáin agus a stair. Taispeánann an chéad leathanach eile cad a athraíonn sula sábháiltear aon rud.",
+        "data": {
+          "target": "Córas",
+          "to_kind": "Néal",
+          "back": "← Siar gan sábháil"
+        },
+        "data_description": {
+          "back": "Cas air é agus brúigh an cnaipe thíos: téann an dialóg céim amháin siar agus ní athraíonn sí aon rud."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Cad a athraíonn",
+        "description": "Córas {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Aistrigh anois",
+          "cloud_change_switch_remove": "Aistrigh anois agus bain an seanshíniú isteach de Home Assistant",
+          "cloud_change_switch_remove_key": "Aistrigh anois agus bain an eochair (cúlghair í sa tairseach mura bhfuil sí ag teastáil a thuilleadh)",
+          "back": "← Siar"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Athraíodh an rochtain néil",
+        "description": "Úsáideann an córas an néal roghnaithe as seo amach. D'fhéadfadh cúpla nóiméad a bheith ag teastáil dá chéad luachanna; go dtí sin deir a stádas go bhfuil sé ag fanacht orthu."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Athraíodh an rochtain néil, baineadh an eochair",
+        "description": "Úsáideann an córas an néal roghnaithe as seo amach. D'fhéadfadh cúpla nóiméad a bheith ag teastáil dá chéad luachanna; go dtí sin deir a stádas go bhfuil sé ag fanacht orthu.\n\nBaineadh an eochair de Home Assistant. Mura bhfuil sí ag teastáil ó aon chlár eile, cúlghair í sa tairseach forbróirí: [oscail liosta na n-eochracha]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Athsholáthraíodh an eochair",
+        "description": "Sábháladh an eochair nua agus úsáidtear í as seo amach. Geataí nach sroicheann sí: {count}; ainmníonn nóta deisiúcháin iad.\n\nMura n-úsáideann aon chlár eile an tseaneochair, cúlghair í sa tairseach forbróirí: [oscail liosta na n-eochracha]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Sábháladh an bhailíocht",
+        "description": "Leanann an meabhrúchán sula rachaidh an eochair in éag an bhailíocht nua."
+      },
+      "result_open_web_api_added": {
+        "title": "Cuireadh an Open Web API leis",
+        "description": "Sábháladh an rochtain agus fanann sí díomhaoin go dtí go n-úsáideann córas í: úsáid \"Athraigh rochtain néil córais\" sna naisc, nó \"Cuardaigh agus roghnaigh gléasanna\" ina roghchlár."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Cuireadh geataí leis",
+        "description": "Cuireadh {count} geata leis mar chórais; tagann a luachanna laistigh de chúpla nóiméad."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Ní féidir cuardach",
+        "description": "Níor fhreagair an Open Web API. Déan iarracht arís níos déanaí; níor athraíodh aon rud."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Cuardach curtha siar",
+        "description": "Tá na hiarratais laethúla nó sos de chuid an Open Web API ag coinneáil an chuardaigh siar. Déan iarracht arís níos déanaí; níor seoladh aon rud."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Gan geataí nua",
+        "description": "Ní liostaíonn an eochair aon gheata nach córas den iontráil seo cheana. Córais ar an gcuntas aipe a shroicheann an eochair: {systems}. Athraíonn siad trí \"Athraigh rochtain néil córais\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Tástáil naisc",
+        "description": "OK, oibríonn an eochair: freagra tar éis {ms} ms; {count} geata inúsáidte sa liosta. Fanann na socruithe gan athrú."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Tástáil naisc",
+        "description": "Diúltaíonn an Open Web API don eochair. Cuir isteach eochair nua faoi **Bainistigh an eochair**."
+      },
+      "connection_test_budget_low": {
+        "title": "Tástáil naisc",
+        "description": "Oibríonn an eochair, ach níl ach {available} as {quota} iarratas laethúil saor. Tagann luachanna níos annaimhe go dtí go mbeidh go leor saor arís."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Tástáil naisc",
+        "description": "Oibríonn an eochair, ach níl geataí na rochtana seo ar a liosta (freagra tar éis {ms} ms). Seiceáil san aip go bhfuil an córas fós i do chuntas, nó cuir isteach eochair ón gcuntas sin faoi **Bainistigh an eochair**."
       }
     },
     "error": {
@@ -1606,7 +1922,7 @@
       "holiday_time_ambiguous": "Tarlaíonn an t-am tosaithe nó deiridh roghnaithe faoi dhó toisc go dtéann an clog siar i gcrios ama an chórais téimh. Roghnaigh am gan débhrí.",
       "holiday_dates_out_of_range": "Caithfidh an tsaoire a bheith idir 2000 agus 2100. Níor seoladh aon rud.",
       "holiday_dates_before_first_day": "Ar an gcóras seo, tosaíonn saoire ar an 1 Eanáir 2009 ar a luaithe. Níor seoladh aon rud.",
-      "write_authentication_failed": "Níl síniú isteach an néil bailí a thuilleadh. Sínigh isteach arís faoi Cumraigh → Naisc → rochtain néil → **Sínigh isteach arís**, ansin déan iarracht arís.",
+      "write_authentication_failed": "Níl an rochtain néil bailí a thuilleadh. Athnuaigh í faoi Cumraigh → Naisc → rochtain néil → **Sínigh isteach arís**, ansin déan iarracht arís.",
       "write_failed": "Níorbh fhéidir socruithe na saoire a athrú.",
       "write_busy": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill.",
       "write_not_confirmed": "Níorbh fhéidir an t-athrú a dheimhniú go hiomlán. B'fhéidir go bhfuil roinnt socruithe sábháilte cheana. Oscail an tsaoire arís agus seiceáil a socruithe reatha.",
@@ -1652,7 +1968,7 @@
       "controls_failed": "Theip ar an gcumarsáid leis an trealamh. B'fhéidir go bhfuil an t-athrú deireanach i bhfeidhm cheana. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Athlódáil na luachanna sula ndéanann tú iarracht arís.",
       "controls_busy": "Tá an trealamh á léamh nó tá athrú eile fós ar siúl. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
       "controls_not_sent": "Níor seoladh an t-athrú mar níorbh fhéidir ceangal a dhéanamh nó theip ar an síniú isteach roimhe sin. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
-      "controls_auth_required": "Teastaíonn síniú isteach nua don rochtain néil. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_auth_required": "Ní mór an rochtain néil a athnuachan. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_cloud_stopped": "Tá an rochtain néil stoptha nó á hatosú. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_rate_limited": "Tá rialuithe curtha ar sos tar éis teorainn rátaí an néil go dtí thart ar {until}. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_protection_pause": "Tá rialuithe curtha ar sos tar éis earráidí arís agus arís eile ón néal go dtí thart ar {until}. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_wddw2_manual_unknown": "Níl aon teocht láimhe ar eolas don téitheoir uisce seo fós. Socraigh an teocht láimhe ina ionad sin; ansin athraíonn an téitheoir uisce go dtí an mód láimhe. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_rejected": "Ní ghlacann an trealamh leis an luach seo faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Seiceáil an luach nó athlódáil na luachanna.",
-      "cloud_already_connected": "Tá nasc néil cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara síniú isteach néil comhthreomhar.",
+      "cloud_already_connected": "Tá cuntas aipe (SingleKey ID) cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara cuntas aipe.",
       "cloud_setup_in_progress": "Tá socrú néil eile oscailte cheana. Críochnaigh nó dún an dialóg sin ar dtús.",
       "cloud_target_owned": "Baineann córas nó gléas roghnaithe le hiontráil chumraithe eile nó le nasc néil eile. Athnasc é tríd an iontráil atá ann cheana.",
       "cloud_selection_expired": "Níl an liosta gléasanna seo reatha a thuilleadh. Oscail aimsiú gléasanna arís sula sábhálann tú.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "D'iarr an néal sos. Fan sula ndéanann tú iarracht arís.",
       "bacon_selection_unavailable": "Níorbh fhéidir gléasanna breise néil a cheistiú an uair seo. Is féidir leat geataí téimh inrochtana a roghnú. Coinneofar na gléasanna néil roghnaithe atá ann cheana.",
       "invalid_auth": "Dhiúltaigh SingleKey ID don údarú nó chuir sé in éag é. Úsáid an nasc nua SingleKey ID a thaispeántar thuas agus déan an síniú isteach arís.",
-      "reauth_targets_missing": "Ní bhfuair an síniú isteach seo aon cheann de na córais ná de na gléasanna atá casta air. Coinnítear na dintiúir roimhe seo. Seiceáil gur shínigh tú isteach leis an gcuntas céanna agus a bhí roimhe. Má baineadh na córais den chuntas, oscail Cumraigh → Naisc → an rochtain néil: cas air córas atá fós sa chuntas faoi **Úsáid do chórais agus do ghléasanna**, nó cas as iad siúd a baineadh agus bain iad le **Déan dearmad ar chórais dhíroghnaithe**. Mura bhfuil aon cheann fágtha, bain an rochtain néil agus ceangail arís í.",
+      "reauth_targets_missing": "Ní bhfuair an síniú isteach seo aon cheann de na córais ná de na gléasanna atá casta air. Coinnítear na dintiúir roimhe seo. Seiceáil gur shínigh tú isteach leis an gcuntas céanna agus a bhí roimhe. Má baineadh na córais den chuntas, oscail Cumraigh → Naisc → an rochtain néil (cuntas aipe): cas air córas atá fós sa chuntas faoi **Úsáid do chórais agus do ghléasanna**, nó cas as iad siúd a baineadh agus bain iad le **Déan dearmad ar chórais dhíroghnaithe**. Mura bhfuil aon cheann fágtha, bain rochtain an chuntais aipe agus ceangail arís é.",
       "invalid_redirect": "Níorbh fhéidir le Home Assistant an seoladh seo a úsáid. Cóipeáil seoladh iomlán na haipe ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome. Caithfidh sé tosú leis an scéim a thaispeántar thuas agus baint leis an iarracht shínithe isteach reatha. Mura dtaispeánann an teachtaireacht ach `{redirect_scheme}:` nó mura dtaispeántar í, úsáid an [modh líonra]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "Níl anseo ach an cód. Teastaíonn staid na hiarrachta sínithe isteach seo ó Home Assistant freisin, agus is cuid de sheoladh na haipe í. Cóipeáil an seoladh iomlán `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome, nó líne iomlán na teachtaireachta, agus greamaigh anseo é. Mura dtaispeánann an consól seoladh iomlán, úsáid an [modh líonra]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "Is é seo seoladh leathanach SingleKey ID, ní seoladh na haipe. Má deir an leathanach sin go n-atreorófar thú agus nach dtarlaíonn aon rud, roghnaigh a nasc nó a chnaipe. Ansin cóipeáil i gconsól Chrome an seoladh `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch**. Mura dtaispeánann an consól seoladh iomlán, úsáid an [modh líonra]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1720,7 +2036,7 @@
       "local_fast_too_many": "Ní féidir níos mó ná 10 luach a roghnú.",
       "local_fast_unsuitable": "Ní féidir ach na haonáin a thairgtear a roghnú.",
       "local_fast_overload": "Leis na luachanna seo bheadh na pointí sonraí faoi ualach {percent} %, níos mó ná mar is féidir leis an ngeata a iompar; níor sábháladh an rogha.",
-      "local_cloud_auth_required": "Sínigh isteach sa rochtain néil arís ionas gur féidir an chéad nasc a fhíorú. Tosaíonn rochtain áitiúil atá fíoraithe cheana go neamhspleách ar an néal.",
+      "local_cloud_auth_required": "Ní mór an rochtain néil a athnuachan ionas gur féidir an chéad nasc a fhíorú. Tosaíonn rochtain áitiúil atá fíoraithe cheana go neamhspleách ar an néal.",
       "local_cloud_rate_limited": "Tá an néal ag cur srian le hiarratais faoi láthair. Fan go dtiocfaidh deireadh lena sos, ansin déan an chomparáid féiniúlachta arís.",
       "local_cloud_unavailable": "Níorbh fhéidir eolas córais an néil a léamh. Seiceáil an rochtain néil agus déan an chomparáid féiniúlachta arís.",
       "local_auth_forbidden": "Dhiúltaigh seirbhís shínithe isteach an gheata don iarratas. Seiceáil go bhfuil rochtain áitiúil ceadaithe ar an ngeata, ansin déan iarracht arís.",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "Is é seo anois an t-aon sceideal téimh atá ag an rialaitheoir seomra. Teastaíonn deimhniú ar leith chun é a scriosadh: oscail an scriosadh arís. Níor seoladh aon rud.",
       "rrc_installer_changed": "Athraíodh an socrú ar an rialaitheoir nó ní thairgtear é a thuilleadh; níor seoladh aon rud. Roghnaigh arís é.",
       "rrc_installer_value_invalid": "Roghnaigh ceann de na luachanna a thairgtear.",
-      "rrc_installer_confirm_required": "Deimhnigh an t-athrú chun é a sheoladh."
+      "rrc_installer_confirm_required": "Deimhnigh an t-athrú chun é a sheoladh.",
+      "cloud_change_same_kind": "Úsáideann an córas an néal seo cheana.",
+      "cloud_change_access_first": "Cuir an rochtain néil seo leis ar dtús faoi **Cuir rochtain néil leis**.",
+      "write_in_flight": "Tá athrú ar an gcóras seo á sheoladh anois. Déan iarracht arís i gceann nóiméid.",
+      "authentication_in_progress": "Tá síniú isteach den iontráil seo ar siúl. Déan iarracht arís i gceann nóiméid.",
+      "cloud_change_not_offered": "Ní thacaíonn an néal seo le geata an chórais.",
+      "cloud_change_check_expired": "Tá an tseiceáil níos sine ná 5 nóiméad. Roghnaigh an córas arís.",
+      "cloud_targets_not_listed": "Ní liostaíonn an rochtain néil geata an chórais seo.",
+      "gateway_modules_differ": "Tuairiscíonn an geata gléasanna eile seachas gléasanna an chórais seo: is dócha gur córas eile é. Níor athraíodh aon rud.",
+      "old_access_in_use": "Freastalaíonn an seanshíniú isteach fós ar chórais nó ar ghléasanna eile agus fanann sé.",
+      "cloud_change_no_access_left": "Níl rochtain áitiúil ag an gcóras seo: gan a rochtain néil ní bheadh aon rochtain fágtha aige. Cuir an rochtain áitiúil leis ar dtús, nó bain an córas lena rochtain néil.",
+      "configuration_changed": "D'athraigh na socruithe nasctha agus an dialóg seo oscailte. Dún í agus déan iarracht arís.",
+      "open_web_api_key_invalid_chars": "Tá briseadh líne nó carachtar eile san eochair nach mbíonn in eochair riamh. Cóipeáil arís í ón tairseach forbróirí.",
+      "open_web_api_invalid_key": "Ní ghlacann an tairseach forbróirí leis an eochair seo. Seiceáil gur chóipeáil tú go hiomlán í agus go bhfuil sí fós gníomhach faoi \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Ní shroicheann an eochair seo aon gheata K30/K30RF ná K40/K40RF. Seiceáil go bhfuil an córas san aip téimh leis an SingleKey ID céanna a d'úsáid tú sa tairseach forbróirí.",
+      "open_web_api_gateway_not_in_account": "Ní shroicheann an eochair seo aon cheann de gheataí na rochtana seo. Seiceáil gur chruthaigh tú í leis an SingleKey ID céanna leis an eochair roimhe seo; liostaíonn an tairseach geataí an chuntais faoi \"Gateways\".",
+      "open_web_api_rate_limited": "Seiceáladh rómhinic in achar gearr. Déan iarracht arís i gceann cúpla soicind.",
+      "open_web_api_rate_limited_until": "Iarrann an tairseach forbróirí sos. Déan iarracht arís tar éis {retry_time}.",
+      "open_web_api_expires_required": "Níl an lá a rinneadh an eochair stóráilte. Cuir isteach an dáta ón gcolún \"Expires\" sa tairseach forbróirí."
     },
     "abort": {
       "no_notification_gateways": "Níl aon chóras téimh cumraithe.",
       "notification_gateways_changed": "Athraíodh rogha na suiteála. Oscail na socruithe arís.",
       "holiday_changed": "Athraíodh an tsaoire roghnaithe nó níl sí ar fáil le cur in eagar a thuilleadh. Oscail an tsaoire arís chun a sonraí reatha a athbhreithniú.",
       "no_writable_holidays": "Níl bainistiú saoire ar fáil faoi láthair. Fan go mbeidh socruithe saoire curtha ar fáil ag an tsuiteáil.",
-      "needs_cloud_account": "Ní féidir saoirí ná sceidil a athrú ach tríd an rochtain néil: socraíodh an córas seo gan chuntas néil.",
+      "needs_cloud_account": "Ní féidir laethanta saoire ná sceidil a úsáid ach tríd an gcuntas aipe (SingleKey ID): socraíodh an córas seo gan é.",
       "not_loaded": "Caithfear Bosch/Buderus Home Comfort a luchtú sula bhféadfar saoire a chumrú.",
       "holiday_previous_request_found": "Tá an t-iarratas gan réiteach roimhe seo deimhnithe anois. Níor seoladh d'ionchuir nua. Seiceáil an tsaoire atá ann cheana faoi Bainistigh tréimhsí saoire ar dtús.",
       "holiday_already_exists": "Tá saoire leis an tosú agus an rogha ciorcad seo ann cheana. Níor cruthaíodh saoire bhreise. Oscail Bainistigh tréimhsí saoire agus cuir an iontráil atá ann cheana in eagar.",
@@ -1797,7 +2131,7 @@
       "no_switch_programs": "Ní féidir aon sceideal reatha de chiorcad téimh nó den uisce te a athrú anseo.",
       "switch_program_changed": "Tá an sceideal athraithe idir an dá linn nó ní féidir é a athrú a thuilleadh. Oscail arís é chun na pointí lasctha reatha a fheiceáil.",
       "controls_not_loaded": "Níl aon chóras le rialuithe luchtaithe go fóill. Teastaíonn rochtain néil nó rochtain áitiúil geata iCom le haghaidh rialuithe; ní dhéanann aon rochtain áitiúil eile ach léamh. Ceangail rochtain den sórt sin nó fan go mbeidh sí luchtaithe.",
-      "controls_auth_required": "Níl rialuithe ar fáil: teastaíonn síniú isteach nua don rochtain néil. Fanann léamh le feiceáil.",
+      "controls_auth_required": "Níl rialuithe ar fáil: ní mór an rochtain néil a athnuachan. Fanann léamha le feiceáil.",
       "controls_cloud_stopped": "Níl rialuithe ar fáil: tá an rochtain néil stoptha nó á hatosú. Fanann léamh le feiceáil.",
       "controls_rate_limited": "Tá rialuithe curtha ar sos tar éis teorainn rátaí an néil go dtí thart ar {until}. Fanann léamh le feiceáil.",
       "controls_protection_pause": "Tá rialuithe curtha ar sos tar éis earráidí arís agus arís eile ón néal go dtí thart ar {until}. Fanann léamh le feiceáil.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Ní thuairiscíonn an trealamh seo aon socruithe is féidir a athrú anseo faoi láthair.",
       "configuration_changed": "Athraíodh na socruithe nasctha cé go raibh an dialóg seo oscailte. Dún í agus déan iarracht arís.",
       "reauth_wrong_account": "Ní hionann an cuntas roghnaithe agus na gléasanna cumraithe. Sínigh isteach leis an gcuntas bunaidh.",
-      "reauth_no_targets": "Níl aon chóras ná gléas fágtha ag an rochtain néil seo, agus ní féidir an cuntas lena mbaineann sí a dheimhniú. Coinnítear na dintiúir roimhe seo. Chun cuntas néil a úsáid arís, bain an rochtain néil faoi Cumraigh → Naisc agus ceangail arís í.",
+      "reauth_no_targets": "Níl aon chóras ná gléas fágtha ag an rochtain seo leis an gcuntas aipe, agus ní féidir a SingleKey ID a dheimhniú. Coinnítear na dintiúir roimhe seo. Chun an cuntas aipe a úsáid arís, bain a rochtain faoi Cumraigh → Naisc agus ceangail arís é.",
       "no_connections": "Níl aon rochtain cumraithe. Coinnítear córais agus aonáin atá ann cheana.",
-      "cloud_already_connected": "Tá nasc néil cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara síniú isteach néil comhthreomhar.",
+      "cloud_already_connected": "Tá cuntas aipe (SingleKey ID) cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara cuntas aipe.",
       "cloud_setup_in_progress": "Tá socrú néil eile oscailte cheana. Críochnaigh nó dún an dialóg sin ar dtús.",
       "cloud_setup_taken_over": "Tá dialóg socraithe néil níos nuaí tar éis an ceann seo a chur ina háit. Dún an dialóg seo agus lean ar aghaidh sa cheann níos nuaí.",
       "cloud_target_owned": "Baineann córas nó gléas roghnaithe le hiontráil chumraithe eile nó le nasc néil eile. Athnasc é tríd an iontráil atá ann cheana.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "Níl an córas roghnaithe ar fáil a thuilleadh.",
       "local_identity_conflict": "Ní mheaitseálann an geata áitiúil leis an gcóras.",
       "identity_contract_scope_changed": "Athraíodh an córas cé go raibh an dialóg seo oscailte. Dún an dialóg agus déan iarracht arís.",
-      "no_rrc_installer_settings": "Níl aon rialaitheoir seomra ag tairiscint socrú suiteálaí is féidir a athrú faoi láthair (caithfear é a thuairisciú mar inscríofa lena luachanna; teastaíonn dochtearraí 1.7.1 nó níos nuaí ón gcomhéadan EMS)."
+      "no_rrc_installer_settings": "Níl aon rialaitheoir seomra ag tairiscint socrú suiteálaí is féidir a athrú faoi láthair (caithfear é a thuairisciú mar inscríofa lena luachanna; teastaíonn dochtearraí 1.7.1 nó níos nuaí ón gcomhéadan EMS).",
+      "two_cloud_accesses": "Ligfeadh an t-athrú seo do dhá rochtain néil freastal ar an gcóras céanna. Ní féidir ach rochtain néil amháin in aghaidh an chórais a bheith gníomhach: cas an ceann eile as ar dtús, nó úsáid **Cumraigh → Naisc → Athraigh rochtain néil córais**.",
+      "cloud_change_no_access_left": "Níl rochtain áitiúil ag an gcóras seo: gan a rochtain néil ní bheadh aon rochtain fágtha aige. Cuir an rochtain áitiúil leis ar dtús, nó bain an córas lena rochtain néil."
     },
     "progress": {
       "local_work": "Ag seiceáil an naisc áitiúil. Fan, le do thoil."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Gan luachanna ón rochtain néil nua",
+      "description": "Bogadh an córas in \"{title}\" chuig rochtain néil eile, ach níor sheachaid an rochtain sin aon luachanna go fóill. Níor cuireadh aon rud ar ceal: fanann an córas ar an rochtain nua. Seiceáil an rochtain faoi **Cumraigh → Naisc**, nó téigh siar le **Cumraigh → Naisc → Athraigh rochtain néil córais**; imíonn an nóta seo nuair a thagann luachanna nó nuair a athraíonn an rochtain arís."
+    },
     "fault_source_removed": {
       "title": "Níl foinse locht ann a thuilleadh",
       "description": "Ní fhanann an comhtháthú le {count} foinse locht de chóras téimh nach bhfuil ann a thuilleadh, mar shampla liosta earráidí gléis seomra raidió a baineadh nó a cuireadh ina áit. Go dtí seo choinnigh foinse den sórt sin gach locht ó theacht chun deiridh. Tagann deireadh anois le lochtanna nár thuairiscigh ach í tar éis an dá léamh iomlána eile le gnáthócáid “réitithe”. Má tá an gléas suiteáilte fós, seiceáil a nasc leis an gcóras; áirítear a liosta earráidí arís a luaithe a thuairiscíonn an córas arís é. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosaithe eile."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Níl an iontráil Bosch/Buderus Home Comfort lena mbaineann ann a thuilleadh."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Tá dara rochtain ag fanacht ar shíniú isteach nua: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Sínigh isteach sa rochtain atá ag fanacht anois",
+            "description": "Teastaíonn síniú isteach nua ó dhá rochtain den iontráil seo. Iarrann Home Assistant ceann amháin ag an am, mar sin fanann an rochtain seo go dtí go mbeidh an síniú isteach eile déanta nó curtha ar ceal. Roghnaigh **Cuir isteach** chun síniú isteach sa rochtain seo anois ina ionad; tairgfear an síniú isteach eile arís ina dhiaidh sin."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Níl an iontráil Bosch/Buderus Home Comfort lena mbaineann ann a thuilleadh.",
+          "not_waiting": "Níl an rochtain seo ag fanacht ar shíniú isteach nua a thuilleadh."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Rochtain áitiúil ó leagan níos nuaí",
       "description": "Tá rochtain áitiúil ag an iontráil “{title}” a shocraigh leagan níos nuaí den chomhtháthú seo. Ní aithníonn an leagan seo an cineál rochtana seo: fanann sí sábháilte ach ní úsáidtear í, agus leanann na rochtana eile ag obair. Nuashonraigh an comhtháthú chun í a úsáid arís, nó bain an rochtain faoi **Cumraigh → Naisc**."
     },
+    "unknown_access": {
+      "title": "Rochtain nó socrú ó leagan níos nuaí",
+      "description": "Tá rochtain nó socrú rochtana ag an iontráil \"{title}\" a shábháil leagan níos nuaí den chomhtháthú seo. Ní aithníonn an leagan seo é: fanann sé sábháilte ach gan úsáid, agus leanann na rochtainí eile ag obair. Nuashonraigh an comhtháthú chun é a úsáid arís, nó bain an rochtain faoi **Cumraigh → Naisc**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dhá rochtain néil do chóras amháin",
+      "description": "Tá dhá rochtain néil casta air ag an iontráil \"{title}\" don chóras céanna, mar shampla tar éis filleadh ar leagan níos sine nó cúltaca a athchóiriú. Ní úsáidtear ach ceann amháin acu, an cuntas aipe ar dtús; fanann an ceann eile sábháilte ach gan úsáid. Chun ceann amháin a choinneáil, athraigh rochtain néil an chórais faoi **Cumraigh → Naisc**."
+    },
     "local_only_entities_continued": {
       "title": "Léitear na haonáin anois ón rochtain áitiúil",
       "description": "Taispeánann {count} eintiteas atá in úsáid a luach anois tríd an rochtain áitiúil, agus luach an scamaill mar an dara foinse: {entities}. Fanann a n-aitheantais eintitis, a socruithe agus a stair, mar sin leanann uathoibrithe, scripteanna agus deaise ag obair. Leanann a n-ainmneacha, a gcatagóirí agus a staideanna an luach áitiúil anois. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosú eile."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Bain aonáin gan foinse",
-            "description": "Níl foinse ag {count} aonán den chóras seo a thuilleadh: ní féidir le haon rochtain chumraithe den chóras a luachanna a sholáthar. Taispeánann an chéad liosta aonáin a dhíchumasaigh an comhtháthú agus nach n-úsáideann aon duine (gan ainm, limistéar, lipéad, uathoibriú ná script); tá tic leo. Taispeánann an dara liosta aonáin nach bhfaigheann luach a thuilleadh mar go dtaispeánann braiteoir néil le haonad eile a luach anois; cuir tic le ceann acu ach amháin mura bhfuil sé uait a thuilleadh.\n\nRoghnaigh **Cuir isteach** chun na haonáin a bhfuil tic leo a bhaint. Má thagann luach ar ais níos déanaí, athbhunaíonn Home Assistant an t-aonán lena aitheantas aonáin agus a shocruithe ar feadh tréimhse teoranta. Chun iad go léir a choinneáil, roghnaigh **Neamhaird**.",
+            "description": "Níl foinse ag {count} aonán den chóras seo a thuilleadh: ní féidir le haon rochtain chumraithe den chóras a luachanna a sholáthar. Taispeánann an chéad liosta aonáin a dhíchumasaigh an comhtháthú agus nach n-úsáideann aon duine (gan ainm, limistéar, lipéad, uathoibriú ná script); tá tic leo. Taispeánann an dara liosta aonáin nach bhfaigheann luach a thuilleadh mar go dtaispeánann braiteoir néil le haonad eile a luach anois; cuir tic le ceann acu ach amháin mura bhfuil sé uait a thuilleadh. Taispeánann an tríú liosta aonáin chumasaithe gan foinse nár shaincheap aon duine (gan ainm, limistéar ná lipéad) agus nach n-úsáideann aon uathoibriú, script, radharc ná grúpa; níl tic le haon cheann acu. Ní féidir le Home Assistant a fháil amach an n-úsáideann painéal, teimpléad nó cúntóir ceann acu, mar sin cuir tic le ceann acu ach amháin mura n-úsáideann aon cheann díobh sin é.\n\nRoghnaigh **Cuir isteach** chun na haonáin a bhfuil tic leo a bhaint. Má thagann luach ar ais níos déanaí, athbhunaíonn Home Assistant an t-aonán lena aitheantas aonáin agus a shocruithe ar feadh tréimhse teoranta. Chun iad go léir a choinneáil, roghnaigh **Neamhaird**.",
             "data": {
               "remove": "Aonáin díchumasaithe gan foinse",
-              "remove_unit_mismatch": "Aonáin a ghlac braiteoir néil a n-áit (aonad eile nó staitisticí)"
+              "remove_unit_mismatch": "Aonáin a ghlac braiteoir néil a n-áit (aonad eile nó staitisticí)",
+              "remove_active": "Aonáin chumasaithe gan foinse (nach bhfuil in aon uathoibriú, script, radharc ná grúpa)"
             }
           }
         },
         "abort": {
           "entry_not_found": "Níl an iontráil Bosch/Buderus Home Comfort lena mbaineann ann a thuilleadh.",
           "entities_without_source_gone": "Níl aon aonán gan foinse fágtha. Níor baineadh aon rud.",
-          "entities_without_source_unknown": "Níl an córas ag rith faoi láthair nó níl sé réidh fós. Bain triail eile as níos déanaí; níor baineadh aon rud."
+          "entities_without_source_unknown": "Níl an córas ag rith faoi láthair nó níl sé réidh fós. Bain triail eile as níos déanaí; níor baineadh aon rud.",
+          "entities_without_source_kept": "Tá {count} aonán gan foinse fós ar an liosta, mar sin fanann an nóta seo. Chun iad a choinneáil, roghnaigh **Neamhaird** sa nóta."
         }
       }
     },
@@ -2226,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Rialuithe ar iarraidh ({page}/{pages})",
       "description": "Níl {count} rialú ar fáil le níos mó ná uair an chloig mar nach dtairgeann an geata a socruithe a thuilleadh (ainm (ID an aonáin): ar iarraidh ó): {entities}. Fanann na haonáin. Chomh luath agus a thairgeann an geata socrú arís, tagann an rialú ar ais leis an ID aonáin céanna, tar éis an chéad chuardaigh eile ag an gcomhtháthú, atosú nó Cumraigh → Cuardaigh an córas arís, agus imíonn an fógra seo. Is féidir leis seo tarlú tar éis gearradh cumhachta nó nuashonrú dochtearraí ar an gcóras téimh. Mura dtagann socrú ar ais, seiceáil é ar an rialtóir nó san aip; mura bhfuil rialú uait a thuilleadh, is féidir leat a aonán a scriosadh."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Rachaidh eochair an Open Web API in éag go luath",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Athsholáthair an eochair",
+            "description": "De réir na bailíochta a iontráladh léi, tá {days} lá fágtha ag eochair na rochtana Open Web API in \"{title}\". Ina dhiaidh sin ní sheolann an rochtain aon rud go dtí go gcuirtear eochair nua isteach. Cuir ceann eile ina háit in am; imíonn an nóta seo nuair a shábháiltear eochair nua.\n\nCruthaigh eochair nua faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í; fanann córais na rochtana mar atá siad. Roghnaigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú. Tuilleadh: [doiciméadú]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Cuir isteach eochair nua",
+              "open_web_api_key_steps": "Faigh eochair céim ar chéim"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Faigh eochair céim ar chéim",
+            "description": "1. Teastaíonn K30/K30RF (MX300) nó K40/K40RF (MX400) uait atá cláraithe san aip téimh le do SingleKey ID féin agus atá ar líne.\n2. Oscail [tairseach forbróirí]({portal_url}) an mhonaróra.\n3. Sínigh isteach leis an SingleKey ID céanna agus a úsáideann tú san aip.\n4. Glac leis na téarmaí úsáide má iarrann an tairseach é: úsáid phríobháideach amháin, do chórais féin amháin nó córais a bhfuil cead agat iad a úsáid, gan socrú do chustaiméirí.\n5. Sa roghchlár \"Console\", oscail \"API Keys\" ([oscail go díreach é]({keys_url})). Is féidir suas le 10 n-eochair ghníomhach a bheith ag cuntas.\n6. Faoi \"Create API key\", cuir ainm isteach in \"Key name\". Tá \"Read & write\" réamhroghnaithe: roghnaigh \"Read only\" más luachanna amháin ba chóir do Home Assistant a thaispeáint (molta); coinnigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú (mód oibríochta, socphointe an tseomra, uisce te, neamhláithreacht).\n7. Roghnaigh an bhailíocht: \"7 days\", \"30 days\", \"90 days\" (réamhroghnaithe), \"180 days\", \"365 days\" nó \"No expiry\". Moltar \"365 days\"; ní féidir é a athrú níos déanaí. Ansin brúigh \"Create\".\n8. Ciallaíonn an teachtaireacht ghlas \"Copy your API key now. You will not see it again.\": cóipeáil an eochair anois, ní thaispeántar í ach uair amháin.\n9. Greamaigh in Home Assistant í agus tabhair an bhailíocht a roghnaigh tú.\n\nTuilleadh sonraí le gabhálacha scáileáin de na teachtaireachtaí earráide agus conas an eochair a athnuachan: [doiciméadú]({key_docs_url}).\n\nTéann an cnaipe thíos siar."
+          },
+          "open_web_api_key": {
+            "title": "Cuir isteach an eochair",
+            "description": "Greamaigh an eochair a chruthaigh tú faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}). Stórálann Home Assistant í mar phasfhocal agus ní thaispeánann sé arís choíche í. Úsáideann an tseiceáil 1–2 de na hiarratais laethúla.\n\nTabhair an bhailíocht a roghnaigh tú sa tairseach; meabhraíonn Home Assistant duit sula rachaidh an eochair in éag.",
+            "data": {
+              "api_key": "Eochair",
+              "key_validity": "Bailíocht"
+            },
+            "data_description": {
+              "api_key": "Eochair an Open Web API ón tairseach forbróirí, ní pasfhocal do SingleKey ID.",
+              "key_validity": "Mar a roghnaíodh faoi \"Create API key\"; moltar \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Níor aimsíodh geataí",
+            "description": "Ní shroicheann an eochair nua na geataí seo den rochtain: {missing}. An sábhálfar í mar sin féin? Fanann siad díomhaoin ansin go dtí go sroicheann eochair iad arís; ainmníonn nóta deisiúcháin iad.",
+            "menu_options": {
+              "open_web_api_key_save": "Sábháil an eochair mar sin féin",
+              "open_web_api_key": "← Siar chuig an eochair"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Tá briseadh líne nó carachtar eile san eochair nach mbíonn in eochair riamh. Cóipeáil arís í ón tairseach forbróirí.",
+          "open_web_api_invalid_key": "Ní ghlacann an tairseach forbróirí leis an eochair seo. Seiceáil gur chóipeáil tú go hiomlán í agus go bhfuil sí fós gníomhach faoi \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Ní shroicheann an eochair seo aon gheata K30/K30RF ná K40/K40RF. Seiceáil go bhfuil an córas san aip téimh leis an SingleKey ID céanna a d'úsáid tú sa tairseach forbróirí.",
+          "open_web_api_gateway_not_in_account": "Ní shroicheann an eochair seo aon cheann de gheataí na rochtana seo. Seiceáil gur chruthaigh tú í leis an SingleKey ID céanna leis an eochair roimhe seo; liostaíonn an tairseach geataí an chuntais faoi \"Gateways\".",
+          "open_web_api_rate_limited": "Seiceáladh rómhinic in achar gearr. Déan iarracht arís i gceann cúpla soicind.",
+          "open_web_api_rate_limited_until": "Iarrann an tairseach forbróirí sos. Déan iarracht arís tar éis {retry_time}.",
+          "cannot_connect": "Ní féidir an Open Web API a bhaint amach. Seiceáil an nasc idirlín, fan nóiméad, agus déan iarracht arís."
+        },
+        "abort": {
+          "entry_not_found": "Níl an iontráil Bosch/Buderus Home Comfort lena mbaineann ann a thuilleadh.",
+          "configuration_changed": "D'athraigh an rochtain agus an dialóg seo oscailte, nó ní úsáideann sí eochair a thuilleadh. Níor sábháladh aon rud. Dún an dialóg seo agus déan iarracht arís.",
+          "open_web_api_key_replaced": "Sábháladh an eochair nua agus úsáidtear í as seo amach. Geataí nach sroicheann sí: {count}; ainmníonn nóta deisiúcháin iad.\n\nMura n-úsáideann aon chlár eile an tseaneochair, cúlghair í sa tairseach forbróirí: [oscail liosta na n-eochracha]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Ní féidir le heochair an Open Web API ach léamh",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Athsholáthair an eochair",
+            "description": "Dhiúltaigh an tairseach forbróirí d'athrú a rinneadh le heochair na rochtana Open Web API in \"{title}\": ní féidir leis an eochair ach léamh. Leanann luachanna ag teacht; fanann socruithe na gcóras faoi ghlas. Imíonn an nóta seo leis an gcéad eochair eile a chuirtear isteach.\n\nCruthaigh eochair le \"Read & write\" faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}) agus cuir isteach anseo í, nó cuir an eochair chéanna isteach arís má athraíodh a cead. Fanann córais na rochtana mar atá siad. Tuilleadh: [doiciméadú]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Cuir isteach eochair nua",
+              "open_web_api_key_steps": "Faigh eochair céim ar chéim"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Faigh eochair céim ar chéim",
+            "description": "1. Teastaíonn K30/K30RF (MX300) nó K40/K40RF (MX400) uait atá cláraithe san aip téimh le do SingleKey ID féin agus atá ar líne.\n2. Oscail [tairseach forbróirí]({portal_url}) an mhonaróra.\n3. Sínigh isteach leis an SingleKey ID céanna agus a úsáideann tú san aip.\n4. Glac leis na téarmaí úsáide má iarrann an tairseach é: úsáid phríobháideach amháin, do chórais féin amháin nó córais a bhfuil cead agat iad a úsáid, gan socrú do chustaiméirí.\n5. Sa roghchlár \"Console\", oscail \"API Keys\" ([oscail go díreach é]({keys_url})). Is féidir suas le 10 n-eochair ghníomhach a bheith ag cuntas.\n6. Faoi \"Create API key\", cuir ainm isteach in \"Key name\". Tá \"Read & write\" réamhroghnaithe: roghnaigh \"Read only\" más luachanna amháin ba chóir do Home Assistant a thaispeáint (molta); coinnigh \"Read & write\" ach amháin más ceart do Home Assistant an téamh a oibriú (mód oibríochta, socphointe an tseomra, uisce te, neamhláithreacht).\n7. Roghnaigh an bhailíocht: \"7 days\", \"30 days\", \"90 days\" (réamhroghnaithe), \"180 days\", \"365 days\" nó \"No expiry\". Moltar \"365 days\"; ní féidir é a athrú níos déanaí. Ansin brúigh \"Create\".\n8. Ciallaíonn an teachtaireacht ghlas \"Copy your API key now. You will not see it again.\": cóipeáil an eochair anois, ní thaispeántar í ach uair amháin.\n9. Greamaigh in Home Assistant í agus tabhair an bhailíocht a roghnaigh tú.\n\nTuilleadh sonraí le gabhálacha scáileáin de na teachtaireachtaí earráide agus conas an eochair a athnuachan: [doiciméadú]({key_docs_url}).\n\nTéann an cnaipe thíos siar."
+          },
+          "open_web_api_key": {
+            "title": "Cuir isteach an eochair",
+            "description": "Greamaigh an eochair a chruthaigh tú faoi \"API Keys\" sa [tairseach forbróirí]({keys_url}). Stórálann Home Assistant í mar phasfhocal agus ní thaispeánann sé arís choíche í. Úsáideann an tseiceáil 1–2 de na hiarratais laethúla.\n\nTabhair an bhailíocht a roghnaigh tú sa tairseach; meabhraíonn Home Assistant duit sula rachaidh an eochair in éag.",
+            "data": {
+              "api_key": "Eochair",
+              "key_validity": "Bailíocht"
+            },
+            "data_description": {
+              "api_key": "Eochair an Open Web API ón tairseach forbróirí, ní pasfhocal do SingleKey ID.",
+              "key_validity": "Mar a roghnaíodh faoi \"Create API key\"; moltar \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Níor aimsíodh geataí",
+            "description": "Ní shroicheann an eochair nua na geataí seo den rochtain: {missing}. An sábhálfar í mar sin féin? Fanann siad díomhaoin ansin go dtí go sroicheann eochair iad arís; ainmníonn nóta deisiúcháin iad.",
+            "menu_options": {
+              "open_web_api_key_save": "Sábháil an eochair mar sin féin",
+              "open_web_api_key": "← Siar chuig an eochair"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Tá briseadh líne nó carachtar eile san eochair nach mbíonn in eochair riamh. Cóipeáil arís í ón tairseach forbróirí.",
+          "open_web_api_invalid_key": "Ní ghlacann an tairseach forbróirí leis an eochair seo. Seiceáil gur chóipeáil tú go hiomlán í agus go bhfuil sí fós gníomhach faoi \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Ní shroicheann an eochair seo aon gheata K30/K30RF ná K40/K40RF. Seiceáil go bhfuil an córas san aip téimh leis an SingleKey ID céanna a d'úsáid tú sa tairseach forbróirí.",
+          "open_web_api_gateway_not_in_account": "Ní shroicheann an eochair seo aon cheann de gheataí na rochtana seo. Seiceáil gur chruthaigh tú í leis an SingleKey ID céanna leis an eochair roimhe seo; liostaíonn an tairseach geataí an chuntais faoi \"Gateways\".",
+          "open_web_api_rate_limited": "Seiceáladh rómhinic in achar gearr. Déan iarracht arís i gceann cúpla soicind.",
+          "open_web_api_rate_limited_until": "Iarrann an tairseach forbróirí sos. Déan iarracht arís tar éis {retry_time}.",
+          "cannot_connect": "Ní féidir an Open Web API a bhaint amach. Seiceáil an nasc idirlín, fan nóiméad, agus déan iarracht arís."
+        },
+        "abort": {
+          "entry_not_found": "Níl an iontráil Bosch/Buderus Home Comfort lena mbaineann ann a thuilleadh.",
+          "configuration_changed": "D'athraigh an rochtain agus an dialóg seo oscailte, nó ní úsáideann sí eochair a thuilleadh. Níor sábháladh aon rud. Dún an dialóg seo agus déan iarracht arís.",
+          "open_web_api_key_replaced": "Sábháladh an eochair nua agus úsáidtear í as seo amach. Geataí nach sroicheann sí: {count}; ainmníonn nóta deisiúcháin iad.\n\nMura n-úsáideann aon chlár eile an tseaneochair, cúlghair í sa tairseach forbróirí: [oscail liosta na n-eochracha]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Geata nach bhfreastalaíonn an Open Web API air",
+      "description": "Ní fhreastalaíonn an Open Web API ar an ngeata dar críoch {gateway} in \"{title}\": d'fhreagair sé \"gan tacaíocht\" arís sna seiceálacha tar éis 15 nóiméad, 1 uair an chloig agus 6 huaire an chloig. Fanann an córas cumraithe ach ní fhaigheann sé aon luachanna reatha tríd an rochtain seo. Úsáid an cuntas aipe nó rochtain áitiúil dó: **Cumraigh → Naisc → Athraigh rochtain néil córais**. Seiceálann Home Assistant arís gach lá; imíonn an nóta seo nuair a fhreagraíonn an geata nó nuair a dhíroghnaítear an córas."
+    },
+    "open_web_api_access_ended": {
+      "title": "Ní fhreagraíonn an Open Web API a thuilleadh",
+      "description": "Ní fhreastalaíonn an Open Web API ar eochair \"{title}\" a thuilleadh: bhí gach luach \"níor aimsíodh\" i ndá chuardach uair an chloig óna chéile, agus dheimhnigh liosta na heochrach é. B'fhéidir gur tháinig deireadh leis an Open Web API, nó gur tarraingíodh siar rochtain na heochrach seo. Aistrigh na córais chuig an gcuntas aipe: **Cumraigh → Naisc → Athraigh rochtain néil córais**. Imíonn an nóta seo leis an gcéad fhreagra maith."
     }
   },
   "exceptions": {
@@ -2351,6 +2830,36 @@
     },
     "write_busy": {
       "message": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill."
+    },
+    "blocked_by_access": {
+      "message": "Ní féidir leis an rochtain atá in úsáid an t-athrú seo a dhéanamh. Níor seoladh aon rud."
+    },
+    "key_read_only": {
+      "message": "Ní féidir leis an eochair atá in úsáid ach léamh. Níor seoladh aon rud; chun athruithe a dhéanamh, cuir isteach eochair a bhfuil cead scríofa aici."
+    },
+    "write_throttled": {
+      "message": "Tá liúntas iarratas na rochtana ídithe don lá inniu, mar sin ní sheoltar athruithe. Níor seoladh aon rud; leanann an léamh ar aghaidh."
+    },
+    "path_not_offered": {
+      "message": "Ní chuireann an rochtain atá in úsáid an socrú seo ar fáil. Níor seoladh aon rud."
+    },
+    "cloud_rate_limited": {
+      "message": "Tá an néal ag cur srian le hiarratais. Níor seoladh aon rud; is féidir an chéad athrú eile a dhéanamh ó {time}."
+    },
+    "write_limited": {
+      "message": "Ní féidir an socrú seo a athrú ach líon teoranta uaireanta. Níor seoladh aon rud; an chéad athrú eile ó {time}."
+    },
+    "write_limited_later": {
+      "message": "Ní féidir an socrú seo a athrú ach líon teoranta uaireanta. Níor seoladh aon rud; déan iarracht arís níos déanaí."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Tá an néal ag cur srian le hiarratais. Níor seoladh aon rud; déan an t-athrú arís níos déanaí."
+    },
+    "cloud_unavailable": {
+      "message": "Ní féidir leis an rochtain néil athruithe a sheoladh faoi láthair. Níor seoladh aon rud. Déan iarracht arís níos déanaí."
+    },
+    "write_unconfirmed": {
+      "message": "Seoladh an t-athrú, ach d'athraigh an rochtain sular féadadh é a dheimhniú. Nuashonraítear an luach a thaispeántar leis an gcéad léamh eile."
     },
     "write_not_sent": {
       "message": "Níor seoladh an t-athrú mar níorbh fhéidir ceangal a dhéanamh nó theip ar an síniú isteach roimhe sin. Níor athraíodh aon rud; taispeántar an luach reatha fós. Déan iarracht arís i gceann tamaill."
@@ -3120,6 +3629,40 @@
       "options": {
         "true": "Ar siúl",
         "false": "As"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 nó K40RF (MX400)",
+        "k30": "K30 nó K30RF (MX300)",
+        "k21": "K21 nó K21RF",
+        "icom": "Geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP)",
+        "unknown": "Níl a fhios agam"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Tá",
+        "no": "Níl",
+        "unknown": "Níl a fhios agam"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 lá",
+        "30": "30 lá",
+        "90": "90 lá",
+        "180": "180 lá",
+        "365": "365 lá (molta)",
+        "never": "Gan dul in éag",
+        "unknown": "Níl a fhios agam"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Cuntas aipe",
+        "open_web_api": "Open Web API (d'eochair féin)",
+        "none": "Gan néal (rochtain áitiúil amháin)"
       }
     }
   },
@@ -6366,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Rochtain scamall",
       "local_accesses": "Rochtain áitiúil",
-      "last_successful_update": "An nuashonrú rathúil is déanaí"
+      "last_successful_update": "An nuashonrú rathúil is déanaí",
+      "open_web_api_budget": "Buiséad iarratas Open Web API"
     }
   },
   "services": {

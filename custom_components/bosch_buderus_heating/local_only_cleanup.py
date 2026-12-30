@@ -12,6 +12,12 @@ button of the repair notice ``entities_without_source`` (rules 1 to 6).
   the user, customised (name, icon, area, labels), disabled by anything but
   the integration, or used by an automation or a script (as far as Home
   Assistant tells; dashboards it does not tell). Never removed, on no path.
+- **Active, but untouched** (AENDERUNGEN 0f no. 23): an enabled entry without
+  a possible source that nobody customised (no name, icon, area or label,
+  not hidden by the user) and that no automation or script uses. It is in
+  use by rule 1 and never removed automatically, but the repair offers it
+  in a third group, never ticked: Home Assistant cannot tell whether a
+  dashboard shows it, so only the user decides.
 - **Possible source** (rule 3, static): every configured binding of the
   plant, switched on or off, resting or second in a conflict, whose kind
   can deliver the path: a local access always; the app cloud a path outside
@@ -56,6 +62,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import sys
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -109,9 +116,10 @@ _LOGGER = logging.getLogger(__name__)
 
 ISSUE_PREFIX: Final = "entities_without_source_"
 TRANSLATION_KEY: Final = "entities_without_source"
-# The two groups of the repair notice (rule 2 and rule 7).
+# The groups of the repair notice (rule 2, rule 7, AENDERUNGEN 0f no. 23).
 NO_SOURCE: Final = "no_source"
 UNIT_MISMATCH: Final = "unit_mismatch"
+ACTIVE_UNTOUCHED: Final = "active_untouched"
 # Rule 5: two healthy checks at least this far apart.
 CONFIRM_SECONDS: Final = 24 * 3600.0
 # The daily check; a little longer than a day, so the second check is never
@@ -196,6 +204,53 @@ def entity_in_use(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
     if _user_customised(entity):
         return True
     return _referenced(hass, entity.entity_id)
+
+
+def active_untouched(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
+    """AENDERUNGEN 0f no. 23: an enabled entry nobody customised (no name,
+    icon, area or label, not hidden by the user) that no automation, script,
+    scene or group uses (RV-OA-UX3 round 3 W-1; dashboards, templates and
+    helpers Home Assistant does not tell)."""
+    from . import _user_customised
+
+    if entity.disabled_by is not None or _user_customised(entity):
+        return False
+    return not (_referenced(hass, entity.entity_id) or _grouped(hass, entity.entity_id))
+
+
+def _grouped(hass: HomeAssistant, entity_id: str) -> bool:
+    """A scene or a group uses the entity (asked only when their component
+    runs; the scenes of Home Assistant are read from their loaded platform
+    module, so nothing is imported in the event loop; the group helpers from
+    their entries on every release; in doubt in use)."""
+    components = hass.config.components
+    try:
+        if entity_id in _group_members(hass):
+            return True
+        if "scene" in components:
+            scenes = sys.modules.get("homeassistant.components.homeassistant.scene")
+            if scenes is None or scenes.scenes_with_entity(hass, entity_id):
+                return True
+        if "group" in components:
+            from homeassistant.components.group import groups_with_entity
+
+            if groups_with_entity(hass, entity_id):
+                return True
+    except Exception:  # in doubt the entity is in use
+        return True
+    return False
+
+
+def _group_members(hass: HomeAssistant) -> set[str]:
+    """The members of the group helpers made in the user interface (entries
+    of the domain group, option "entities"; RV-OA-UX3 round 4 W-1: older
+    releases leave them out of groups_with_entity)."""
+    return {
+        member
+        for entry in hass.config_entries.async_entries("group")
+        for member in entry.options.get("entities", ())
+        if isinstance(member, str)
+    }
 
 
 def _referenced(hass: HomeAssistant, entity_id: str) -> bool:
@@ -434,10 +489,14 @@ class Candidates:
     unit_mismatch: tuple[str, ...] = ()
     # The key of each entry in the marker (entity ID, candidate_key).
     keys: tuple[tuple[str, str], ...] = ()
+    # The third group: enabled, but untouched (never ticked).
+    active_untouched: tuple[str, ...] = ()
 
     @property
     def count(self) -> int:
-        return len(self.no_source) + len(self.unit_mismatch)
+        return (
+            len(self.no_source) + len(self.unit_mismatch) + len(self.active_untouched)
+        )
 
     def only(self, entity_ids: Iterable[str]) -> Candidates:
         """The entries among ``entity_ids``."""
@@ -446,6 +505,7 @@ class Candidates:
             tuple(item for item in self.no_source if item in allowed),
             tuple(item for item in self.unit_mismatch if item in allowed),
             tuple(item for item in self.keys if item[0] in allowed),
+            tuple(item for item in self.active_untouched if item in allowed),
         )
 
     def confirmed(self, marker: CleanupMarker | None, now: float) -> Candidates:
@@ -586,7 +646,7 @@ def candidates(
     plant: _Plant,
     catalogs: tuple[Any, ...] | None,
 ) -> Candidates:
-    """The entries of both groups of the repair, right now."""
+    """The entries of the groups of the repair, right now."""
     entry = coordinator.config_entry
     if entry is None:
         return Candidates()
@@ -597,6 +657,7 @@ def candidates(
     moves = moves_entries(coordinator)
     no_source: list[str] = []
     aside: list[str] = []
+    active: list[str] = []
     keys: list[tuple[str, str]] = []
     successors: dict[str, list[_CloudSensor]] | None = None
     for entity in single_entries(registry, entry.entry_id, gateway_id):
@@ -616,14 +677,18 @@ def candidates(
                 aside.append(entity.entity_id)
                 keys.append((entity.entity_id, candidate_key(entity.unique_id)))
             continue
-        if entity_in_use(hass, entity):
+        in_use = entity_in_use(hass, entity)
+        if in_use and not active_untouched(hass, entity):
             continue
         if any(_delivers(kind, paths, catalogs) for kind in plant.kinds):
             continue
-        no_source.append(entity.entity_id)
+        (active if in_use else no_source).append(entity.entity_id)
         keys.append((entity.entity_id, candidate_key(entity.unique_id)))
     return Candidates(
-        tuple(sorted(no_source)), tuple(sorted(aside)), tuple(sorted(keys))
+        tuple(sorted(no_source)),
+        tuple(sorted(aside)),
+        tuple(sorted(keys)),
+        tuple(sorted(active)),
     )
 
 
@@ -668,6 +733,7 @@ class PlantCleanup:
                 "restarted": 0,
                 "no_source": 0,
                 "unit_mismatch": 0,
+                "active_untouched": 0,
                 "offered": 0,
                 "removed": 0,
             },
@@ -712,6 +778,7 @@ class PlantCleanup:
         counts["checks"] += 1
         counts["no_source"] = len(found.no_source)
         counts["unit_mismatch"] = len(found.unit_mismatch)
+        counts["active_untouched"] = len(found.active_untouched)
         marker = store.cleanup_marker(self.entry_id, self.target_id)
         now = wall_time()
         if not found.count:
@@ -777,9 +844,10 @@ class PlantCleanup:
             _LOGGER.info(
                 "%d entities without a possible source can be removed in the "
                 "repair notice (%d of them beside a cloud sensor with another "
-                "unit)",
+                "unit, %d enabled but untouched)",
                 found.count,
                 len(found.unit_mismatch),
+                len(found.active_untouched),
             )
         try:
             ir.async_create_issue(
@@ -1080,7 +1148,7 @@ async def async_remove_selected(
     offered = await async_offered(hass, entry_id, target_id)
     if cleanup is None or offered is None:
         return 0
-    allowed = {*offered.no_source, *offered.unit_mismatch}
+    allowed = {*offered.no_source, *offered.unit_mismatch, *offered.active_untouched}
     registry = er.async_get(hass)
     removed = 0
     for entity_id in sorted(set(selected) & allowed):
@@ -1119,6 +1187,7 @@ def diagnostics(coordinator: BoschBuderusDataUpdateCoordinator) -> dict[str, int
             "restarted",
             "no_source",
             "unit_mismatch",
+            "active_untouched",
             "offered",
             "removed",
         )

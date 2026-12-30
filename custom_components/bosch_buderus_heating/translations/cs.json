@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Připojení Home Comfort",
-        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Čte; pouze brána iCom přes něj přijímá i změny ovládání (bez časových programů a dovolené). Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu a pak se ovládá i přes svůj místní přístup.",
+        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se připojuje přes cloud výrobce. Přihlašuje se účtem aplikace (SingleKey ID) vaší aplikace pro topení a nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Čte; pouze brána iCom přes něj přijímá i změny ovládání (bez časových programů a dovolené). Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového přístupu a pak se ovládá i přes svůj místní přístup.",
         "menu_options": {
           "cloud": "Cloudový přístup",
           "cloud_local": "Cloudový a místní přístup (doporučeno)",
-          "local_only": "Pouze místní přístup"
+          "local_only": "Pouze místní přístup",
+          "access_guide": "Nejste si jisti, který přístup zvolit? Klikněte sem"
+        }
+      },
+      "access_guide": {
+        "title": "Nejste si jisti, který přístup zvolit?",
+        "description": "Tyto přístupy se dostanou k vaší soustavě. Ve zkratce:\n\n**Účet aplikace (SingleKey ID)**: přihlašuje se přes cloud výrobce účtem vaší aplikace pro topení.\n- Výhoda: Ovládání, časové programy, dovolená a informace o soustavě.\n- Výhoda: Funguje s každou bránou a každým zařízením, které aplikace pro topení zobrazuje.\n- Nevýhoda: Vyžaduje soustavu v aplikaci pro topení a internet.{app_account_hints}\n\n{open_web_api}**Pouze místní přístup**: čte ve vaší domácí síti, bez cloudu výrobce.\n- Výhoda: Mnoho hodnot aktualizuje častěji a přidává technické hodnoty.\n- Nevýhoda: Jen pro {local_gateways}; většinou jen zobrazuje hodnoty (bránu iCom přes něj lze i ovládat).\n- Nevýhoda: Žádné časové programy a žádná dovolená.{local_hints}\n\n[Více s obrázkem]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tři krátké otázky",
+          "go_app": "Nastavit účet aplikace",
+          "go_open_web_api": "Nastavit Open Web API",
+          "go_local": "Nastavit pouze místní přístup",
+          "user": "← Zpět"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tři krátké otázky",
+        "description": "Vaše odpovědi vedou k doporučení; nikam se neodesílají.",
+        "data": {
+          "gateway": "Které zařízení připojuje soustavu k internetu?",
+          "in_app": "Je soustava v aplikaci pro topení?",
+          "home_network": "Je soustava ve stejné domácí síti jako Home Assistant?",
+          "back": "← Zpět na první stránku"
+        },
+        "data_description": {
+          "gateway": "Název modelu je natištěn přímo na zařízení.",
+          "home_network": "Důležité jen pro bránu s místním přístupem.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí na první stránku."
+        }
+      },
+      "access_guide_result": {
+        "title": "Naše doporučení",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nPrvní volba níže vede přímo k jejímu nastavení; ostatní jsou alternativy.",
+        "menu_options": {
+          "go_app_local": "Nastavit cloudový a místní přístup s účtem aplikace",
+          "go_app": "Nastavit účet aplikace",
+          "go_open_web_api_local": "Nastavit cloudový a místní přístup s Open Web API",
+          "go_open_web_api": "Nastavit Open Web API",
+          "go_local": "Nastavit pouze místní přístup",
+          "user": "← Zpět"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Zvolte značku mobilní aplikace, která je již propojena s topnou soustavou. Pro aplikaci Bosch vyberte **Bosch**, pro aplikaci Buderus **Buderus**. Značka aplikace je důležitější než logo na spotřebiči.",
         "data": {
           "brand": "Značka"
+        }
+      },
+      "cloud_kind": {
+        "title": "Jak se má Home Assistant přihlásit ke cloudu výrobce?",
+        "description": "Obě cloudové cesty vyžadují SingleKey ID a soustavu v aplikaci pro topení.",
+        "menu_options": {
+          "cloud_app": "S mým účtem aplikace (doporučeno)",
+          "open_web_api_intro": "S vlastním klíčem (Open Web API, jen K30/K40 = MX300/MX400)",
+          "user": "← Zpět"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API se dostane k {gateways} přes cloud výrobce s vlastním klíčem z [portálu pro vývojáře]({portal_url}). Soustava musí být také v aplikaci pro topení.\n\n- Hodnoty přibližně každých {minutes} minut.\n- Lze měnit až {settings} hlavních nastavení, některá jen několikrát denně.\n- Žádné časové programy a žádná dovolená.\n- Všechny programy s vlastním klíčem na stejné bráně sdílejí její denní požadavky.\n\nKterá brána připojuje vaši soustavu k internetu?",
+        "menu_options": {
+          "open_web_api_key": "Mám K30/K40 a klíč",
+          "open_web_api_key_steps": "Mám K30/K40: získat klíč krok za krokem",
+          "open_web_api_other_gateway": "Moje zařízení je jiné (iCom, K21) nebo nevím",
+          "cloud_kind": "← Zpět",
+          "access_guide": "← Zpět"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Jiná brána",
+        "description": "Open Web API obsluhuje pouze {gateways}, takže klíč nepotřebujete. Účet aplikace funguje s každou bránou, i s bránou iCom nebo K21; název modelu je natištěn přímo na zařízení. K40 nebo bránu iCom ve vaší domácí síti lze také nastavit pouze s místním přístupem.",
+        "menu_options": {
+          "cloud_app": "Nastavit účet aplikace",
+          "local_only": "Nastavit pouze místní přístup",
+          "open_web_api_intro": "← Zpět"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Získat klíč krok za krokem",
+        "description": "1. Potřebujete K30/K30RF (MX300) nebo K40/K40RF (MX400), která je zaregistrovaná v aplikaci pro topení s vaším vlastním SingleKey ID a je online.\n2. Otevřete [portál pro vývojáře]({portal_url}) výrobce.\n3. Přihlaste se stejným SingleKey ID jako v aplikaci.\n4. Pokud o to portál požádá, přijměte podmínky použití: pouze soukromé použití, pouze vlastní soustavy nebo soustavy, které smíte používat, žádné nastavování pro zákazníky.\n5. V nabídce „Console“ otevřete „API Keys“ ([otevřít přímo]({keys_url})). Účet může mít až 10 aktivních klíčů.\n6. V části „Create API key“ zadejte název do pole „Key name“. Předvoleno je „Read & write“: zvolte „Read only“, pokud má Home Assistant pouze zobrazovat hodnoty (doporučeno); „Read & write“ ponechte jen tehdy, má-li Home Assistant ovládat topení (provozní režim, požadovaná pokojová teplota, teplá voda, nepřítomnost).\n7. Zvolte platnost: „7 days“, „30 days“, „90 days“ (předvoleno), „180 days“, „365 days“ nebo „No expiry“. Doporučeno je „365 days“; později ji nelze změnit. Poté stiskněte „Create“.\n8. Zelená zpráva „Copy your API key now. You will not see it again.“ znamená: zkopírujte klíč hned, zobrazí se jen jednou.\n9. Vložte jej do Home Assistantu a uveďte zvolenou platnost.\n\nDalší podrobnosti se snímky obrazovky chybových zpráv a postup obnovení klíče: [dokumentace]({key_docs_url}).\n\nTlačítko níže vede zpět."
+      },
+      "open_web_api_key": {
+        "title": "Zadat klíč",
+        "description": "Vložte klíč, který jste vytvořili v části „API Keys“ v [portálu pro vývojáře]({keys_url}). Home Assistant jej uloží jako heslo a už jej nikdy nezobrazí. Kontrola spotřebuje 1–2 denní požadavky.\n\nUveďte platnost, kterou jste zvolili v portálu; Home Assistant vám připomene, než klíč vyprší.",
+        "data": {
+          "api_key": "Klíč",
+          "key_validity": "Platnost"
+        },
+        "data_description": {
+          "api_key": "Klíč Open Web API z portálu pro vývojáře, nikoli heslo vašeho SingleKey ID.",
+          "key_validity": "Podle volby v „Create API key“; doporučeno je „365 days“."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Výběr bran",
+        "description": "Klíč dosáhne na tyto brány Open Web API. Vyberte ty, které má Home Assistant používat; poslední znaky pomohou je rozlišit.{not_usable}",
+        "data": {
+          "gateway_ids": "Brány",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí k volbě před zadáním klíče."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Přihlaste se znovu",
         "description": "Uložené oprávnění již neplatí. Zopakujte přihlášení pomocí SingleKey ID. Váš dosavadní výběr zařízení zůstane zachován."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: je potřeba nový klíč",
+        "description": "Portál pro vývojáře již uložený klíč nepřijímá (odvolán nebo vypršel). Vytvořte nový klíč v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde. Vybrané soustavy zůstanou zachovány. Více: [dokumentace]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Zadat nový klíč",
+          "open_web_api_key_steps": "Získat klíč krok za krokem"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Brány nenalezeny",
+        "description": "Nový klíč nedosáhne na tyto brány přístupu: {missing}. Přesto jej uložit? Brány pak zůstanou nečinné, dokud na ně klíč znovu nedosáhne; oznámení o opravě je jmenuje.",
+        "menu_options": {
+          "open_web_api_key_save": "Přesto klíč uložit",
+          "open_web_api_key": "← Zpět ke klíči"
+        }
       },
       "reconfigure": {
         "title": "Překonfigurovat a znovu vyhledat",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Použít existující token",
-        "description": "Zadejte přístupový token místního API. Bude soukromě uchován, aby bylo možné toto nastavení obnovit. Datové připojení a identitu brány je stále nutné ověřit.",
+        "description": "Zadejte přístupový token místního přístupu. Bude soukromě uchován, aby bylo možné toto nastavení obnovit. Datové připojení a identitu brány je stále nutné ověřit.",
         "data": {
           "token": "Přístupový token místního přístupu"
         }
@@ -157,8 +268,8 @@
         "description": "Zkontrolujte zprávu níže a zkuste to znovu, až budete připraveni. Žádný token se automaticky nevytvoří ani nenahradí."
       },
       "p16_icom_local": {
-        "title": "Brána iCom bez cloudového účtu",
-        "description": "Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. I nastavení se mění přes místní přístup. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
+        "title": "Brána iCom bez cloudového přístupu",
+        "description": "Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový přístup se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. I nastavení se mění přes místní přístup. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v této položce a nikam se neposílají.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID brány",
@@ -186,8 +297,14 @@
       "unknown": "V cloudovém přístupu došlo k neočekávané chybě. Chvíli počkejte a zkuste to znovu.",
       "bacon_unavailable": "Seznam dalších cloudových zařízení momentálně není dostupný. Počkejte alespoň minutu a zkuste to znovu.",
       "bacon_selection_unavailable": "Další cloudová zařízení se nyní nepodařilo dotázat. Můžete vybrat dosažitelné brány topení. Stávající výběr cloudových zařízení zůstane zachován.",
-      "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup: u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte cloudový přístup a připojte jej znovu.",
+      "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup (účet aplikace): u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte přístup účtu aplikace a připojte jej znovu.",
       "cloud_rate_limited": "Cloud požádal o pauzu. Před dalším pokusem počkejte.",
+      "open_web_api_key_invalid_chars": "Klíč obsahuje zalomení řádku nebo jiný znak, který klíč nikdy nemá. Zkopírujte jej znovu z portálu pro vývojáře.",
+      "open_web_api_invalid_key": "Portál pro vývojáře tento klíč nepřijímá. Zkontrolujte, zda jste jej zkopírovali celý a zda je v části „API Keys“ stále aktivní.",
+      "open_web_api_no_supported_gateway": "Tento klíč nedosáhne na žádnou bránu K30/K30RF ani K40/K40RF. Zkontrolujte, zda je soustava v aplikaci pro topení se stejným SingleKey ID, které jste použili v portálu pro vývojáře.",
+      "open_web_api_gateway_not_in_account": "Tento klíč nedosáhne na žádnou z bran tohoto přístupu. Zkontrolujte, zda jste jej vytvořili se stejným SingleKey ID jako předchozí klíč; portál uvádí brány účtu v části „Gateways“.",
+      "open_web_api_rate_limited": "Příliš mnoho kontrol v krátké době. Zkuste to znovu za několik sekund.",
+      "open_web_api_rate_limited_until": "Portál pro vývojáře žádá o pauzu. Zkuste to znovu po {retry_time}.",
       "local_invalid_address": "Zadejte IP adresu nebo název hostitele bez URL, cesty a přihlašovacích údajů.",
       "local_interface_required": "Tato adresa IPv6 vyžaduje síťové rozhraní na hostiteli Home Assistantu.",
       "local_invalid_token": "Formát tokenu je neplatný. Zkopírujte celý token bez mezer.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Místní kontrolu nebylo možné dokončit. Čekající token, pokud byl přijat, zůstává uchován pro obnovu.",
       "local_confirmation_required": "Před pokračováním tuto akci výslovně potvrďte.",
       "local_busy": "Místní přístup je momentálně zaneprázdněn nebo pozastaven. Před dalším pokusem počkejte.",
-      "local_cloud_auth_required": "Přihlaste se znovu ke cloudovému přístupu, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
+      "local_cloud_auth_required": "Cloudový přístup je nutné obnovit, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
       "local_cloud_rate_limited": "Cloud momentálně omezuje počet požadavků. Počkejte na konec jeho pauzy a poté porovnání identity zopakujte.",
       "local_cloud_unavailable": "Informace o soustavě z cloudu se nepodařilo přečíst. Zkontrolujte cloudový přístup a porovnání identity zopakujte.",
       "local_auth_forbidden": "Přihlašovací služba brány požadavek odmítla. Zkontrolujte, zda je na bráně místní přístup povolen, a zkuste to znovu.",
@@ -248,12 +365,12 @@
       "reauth_required": "Uložené přihlášení již neplatí. Zavřete toto okno a u této integrace vyberte v Nastavení → Zařízení a služby možnost **Překonfigurovat**.",
       "reauth_successful": "Přihlášení bylo úspěšně obnoveno.",
       "reauth_wrong_account": "Vybraný účet neodpovídá nakonfigurovaným zařízením. Přihlaste se původním účtem.",
-      "reauth_no_targets": "Tento cloudový přístup již nemá žádné soustavy ani zařízení a nelze potvrdit účet, ke kterému patří. Předchozí přihlašovací údaje zůstávají zachovány. Chcete-li znovu použít cloudový účet, odstraňte cloudový přístup v Konfigurovat → Připojení a připojte jej znovu.",
+      "reauth_no_targets": "Tento přístup s účtem aplikace již nemá žádné soustavy ani zařízení a jeho SingleKey ID nelze potvrdit. Předchozí přihlašovací údaje zůstávají zachovány. Chcete-li znovu použít účet aplikace, odstraňte jeho přístup v Konfigurovat → Připojení a připojte jej znovu.",
       "reauth_successful_targets_missing": "Přihlášení bylo obnoveno. Počet zapnutých soustav nebo zařízení nenalezených v účtu: {count}. Zůstávají nakonfigurovány. Oznámení o opravě je jmenuje a vysvětluje, jak je zapomenout.",
       "reconfigure_successful": "Nastavení bylo uloženo. Bosch/Buderus Home Comfort se znovu načítá a znovu vyhledává všechny dostupné prostředky.",
       "connection_required": "Nejprve vyberte přístup, ke kterému se chcete znovu přihlásit, v **Konfigurovat → Připojení**.",
       "connection_settings_required": "Tento přístup spravujte v **Konfigurovat → Připojení**.",
-      "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
+      "cloud_already_connected": "Účet aplikace (SingleKey ID) je již nakonfigurován. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhý účet aplikace zatím není podporován.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
       "cloud_setup_taken_over": "Toto okno nastavení cloudu nahradilo novější. Zavřete toto okno a pokračujte v novějším.",
       "cloud_target_owned": "Vybraná soustava nebo zařízení patří k jiné nakonfigurované položce nebo cloudovému připojení. Připojte je znovu prostřednictvím jeho stávající položky.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Nastavení této místní brány již probíhá.",
       "cloud_local_first_other_entry": "Tato soustava je již nastavena prostřednictvím místního přístupu v jiné položce této integrace. Cloudový přístup přidejte raději v této položce.",
       "local_entry_not_updated": "Existující záznam této integrace nebylo možné aktualizovat na aktuální verzi. Nejprve tento záznam opravte nebo odeberte; potom lze tuto bránu přidat.",
-      "p16_icom_already_configured": "Tato brána je již v Home Assistantu nastavena."
+      "p16_icom_already_configured": "Tato brána je již v Home Assistantu nastavena.",
+      "reconfigure_access_menu": "Přístupy změníte v **Konfigurovat → Připojení**: tam přidáte cloudový přístup, změníte cloudový přístup soustavy nebo spravujete klíč."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Položka byla vytvořena. K30 nemá místní přístup, takže ji čte pouze Open Web API."
     },
     "progress": {
       "local_work": "Kontroluje se místní připojení. Čekejte prosím."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Změnit cloudový přístup soustavy",
           "local_setup": "Nastavit místní přístup",
           "icom_setup": "Nastavit místní přístup (brána iCom)",
           "back": "← Zpět"
@@ -781,6 +903,8 @@
           "local_fast_load": "Rychlé čtení (10 s): zatím v obvyklém intervalu (datové body plně vytížené)",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
+          "open_web_api_key_manage": "Spravovat klíč",
+          "cloud_change": "Změnit cloudový přístup soustavy",
           "back": "← Zpět"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Soustavy a zařízení",
+        "description": "Zvolte cíle, které mají tento přístup používat. Ostatní cíle dál nezávisle používají svá připojení.\n\n**Na jiném cloudovém přístupu** (změníte v **Změnit cloudový přístup soustavy**):\n{notes}",
+        "data": {
+          "targets": "Použít pro",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Odstranění cloudového přístupu",
         "description": "Přihlášení bude odstraněno. Vybrané soustavy se zapnutým místním přístupem nadále zobrazují své místní hodnoty (počítadla pokračují od poslední zobrazené hodnoty); soustava iCom si přitom ponechá ovládání přes místní přístup, každá jiná soustava je pouze pro čtení. Soustavy bez takového přístupu si ponechají své entity bez aktuálních hodnot. Pokud se později znovu přihlásíte, stejné entity budou pokračovat. Pro pozastavení přístup raději vypněte: přihlášení zůstane uložené. Soustava iCom se zapnutým místním přístupem pak přes něj běží rovněž v plném rozsahu, i trvale.",
+        "data": {
+          "confirm": "Odstranit tento přístup"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Odstranění cloudového přístupu",
+        "description": "Klíč bude odstraněn z Home Assistantu. Soustavy a entity zůstanou zachovány, i když jde o poslední přístup; bez dostupného přístupu nezobrazují aktuální hodnoty. Samotný klíč zůstává v portálu pro vývojáře platný: pokud jej žádný jiný program nepotřebuje, odvolejte jej tam ([otevřít seznam klíčů]({keys_url})). Chcete-li se vrátit beze změn, ponechte přepínač vypnutý.",
         "data": {
           "confirm": "Odstranit tento přístup"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Použít existující token",
-        "description": "Zadejte přístupový token místního API. Bude soukromě uchován, aby bylo možné toto nastavení obnovit. Datové připojení a identitu brány je stále nutné ověřit.",
+        "description": "Zadejte přístupový token místního přístupu. Bude soukromě uchován, aby bylo možné toto nastavení obnovit. Datové připojení a identitu brány je stále nutné ověřit.",
         "data": {
           "token": "Přístupový token místního přístupu"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Výsledek",
         "description": "Přístup byl odebrán."
+      },
+      "result_connection_removed_key": {
+        "title": "Výsledek",
+        "description": "Přístup byl odstraněn. Pokud jeho klíč žádný jiný program nepotřebuje, odvolejte jej v portálu pro vývojáře: [otevřít seznam klíčů]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Výsledek",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Výsledek",
         "description": "Regulátor potvrdil nové nastavení rozhraní EMS."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Přidat cloudový přístup",
+        "description": "Který cloudový přístup chcete přidat? Přidání nikdy nepřesune soustavu: hned po kontrole klíče nabídne další stránka změnu cloudového přístupu soustavy.",
+        "menu_options": {
+          "connection_add_cloud_app": "Účet aplikace",
+          "open_web_api_intro": "Open Web API (vlastní klíč)",
+          "back": "← Zpět"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API se dostane k {gateways} přes cloud výrobce s vlastním klíčem z [portálu pro vývojáře]({portal_url}).\n\n- Hodnoty přibližně každých {minutes} minut.\n- Lze měnit až {settings} hlavních nastavení, některá jen několikrát denně.\n- Žádné časové programy a žádná dovolená.",
+        "menu_options": {
+          "open_web_api_key": "Zadat klíč",
+          "open_web_api_key_steps": "Získat klíč krok za krokem",
+          "back": "← Zpět"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Získat klíč krok za krokem",
+        "description": "1. Potřebujete K30/K30RF (MX300) nebo K40/K40RF (MX400), která je zaregistrovaná v aplikaci pro topení s vaším vlastním SingleKey ID a je online.\n2. Otevřete [portál pro vývojáře]({portal_url}) výrobce.\n3. Přihlaste se stejným SingleKey ID jako v aplikaci.\n4. Pokud o to portál požádá, přijměte podmínky použití: pouze soukromé použití, pouze vlastní soustavy nebo soustavy, které smíte používat, žádné nastavování pro zákazníky.\n5. V nabídce „Console“ otevřete „API Keys“ ([otevřít přímo]({keys_url})). Účet může mít až 10 aktivních klíčů.\n6. V části „Create API key“ zadejte název do pole „Key name“. Předvoleno je „Read & write“: zvolte „Read only“, pokud má Home Assistant pouze zobrazovat hodnoty (doporučeno); „Read & write“ ponechte jen tehdy, má-li Home Assistant ovládat topení (provozní režim, požadovaná pokojová teplota, teplá voda, nepřítomnost).\n7. Zvolte platnost: „7 days“, „30 days“, „90 days“ (předvoleno), „180 days“, „365 days“ nebo „No expiry“. Doporučeno je „365 days“; později ji nelze změnit. Poté stiskněte „Create“.\n8. Zelená zpráva „Copy your API key now. You will not see it again.“ znamená: zkopírujte klíč hned, zobrazí se jen jednou.\n9. Vložte jej do Home Assistantu a uveďte zvolenou platnost.\n\nDalší podrobnosti se snímky obrazovky chybových zpráv a postup obnovení klíče: [dokumentace]({key_docs_url}).\n\nTlačítko níže vede zpět."
+      },
+      "open_web_api_key": {
+        "title": "Zadat klíč",
+        "description": "Vložte klíč, který jste vytvořili v části „API Keys“ v [portálu pro vývojáře]({keys_url}). Home Assistant jej uloží jako heslo a už jej nikdy nezobrazí. Kontrola spotřebuje 1–2 denní požadavky.\n\nUveďte platnost, kterou jste zvolili v portálu; Home Assistant vám připomene, než klíč vyprší.",
+        "data": {
+          "api_key": "Klíč",
+          "key_validity": "Platnost"
+        },
+        "data_description": {
+          "api_key": "Klíč Open Web API z portálu pro vývojáře, nikoli heslo vašeho SingleKey ID.",
+          "key_validity": "Podle volby v „Create API key“; doporučeno je „365 days“."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Brány nenalezeny",
+        "description": "Nový klíč nedosáhne na tyto brány přístupu: {missing}. Přesto jej uložit? Brány pak zůstanou nečinné, dokud na ně klíč znovu nedosáhne; oznámení o opravě je jmenuje.",
+        "menu_options": {
+          "open_web_api_key_save": "Přesto klíč uložit",
+          "open_web_api_key": "← Zpět ke klíči"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Spravovat klíč",
+        "description": "Nahraďte klíč tohoto přístupu novým, nebo jen opravte jeho platnost. Nový klíč se nejprve ověří (1–2 denní požadavky) a teprve poté uloží.",
+        "menu_options": {
+          "open_web_api_key": "Zadat nový klíč",
+          "open_web_api_key_validity": "Změnit jen platnost",
+          "open_web_api_key_steps": "Získat nový klíč krok za krokem",
+          "back": "← Zpět"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Platnost klíče",
+        "description": "Podle volby v „Create API key“ v portálu pro vývojáře. Datum vypršení se počítá ode dne vytvoření klíče, ne od dneška. U klíče uloženého bez vypršení nebo pro přesné datum zadejte datum ze sloupce „Expires“ v seznamu vašich klíčů. Home Assistant vám připomene, než klíč vyprší; nic se neodesílá.",
+        "data": {
+          "key_validity": "Platnost",
+          "key_expires": "Vyprší (datum z portálu, volitelné)",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "key_expires": "Datum ve sloupci „Expires“ seznamu klíčů v portálu pro vývojáře. Prázdné: počítá se ode dne vytvoření klíče.",
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Klíč ověřen",
+        "description": "Klíč funguje. Soustavy této položky na účtu aplikace, na které klíč dosáhne: {systems}.\n\nPřepněte nyní jednu z nich, nebo uložte přístup bez soustavy: zůstane nečinný a nic neodešle, dokud jej nějaká soustava nepoužije.",
+        "menu_options": {
+          "open_web_api_add_switch": "Změnit cloudový přístup soustavy nyní",
+          "open_web_api_add_only": "Uložit jen přístup (zůstane nečinný)",
+          "open_web_api_intro": "← Zpět"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Přepnout soustavu",
+        "description": "Zvolte soustavu, která dostane Open Web API. Další stránka ukáže, co se změní, ještě než se cokoli uloží.",
+        "data": {
+          "target": "Soustava",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Nové brány",
+        "description": "Klíč uvádí tyto brány, které ještě nejsou soustavou této položky. Vybrané se připojí jako soustavy tohoto přístupu.",
+        "data": {
+          "gateway_ids": "Brány",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "cloud_change": {
+        "title": "Změnit cloudový přístup soustavy",
+        "description": "Zvolte soustavu a cloud, který bude od nynějška používat. Její entity a jejich historie zůstanou zachovány. Další stránka ukáže, co se změní, ještě než se cokoli uloží.",
+        "data": {
+          "target": "Soustava",
+          "to_kind": "Cloud",
+          "back": "← Zpět bez uložení"
+        },
+        "data_description": {
+          "back": "Zapněte a stiskněte tlačítko dole: dialog se vrátí o krok zpět a nic nezmění."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Co se změní",
+        "description": "Soustava {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Přepnout nyní",
+          "cloud_change_switch_remove": "Přepnout nyní a odstranit staré přihlášení z Home Assistantu",
+          "cloud_change_switch_remove_key": "Přepnout nyní a odstranit klíč (pokud už není potřeba, odvolejte jej v portálu)",
+          "back": "← Zpět"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Cloudový přístup změněn",
+        "description": "Soustava od nynějška používá zvolený cloud. První hodnoty mohou trvat několik minut; do té doby její stav uvádí, že na ně čeká."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Cloudový přístup změněn, klíč odstraněn",
+        "description": "Soustava od nynějška používá zvolený cloud. První hodnoty mohou trvat několik minut; do té doby její stav uvádí, že na ně čeká.\n\nKlíč byl odstraněn z Home Assistantu. Pokud jej žádný jiný program nepotřebuje, odvolejte jej v portálu pro vývojáře: [otevřít seznam klíčů]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Klíč vyměněn",
+        "description": "Nový klíč je uložen a od nynějška se používá. Brány, na které nedosáhne: {count}; oznámení o opravě je jmenuje.\n\nPokud starý klíč nepoužívá žádný jiný program, odvolejte jej v portálu pro vývojáře: [otevřít seznam klíčů]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Platnost uložena",
+        "description": "Připomenutí před vypršením klíče se řídí novou platností."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API přidáno",
+        "description": "Přístup je uložen a zůstane nečinný, dokud jej nějaká soustava nepoužije: použijte „Změnit cloudový přístup soustavy“ v připojeních, nebo „Vyhledání a výběr zařízení“ v jeho nabídce."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Brány přidány",
+        "description": "Brány připojené jako soustavy: {count}; jejich hodnoty dorazí během několika minut."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Vyhledání není možné",
+        "description": "Open Web API neodpovědělo. Zkuste to později znovu; nic nebylo změněno."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Vyhledání odloženo",
+        "description": "Vyhledání zdržují denní požadavky nebo pauza Open Web API. Zkuste to později znovu; nic nebylo odesláno."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Žádné nové brány",
+        "description": "Klíč neuvádí žádnou bránu, která by už nebyla soustavou této položky. Soustavy na účtu aplikace, na které klíč dosáhne: {systems}. Změníte je přes „Změnit cloudový přístup soustavy“."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Test připojení",
+        "description": "OK, klíč funguje: odpověď za {ms} ms; použitelné brány v seznamu: {count}. Nastavení zůstávají beze změny."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Test připojení",
+        "description": "Open Web API klíč odmítá. Zadejte nový klíč v **Spravovat klíč**."
+      },
+      "connection_test_budget_low": {
+        "title": "Test připojení",
+        "description": "Klíč funguje, ale volných je jen {available} z {quota} denních požadavků. Hodnoty budou přicházet méně často, dokud se jich opět neuvolní dost."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Test připojení",
+        "description": "Klíč funguje, ale v jeho seznamu chybí brány tohoto přístupu (odpověď za {ms} ms). V aplikaci zkontrolujte, zda je soustava stále ve vašem účtu, nebo zadejte klíč tohoto účtu v **Spravovat klíč**."
       }
     },
     "error": {
@@ -1606,7 +1922,7 @@
       "holiday_time_ambiguous": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas.",
       "holiday_dates_out_of_range": "Dovolená musí ležet mezi lety 2000 a 2100. Nic nebylo odesláno.",
       "holiday_dates_before_first_day": "V tomto systému začíná dovolená nejdříve 1. ledna 2009. Nic nebylo odesláno.",
-      "write_authentication_failed": "Cloudové přihlášení již neplatí. Přihlaste se znovu v Konfigurovat → Připojení → cloudový přístup → **Přihlásit se znovu** a zkuste to pak ještě jednou.",
+      "write_authentication_failed": "Cloudový přístup již neplatí. Obnovte jej v Konfigurovat → Připojení → cloudový přístup → **Přihlásit se znovu** a zkuste to pak ještě jednou.",
       "write_failed": "Nastavení dovolené se nepodařilo změnit.",
       "write_busy": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu.",
       "write_not_confirmed": "Změnu se nepodařilo plně potvrdit. Některá nastavení již mohla být uložena. Znovu otevřete dovolenou a zkontrolujte její aktuální nastavení.",
@@ -1652,7 +1968,7 @@
       "controls_failed": "Komunikace se spotřebičem selhala. Poslední změna se již mohla projevit. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
       "controls_busy": "Spotřebič se právě čte nebo stále probíhá jiná změna. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
       "controls_not_sent": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
-      "controls_auth_required": "Cloudový přístup vyžaduje nové přihlášení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_auth_required": "Cloudový přístup je nutné obnovit. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_cloud_stopped": "Cloudový přístup je zastaven nebo se restartuje. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_rate_limited": "Ovládání je pozastaveno po omezení počtu požadavků cloudem, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_protection_pause": "Ovládání je pozastaveno po opakovaných chybách cloudu, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_wddw2_manual_unknown": "U tohoto ohřívače vody zatím není známa žádná ruční teplota. Nastavte místo toho ruční teplotu; ohřívač vody pak přejde do ručního režimu. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_rejected": "Spotřebič tuto hodnotu momentálně nepřijímá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkontrolujte hodnotu nebo hodnoty znovu načtěte.",
-      "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
+      "cloud_already_connected": "Účet aplikace (SingleKey ID) je již nakonfigurován. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhý účet aplikace zatím není podporován.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
       "cloud_target_owned": "Vybraná soustava nebo zařízení patří k jiné nakonfigurované položce nebo cloudovému připojení. Připojte je znovu prostřednictvím jeho stávající položky.",
       "cloud_selection_expired": "Tento seznam zařízení již není aktuální. Před uložením znovu otevřete vyhledávání zařízení.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "Cloud požádal o pauzu. Před dalším pokusem počkejte.",
       "bacon_selection_unavailable": "Další cloudová zařízení se nyní nepodařilo dotázat. Můžete vybrat dosažitelné brány topení. Stávající výběr cloudových zařízení zůstane zachován.",
       "invalid_auth": "SingleKey ID oprávnění odmítlo nebo mu vypršela platnost. Použijte nový odkaz SingleKey ID zobrazený výše a přihlášení zopakujte.",
-      "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup: u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte cloudový přístup a připojte jej znovu.",
+      "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup (účet aplikace): u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte přístup účtu aplikace a připojte jej znovu.",
       "invalid_redirect": "Home Assistant nemohl tuto adresu použít. Zkopírujte celou adresu aplikace z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome. Musí začínat schématem zobrazeným výše a patřit k aktuálnímu pokusu o přihlášení. Pokud zpráva ukazuje jen `{redirect_scheme}:` nebo se nezobrazí, použijte [síťovou metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "Toto je pouze kód. Home Assistant potřebuje také stav (state) tohoto pokusu o přihlášení, který je součástí adresy aplikace. Zkopírujte celou adresu `{redirect_scheme}://` z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome, případně celý řádek zprávy, a vložte ji sem. Pokud konzole nezobrazuje celou adresu, použijte [síťovou metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "Toto je adresa stránky SingleKey ID, ne adresa aplikace. Pokud tato stránka oznamuje přesměrování a nic se nestane, zvolte její odkaz nebo tlačítko. Potom zkopírujte v konzoli Chrome adresu `{redirect_scheme}://` z červené zprávy **Failed to launch**. Pokud konzole nezobrazuje celou adresu, použijte [síťovou metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1720,7 +2036,7 @@
       "local_fast_too_many": "Vybrat lze nejvýše 10 hodnot.",
       "local_fast_unsuitable": "Vybrat lze jen nabízené entity.",
       "local_fast_overload": "S těmito hodnotami by datové body byly vytížené na {percent} %, víc, než brána zvládne; výběr nebyl uložen.",
-      "local_cloud_auth_required": "Přihlaste se znovu ke cloudovému přístupu, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
+      "local_cloud_auth_required": "Cloudový přístup je nutné obnovit, aby bylo možné ověřit první propojení. Již ověřený místní přístup se spouští nezávisle na cloudu.",
       "local_cloud_rate_limited": "Cloud momentálně omezuje počet požadavků. Počkejte na konec jeho pauzy a poté porovnání identity zopakujte.",
       "local_cloud_unavailable": "Informace o soustavě z cloudu se nepodařilo přečíst. Zkontrolujte cloudový přístup a porovnání identity zopakujte.",
       "local_auth_forbidden": "Přihlašovací služba brány požadavek odmítla. Zkontrolujte, zda je na bráně místní přístup povolen, a zkuste to znovu.",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "Toto je nyní jediný časový program topení prostorového regulátoru. Jeho smazání vyžaduje samostatné potvrzení: otevřete mazání znovu. Nic nebylo odesláno.",
       "rrc_installer_changed": "Nastavení se na regulátoru změnilo nebo už není nabízeno; nic nebylo odesláno. Vyberte je znovu.",
       "rrc_installer_value_invalid": "Vyberte jednu z nabízených hodnot.",
-      "rrc_installer_confirm_required": "Potvrďte změnu, aby se odeslala."
+      "rrc_installer_confirm_required": "Potvrďte změnu, aby se odeslala.",
+      "cloud_change_same_kind": "Soustava již tento cloud používá.",
+      "cloud_change_access_first": "Nejprve přidejte tento cloudový přístup v **Přidat cloudový přístup**.",
+      "write_in_flight": "Právě se odesílá změna této soustavy. Zkuste to prosím za chvíli znovu.",
+      "authentication_in_progress": "Probíhá přihlášení této položky. Zkuste to prosím za chvíli znovu.",
+      "cloud_change_not_offered": "Tento cloud nepodporuje bránu této soustavy.",
+      "cloud_change_check_expired": "Kontrola je starší než 5 minut. Zvolte prosím soustavu znovu.",
+      "cloud_targets_not_listed": "Cloudový přístup neuvádí bránu této soustavy.",
+      "gateway_modules_differ": "Brána hlásí jiná zařízení než tato soustava: pravděpodobně jde o jinou soustavu. Nic nebylo změněno.",
+      "old_access_in_use": "Staré přihlášení stále obsluhuje jiné soustavy nebo zařízení a zůstává zachováno.",
+      "cloud_change_no_access_left": "Tato soustava nemá místní přístup: bez svého cloudového přístupu by jí nezůstal žádný přístup. Nejprve přidejte místní přístup, nebo soustavu odstraňte i s jejím cloudovým přístupem.",
+      "configuration_changed": "Nastavení připojení se změnilo, zatímco byl tento dialog otevřený. Zavřete jej prosím a zkuste to znovu.",
+      "open_web_api_key_invalid_chars": "Klíč obsahuje zalomení řádku nebo jiný znak, který klíč nikdy nemá. Zkopírujte jej znovu z portálu pro vývojáře.",
+      "open_web_api_invalid_key": "Portál pro vývojáře tento klíč nepřijímá. Zkontrolujte, zda jste jej zkopírovali celý a zda je v části „API Keys“ stále aktivní.",
+      "open_web_api_no_supported_gateway": "Tento klíč nedosáhne na žádnou bránu K30/K30RF ani K40/K40RF. Zkontrolujte, zda je soustava v aplikaci pro topení se stejným SingleKey ID, které jste použili v portálu pro vývojáře.",
+      "open_web_api_gateway_not_in_account": "Tento klíč nedosáhne na žádnou z bran tohoto přístupu. Zkontrolujte, zda jste jej vytvořili se stejným SingleKey ID jako předchozí klíč; portál uvádí brány účtu v části „Gateways“.",
+      "open_web_api_rate_limited": "Příliš mnoho kontrol v krátké době. Zkuste to znovu za několik sekund.",
+      "open_web_api_rate_limited_until": "Portál pro vývojáře žádá o pauzu. Zkuste to znovu po {retry_time}.",
+      "open_web_api_expires_required": "Den vytvoření klíče není uložen. Zadejte datum ze sloupce „Expires“ v portálu pro vývojáře."
     },
     "abort": {
       "no_notification_gateways": "Není nakonfigurována žádná topná soustava.",
       "notification_gateways_changed": "Výběr instalace se změnil. Znovu otevřete nastavení.",
       "holiday_changed": "Vybraná dovolená se změnila nebo ji již nelze upravovat. Znovu otevřete dovolenou a zkontrolujte její aktuální údaje.",
       "no_writable_holidays": "Správa dovolené momentálně není dostupná. Počkejte, až instalace poskytne svá nastavení dovolené.",
-      "needs_cloud_account": "Dovolené a časové programy jsou možné jen přes cloudový přístup: tento systém je nastaven bez cloudového účtu.",
+      "needs_cloud_account": "Dovolené a časové programy jsou možné jen přes účet aplikace (SingleKey ID): tato soustava je nastavena bez něj.",
       "not_loaded": "Před nastavením dovolené musí být Bosch/Buderus Home Comfort načten.",
       "holiday_previous_request_found": "Dřívější nevyřešený požadavek je nyní potvrzen. Vaše nové vstupy nebyly odeslány. Nejprve zkontrolujte existující dovolenou v části Správa období dovolené.",
       "holiday_already_exists": "Dovolená se stejným začátkem a výběrem okruhů již existuje. Nebyla vytvořena žádná další dovolená. Otevřete Správa období dovolené a upravte existující položku.",
@@ -1797,7 +2131,7 @@
       "no_switch_programs": "Zde nelze změnit žádný aktuální časový program topného okruhu ani teplé vody.",
       "switch_program_changed": "Časový program se mezitím změnil nebo jej již nelze měnit. Znovu jej otevřete a podívejte se na aktuální spínací body.",
       "controls_not_loaded": "Zatím není načtena žádná soustava s ovládáním. Ovládání vyžaduje cloudový přístup nebo místní přístup brány iCom; každý jiný místní přístup pouze čte. Připojte takový přístup nebo počkejte, až se načte.",
-      "controls_auth_required": "Ovládání není dostupné: cloudový přístup vyžaduje nové přihlášení. Hodnoty zůstávají viditelné.",
+      "controls_auth_required": "Ovládání není dostupné: cloudový přístup je nutné obnovit. Hodnoty zůstávají viditelné.",
       "controls_cloud_stopped": "Ovládání není dostupné: cloudový přístup je zastaven nebo se restartuje. Hodnoty zůstávají viditelné.",
       "controls_rate_limited": "Ovládání je pozastaveno po omezení počtu požadavků cloudem, přibližně do {until}. Hodnoty zůstávají viditelné.",
       "controls_protection_pause": "Ovládání je pozastaveno po opakovaných chybách cloudu, přibližně do {until}. Hodnoty zůstávají viditelné.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Tento spotřebič momentálně nehlásí žádná nastavení, která by zde šlo měnit.",
       "configuration_changed": "Nastavení připojení se během otevření tohoto okna změnilo. Zavřete je a zkuste to znovu.",
       "reauth_wrong_account": "Vybraný účet neodpovídá nakonfigurovaným zařízením. Přihlaste se původním účtem.",
-      "reauth_no_targets": "Tento cloudový přístup již nemá žádné soustavy ani zařízení a nelze potvrdit účet, ke kterému patří. Předchozí přihlašovací údaje zůstávají zachovány. Chcete-li znovu použít cloudový účet, odstraňte cloudový přístup v Konfigurovat → Připojení a připojte jej znovu.",
+      "reauth_no_targets": "Tento přístup s účtem aplikace již nemá žádné soustavy ani zařízení a jeho SingleKey ID nelze potvrdit. Předchozí přihlašovací údaje zůstávají zachovány. Chcete-li znovu použít účet aplikace, odstraňte jeho přístup v Konfigurovat → Připojení a připojte jej znovu.",
       "no_connections": "Není nakonfigurován žádný přístup. Existující soustavy a entity zůstávají zachovány.",
-      "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
+      "cloud_already_connected": "Účet aplikace (SingleKey ID) je již nakonfigurován. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhý účet aplikace zatím není podporován.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
       "cloud_setup_taken_over": "Toto okno nastavení cloudu nahradilo novější. Zavřete toto okno a pokračujte v novějším.",
       "cloud_target_owned": "Vybraná soustava nebo zařízení patří k jiné nakonfigurované položce nebo cloudovému připojení. Připojte je znovu prostřednictvím jeho stávající položky.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "Vybraná soustava už není k dispozici.",
       "local_identity_conflict": "Místní brána neodpovídá soustavě.",
       "identity_contract_scope_changed": "Soustava se změnila, když bylo okno otevřené. Zavřete okno a zkuste to znovu.",
-      "no_rrc_installer_settings": "Žádný pokojový regulátor teď nenabízí měnitelné instalační nastavení (musí být hlášeno jako zapisovatelné i s hodnotami; rozhraní EMS vyžaduje firmware 1.7.1 nebo novější)."
+      "no_rrc_installer_settings": "Žádný pokojový regulátor teď nenabízí měnitelné instalační nastavení (musí být hlášeno jako zapisovatelné i s hodnotami; rozhraní EMS vyžaduje firmware 1.7.1 nebo novější).",
+      "two_cloud_accesses": "Tato změna by umožnila, aby stejnou soustavu obsluhovaly dva cloudové přístupy. Pro každou soustavu může být aktivní jen jeden cloudový přístup: nejprve vypněte ten druhý, nebo použijte **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**.",
+      "cloud_change_no_access_left": "Tato soustava nemá místní přístup: bez svého cloudového přístupu by jí nezůstal žádný přístup. Nejprve přidejte místní přístup, nebo soustavu odstraňte i s jejím cloudovým přístupem."
     },
     "progress": {
       "local_work": "Kontroluje se místní připojení. Čekejte prosím."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Žádné hodnoty z nového cloudového přístupu",
+      "description": "Soustava v „{title}“ byla přesunuta na jiný cloudový přístup, ten však zatím nedodal žádné hodnoty. Nic nebylo vráceno: soustava zůstává na novém přístupu. Zkontrolujte přístup v **Konfigurovat → Připojení**, nebo se vraťte přes **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**; toto oznámení zmizí, jakmile dorazí hodnoty nebo se přístup znovu změní."
+    },
     "fault_source_removed": {
       "title": "Zdroj poruch již neexistuje",
       "description": "Integrace již nečeká na zdroje poruch topné soustavy, které už neexistují (počet: {count}), například seznam chyb odebrané nebo vyměněné bezdrátové prostorové jednotky. Dosud takový zdroj bránil ukončení všech poruch. Poruchy, které hlásil pouze on, nyní skončí po příštích dvou úplných čteních běžnou událostí „vyřešeno“. Pokud je zařízení stále nainstalováno, zkontrolujte jeho připojení k soustavě; jeho seznam chyb se znovu započítá, jakmile jej soustava opět nahlásí. Toto upozornění můžete ignorovat; po dalším restartu zmizí."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Druhý přístup čeká na nové přihlášení: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Přihlásit se nyní k čekajícímu přístupu",
+            "description": "Dva přístupy této položky vyžadují nové přihlášení. Home Assistant žádá o jedno po druhém, proto tento přístup čeká, dokud nebude druhé přihlášení dokončeno nebo zrušeno. Zvolte **Odeslat**, chcete-li se k tomuto přístupu přihlásit nyní; druhé přihlášení bude poté nabídnuto znovu."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje.",
+          "not_waiting": "Tento přístup již nečeká na nové přihlášení."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Místní přístup z novější verze",
       "description": "Položka „{title}“ má místní přístup, který nastavila novější verze této integrace. Tato verze tento druh přístupu nezná: zůstává uložený, ale nepoužívá se, a ostatní přístupy fungují dál. Chcete-li ho znovu používat, aktualizujte integraci, nebo přístup odeberte v **Konfigurovat → Připojení**."
     },
+    "unknown_access": {
+      "title": "Přístup nebo nastavení novější verze",
+      "description": "Položka „{title}“ obsahuje přístup nebo nastavení přístupu, které uložila novější verze této integrace. Tato verze je nezná: zůstává uložené, ale nepoužívá se, a ostatní přístupy fungují dál. Chcete-li jej znovu používat, aktualizujte integraci, nebo přístup odstraňte v **Konfigurovat → Připojení**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dva cloudové přístupy pro jednu soustavu",
+      "description": "Položka „{title}“ má pro stejnou soustavu dva zapnuté cloudové přístupy, například po návratu ke starší verzi nebo obnovení zálohy. Používá se jen jeden z nich, přednostně účet aplikace; druhý zůstává uložený, ale nepoužívá se. Chcete-li ponechat jen jeden, změňte cloudový přístup soustavy v **Konfigurovat → Připojení**."
+    },
     "local_only_entities_continued": {
       "title": "Entity nyní čtou přes místní přístup",
       "description": "{count} používaných entit nyní zobrazuje svou hodnotu přes místní přístup, hodnota z cloudu je druhým zdrojem: {entities}. Jejich ID entit, nastavení a historie zůstávají, takže automatizace, skripty a dashboardy dál fungují. Jejich názvy, kategorie a stavy se nyní řídí místní hodnotou. Toto upozornění můžete ignorovat; po příštím restartu zmizí."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Odstranit entity bez zdroje",
-            "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
+            "description": "{count} entit tohoto systému už nemá zdroj: žádný nastavený přístup systému nemůže dodat jejich hodnoty. První seznam ukazuje entity, které integrace deaktivovala a které nikdo nepoužívá (bez názvu, oblasti, štítku, automatizace či skriptu); jsou zaškrtnuté. Druhý seznam ukazuje entity, které už nedostávají hodnotu, protože jejich hodnotu nyní ukazuje cloudový senzor s jinou jednotkou; zaškrtněte některou jen tehdy, když ji už nepotřebujete. Třetí seznam ukazuje aktivní entity bez zdroje, které nikdo neupravil (bez názvu, oblasti či štítku) a které nepoužívá žádná automatizace, skript, scéna ani skupina; žádná není zaškrtnutá. Home Assistant nedokáže zjistit, zda některou z nich používá ovládací panel, šablona nebo pomocník, proto zaškrtněte některou jen tehdy, když ji nic z toho nepoužívá.\n\nZvolte **Odeslat**, chcete-li zaškrtnuté entity odstranit. Pokud se hodnota později vrátí, Home Assistant entitu po omezenou dobu obnoví s jejím ID entity a nastavením. Chcete-li je ponechat všechny, zvolte **Ignorovat**.",
             "data": {
               "remove": "Deaktivované entity bez zdroje",
-              "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem (jiná jednotka nebo statistika)"
+              "remove_unit_mismatch": "Entity nahrazené cloudovým senzorem (jiná jednotka nebo statistika)",
+              "remove_active": "Aktivní entity bez zdroje (v žádné automatizaci, skriptu, scéně ani skupině)"
             }
           }
         },
         "abort": {
           "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje.",
           "entities_without_source_gone": "Žádná entita bez zdroje už nezbývá. Nic nebylo odstraněno.",
-          "entities_without_source_unknown": "Systém právě neběží nebo ještě není připraven. Zkuste to později; nic nebylo odstraněno."
+          "entities_without_source_unknown": "Systém právě neběží nebo ještě není připraven. Zkuste to později; nic nebylo odstraněno.",
+          "entities_without_source_kept": "Entity bez zdroje jsou stále uvedeny (počet: {count}), proto toto oznámení zůstává. Chcete-li je ponechat, zvolte v oznámení **Ignorovat**."
         }
       }
     },
@@ -2226,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Chybí ovládací prvky ({page}/{pages})",
       "description": "{count} ovládacích prvků není déle než hodinu dostupných, protože brána už nenabízí jejich nastavení (název (ID entity): chybí od): {entities}. Entity zůstávají zachovány. Jakmile brána nastavení znovu nabídne, ovládací prvek se vrátí se stejným ID entity, po dalším hledání integrace, restartu nebo přes Konfigurovat → Znovu vyhledat soustavu, a toto upozornění zmizí. Může se to stát po výpadku proudu nebo aktualizaci firmwaru topného systému. Pokud nastavení zůstane pryč, zkontrolujte ho na regulátoru nebo v aplikaci; pokud ovládací prvek už nepotřebujete, můžete jeho entitu smazat."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Klíč Open Web API brzy vyprší",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Výměna klíče",
+            "description": "Podle platnosti zadané s klíčem přístupu Open Web API v „{title}“ zbývá do jeho vypršení počet dní: {days}. Poté přístup nic neodesílá, dokud nebude zadán nový klíč. Vyměňte jej včas; toto oznámení zmizí, jakmile bude uložen nový klíč.\n\nVytvořte nový klíč v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde; soustavy přístupu zůstanou beze změny. „Read & write“ zvolte jen tehdy, má-li Home Assistant ovládat topení. Více: [dokumentace]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Zadat nový klíč",
+              "open_web_api_key_steps": "Získat klíč krok za krokem"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Získat klíč krok za krokem",
+            "description": "1. Potřebujete K30/K30RF (MX300) nebo K40/K40RF (MX400), která je zaregistrovaná v aplikaci pro topení s vaším vlastním SingleKey ID a je online.\n2. Otevřete [portál pro vývojáře]({portal_url}) výrobce.\n3. Přihlaste se stejným SingleKey ID jako v aplikaci.\n4. Pokud o to portál požádá, přijměte podmínky použití: pouze soukromé použití, pouze vlastní soustavy nebo soustavy, které smíte používat, žádné nastavování pro zákazníky.\n5. V nabídce „Console“ otevřete „API Keys“ ([otevřít přímo]({keys_url})). Účet může mít až 10 aktivních klíčů.\n6. V části „Create API key“ zadejte název do pole „Key name“. Předvoleno je „Read & write“: zvolte „Read only“, pokud má Home Assistant pouze zobrazovat hodnoty (doporučeno); „Read & write“ ponechte jen tehdy, má-li Home Assistant ovládat topení (provozní režim, požadovaná pokojová teplota, teplá voda, nepřítomnost).\n7. Zvolte platnost: „7 days“, „30 days“, „90 days“ (předvoleno), „180 days“, „365 days“ nebo „No expiry“. Doporučeno je „365 days“; později ji nelze změnit. Poté stiskněte „Create“.\n8. Zelená zpráva „Copy your API key now. You will not see it again.“ znamená: zkopírujte klíč hned, zobrazí se jen jednou.\n9. Vložte jej do Home Assistantu a uveďte zvolenou platnost.\n\nDalší podrobnosti se snímky obrazovky chybových zpráv a postup obnovení klíče: [dokumentace]({key_docs_url}).\n\nTlačítko níže vede zpět."
+          },
+          "open_web_api_key": {
+            "title": "Zadat klíč",
+            "description": "Vložte klíč, který jste vytvořili v části „API Keys“ v [portálu pro vývojáře]({keys_url}). Home Assistant jej uloží jako heslo a už jej nikdy nezobrazí. Kontrola spotřebuje 1–2 denní požadavky.\n\nUveďte platnost, kterou jste zvolili v portálu; Home Assistant vám připomene, než klíč vyprší.",
+            "data": {
+              "api_key": "Klíč",
+              "key_validity": "Platnost"
+            },
+            "data_description": {
+              "api_key": "Klíč Open Web API z portálu pro vývojáře, nikoli heslo vašeho SingleKey ID.",
+              "key_validity": "Podle volby v „Create API key“; doporučeno je „365 days“."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Brány nenalezeny",
+            "description": "Nový klíč nedosáhne na tyto brány přístupu: {missing}. Přesto jej uložit? Brány pak zůstanou nečinné, dokud na ně klíč znovu nedosáhne; oznámení o opravě je jmenuje.",
+            "menu_options": {
+              "open_web_api_key_save": "Přesto klíč uložit",
+              "open_web_api_key": "← Zpět ke klíči"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Klíč obsahuje zalomení řádku nebo jiný znak, který klíč nikdy nemá. Zkopírujte jej znovu z portálu pro vývojáře.",
+          "open_web_api_invalid_key": "Portál pro vývojáře tento klíč nepřijímá. Zkontrolujte, zda jste jej zkopírovali celý a zda je v části „API Keys“ stále aktivní.",
+          "open_web_api_no_supported_gateway": "Tento klíč nedosáhne na žádnou bránu K30/K30RF ani K40/K40RF. Zkontrolujte, zda je soustava v aplikaci pro topení se stejným SingleKey ID, které jste použili v portálu pro vývojáře.",
+          "open_web_api_gateway_not_in_account": "Tento klíč nedosáhne na žádnou z bran tohoto přístupu. Zkontrolujte, zda jste jej vytvořili se stejným SingleKey ID jako předchozí klíč; portál uvádí brány účtu v části „Gateways“.",
+          "open_web_api_rate_limited": "Příliš mnoho kontrol v krátké době. Zkuste to znovu za několik sekund.",
+          "open_web_api_rate_limited_until": "Portál pro vývojáře žádá o pauzu. Zkuste to znovu po {retry_time}.",
+          "cannot_connect": "Open Web API není dosažitelné. Zkontrolujte připojení k internetu, chvíli počkejte a zkuste to znovu."
+        },
+        "abort": {
+          "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje.",
+          "configuration_changed": "Přístup se změnil, zatímco byl tento dialog otevřený, nebo už nepoužívá klíč. Nic nebylo uloženo. Zavřete tento dialog a zkuste to znovu.",
+          "open_web_api_key_replaced": "Nový klíč je uložen a od nynějška se používá. Brány, na které nedosáhne: {count}; oznámení o opravě je jmenuje.\n\nPokud starý klíč nepoužívá žádný jiný program, odvolejte jej v portálu pro vývojáře: [otevřít seznam klíčů]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Klíč Open Web API smí pouze číst",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Výměna klíče",
+            "description": "Portál pro vývojáře odmítl změnu provedenou klíčem přístupu Open Web API v „{title}“: klíč smí pouze číst. Hodnoty přicházejí dál; nastavení soustav zůstávají uzamčena. Toto oznámení zmizí s dalším zadaným klíčem.\n\nVytvořte klíč s „Read & write“ v části „API Keys“ v [portálu pro vývojáře]({keys_url}) a zadejte jej zde, nebo zadejte znovu stejný klíč, pokud se změnilo jeho oprávnění. Soustavy přístupu zůstanou beze změny. Více: [dokumentace]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Zadat nový klíč",
+              "open_web_api_key_steps": "Získat klíč krok za krokem"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Získat klíč krok za krokem",
+            "description": "1. Potřebujete K30/K30RF (MX300) nebo K40/K40RF (MX400), která je zaregistrovaná v aplikaci pro topení s vaším vlastním SingleKey ID a je online.\n2. Otevřete [portál pro vývojáře]({portal_url}) výrobce.\n3. Přihlaste se stejným SingleKey ID jako v aplikaci.\n4. Pokud o to portál požádá, přijměte podmínky použití: pouze soukromé použití, pouze vlastní soustavy nebo soustavy, které smíte používat, žádné nastavování pro zákazníky.\n5. V nabídce „Console“ otevřete „API Keys“ ([otevřít přímo]({keys_url})). Účet může mít až 10 aktivních klíčů.\n6. V části „Create API key“ zadejte název do pole „Key name“. Předvoleno je „Read & write“: zvolte „Read only“, pokud má Home Assistant pouze zobrazovat hodnoty (doporučeno); „Read & write“ ponechte jen tehdy, má-li Home Assistant ovládat topení (provozní režim, požadovaná pokojová teplota, teplá voda, nepřítomnost).\n7. Zvolte platnost: „7 days“, „30 days“, „90 days“ (předvoleno), „180 days“, „365 days“ nebo „No expiry“. Doporučeno je „365 days“; později ji nelze změnit. Poté stiskněte „Create“.\n8. Zelená zpráva „Copy your API key now. You will not see it again.“ znamená: zkopírujte klíč hned, zobrazí se jen jednou.\n9. Vložte jej do Home Assistantu a uveďte zvolenou platnost.\n\nDalší podrobnosti se snímky obrazovky chybových zpráv a postup obnovení klíče: [dokumentace]({key_docs_url}).\n\nTlačítko níže vede zpět."
+          },
+          "open_web_api_key": {
+            "title": "Zadat klíč",
+            "description": "Vložte klíč, který jste vytvořili v části „API Keys“ v [portálu pro vývojáře]({keys_url}). Home Assistant jej uloží jako heslo a už jej nikdy nezobrazí. Kontrola spotřebuje 1–2 denní požadavky.\n\nUveďte platnost, kterou jste zvolili v portálu; Home Assistant vám připomene, než klíč vyprší.",
+            "data": {
+              "api_key": "Klíč",
+              "key_validity": "Platnost"
+            },
+            "data_description": {
+              "api_key": "Klíč Open Web API z portálu pro vývojáře, nikoli heslo vašeho SingleKey ID.",
+              "key_validity": "Podle volby v „Create API key“; doporučeno je „365 days“."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Brány nenalezeny",
+            "description": "Nový klíč nedosáhne na tyto brány přístupu: {missing}. Přesto jej uložit? Brány pak zůstanou nečinné, dokud na ně klíč znovu nedosáhne; oznámení o opravě je jmenuje.",
+            "menu_options": {
+              "open_web_api_key_save": "Přesto klíč uložit",
+              "open_web_api_key": "← Zpět ke klíči"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Klíč obsahuje zalomení řádku nebo jiný znak, který klíč nikdy nemá. Zkopírujte jej znovu z portálu pro vývojáře.",
+          "open_web_api_invalid_key": "Portál pro vývojáře tento klíč nepřijímá. Zkontrolujte, zda jste jej zkopírovali celý a zda je v části „API Keys“ stále aktivní.",
+          "open_web_api_no_supported_gateway": "Tento klíč nedosáhne na žádnou bránu K30/K30RF ani K40/K40RF. Zkontrolujte, zda je soustava v aplikaci pro topení se stejným SingleKey ID, které jste použili v portálu pro vývojáře.",
+          "open_web_api_gateway_not_in_account": "Tento klíč nedosáhne na žádnou z bran tohoto přístupu. Zkontrolujte, zda jste jej vytvořili se stejným SingleKey ID jako předchozí klíč; portál uvádí brány účtu v části „Gateways“.",
+          "open_web_api_rate_limited": "Příliš mnoho kontrol v krátké době. Zkuste to znovu za několik sekund.",
+          "open_web_api_rate_limited_until": "Portál pro vývojáře žádá o pauzu. Zkuste to znovu po {retry_time}.",
+          "cannot_connect": "Open Web API není dosažitelné. Zkontrolujte připojení k internetu, chvíli počkejte a zkuste to znovu."
+        },
+        "abort": {
+          "entry_not_found": "Dotčená položka Bosch/Buderus Home Comfort již neexistuje.",
+          "configuration_changed": "Přístup se změnil, zatímco byl tento dialog otevřený, nebo už nepoužívá klíč. Nic nebylo uloženo. Zavřete tento dialog a zkuste to znovu.",
+          "open_web_api_key_replaced": "Nový klíč je uložen a od nynějška se používá. Brány, na které nedosáhne: {count}; oznámení o opravě je jmenuje.\n\nPokud starý klíč nepoužívá žádný jiný program, odvolejte jej v portálu pro vývojáře: [otevřít seznam klíčů]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Bránu Open Web API neobsluhuje",
+      "description": "Open Web API neobsluhuje bránu končící na {gateway} v „{title}“: při kontrolách po 15 minutách, 1 hodině a 6 hodinách znovu odpovědělo „nepodporováno“. Soustava zůstává nakonfigurovaná, ale přes tento přístup nedostává aktuální hodnoty. Použijte pro ni účet aplikace nebo místní přístup: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Home Assistant to každý den kontroluje znovu; toto oznámení zmizí, jakmile brána odpoví nebo bude soustava odznačena."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API už neodpovídá",
+      "description": "Open Web API již neobsluhuje klíč položky „{title}“: každá hodnota byla při dvou hledáních s hodinovým odstupem „nenalezeno“ a seznam klíče to potvrdil. Open Web API mohlo být ukončeno, nebo byl přístup tohoto klíče odebrán. Přepněte soustavy na účet aplikace: **Konfigurovat → Připojení → Změnit cloudový přístup soustavy**. Toto oznámení zmizí s první úspěšnou odpovědí."
     }
   },
   "exceptions": {
@@ -2351,6 +2830,36 @@
     },
     "write_busy": {
       "message": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu."
+    },
+    "blocked_by_access": {
+      "message": "Používaný přístup tuto změnu provést nemůže. Nic nebylo odesláno."
+    },
+    "key_read_only": {
+      "message": "Používaný klíč smí pouze číst. Nic nebylo odesláno; pro změny zadejte klíč s oprávněním k zápisu."
+    },
+    "write_throttled": {
+      "message": "Povolený počet požadavků přístupu je pro dnešek vyčerpán, proto se žádné změny neodesílají. Nic nebylo odesláno; čtení pokračuje."
+    },
+    "path_not_offered": {
+      "message": "Používaný přístup toto nastavení nenabízí. Nic nebylo odesláno."
+    },
+    "cloud_rate_limited": {
+      "message": "Cloud omezuje požadavky. Nic nebylo odesláno; další změna je možná od {time}."
+    },
+    "write_limited": {
+      "message": "Toto nastavení lze měnit jen omezeně často. Nic nebylo odesláno; další změna je možná od {time}."
+    },
+    "write_limited_later": {
+      "message": "Toto nastavení lze měnit jen omezeně často. Nic nebylo odesláno; zkuste to později znovu."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Cloud omezuje požadavky. Nic nebylo odesláno; zkuste změnu později znovu."
+    },
+    "cloud_unavailable": {
+      "message": "Cloudový přístup nyní nemůže odesílat změny. Nic nebylo odesláno. Zkuste to později znovu."
+    },
+    "write_unconfirmed": {
+      "message": "Změna byla odeslána, ale přístup se změnil dříve, než ji bylo možné potvrdit. Zobrazená hodnota se aktualizuje při dalším čtení."
     },
     "write_not_sent": {
       "message": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Nic nebylo změněno; aktuální hodnota zůstává zobrazena. Zkuste to za chvíli znovu."
@@ -3120,6 +3629,40 @@
       "options": {
         "true": "Zapnuto",
         "false": "Vypnuto"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 nebo K40RF (MX400)",
+        "k30": "K30 nebo K30RF (MX300)",
+        "k21": "K21 nebo K21RF",
+        "icom": "Brána iCom (například KM200, IP inside, MB LAN 2 nebo modul IP)",
+        "unknown": "Nevím"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Ano",
+        "no": "Ne",
+        "unknown": "Nevím"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dní",
+        "30": "30 dní",
+        "90": "90 dní",
+        "180": "180 dní",
+        "365": "365 dní (doporučeno)",
+        "never": "Bez vypršení",
+        "unknown": "Nevím"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Účet aplikace",
+        "open_web_api": "Open Web API (vlastní klíč)",
+        "none": "Žádný cloud (pouze místní přístup)"
       }
     }
   },
@@ -6366,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Přístupy do cloudu",
       "local_accesses": "Místní přístupy",
-      "last_successful_update": "Poslední úspěšná aktualizace"
+      "last_successful_update": "Poslední úspěšná aktualizace",
+      "open_web_api_budget": "Rozpočet Open Web API"
     }
   },
   "services": {

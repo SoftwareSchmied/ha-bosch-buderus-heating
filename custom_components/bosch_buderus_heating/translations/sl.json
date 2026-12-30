@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Povezava s sistemom Home Comfort",
-        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se prijavi v vaš račun. Ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Bere; le prehod iCom prek njega sprejema tudi spremembe svojega upravljanja (brez časovnih programov in počitnic). Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez računa v oblaku in se ga nato upravlja tudi prek njegovega lokalnega dostopa.",
+        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se poveže prek oblaka proizvajalca. Prijavi se z računom aplikacije (SingleKey ID) vaše aplikacije za ogrevanje in ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Bere; le prehod iCom prek njega sprejema tudi spremembe svojega upravljanja (brez časovnih programov in počitnic). Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez dostopa prek oblaka in se ga nato upravlja tudi prek njegovega lokalnega dostopa.",
         "menu_options": {
           "cloud": "Dostop prek oblaka",
           "cloud_local": "Dostop prek oblaka in lokalni dostop (priporočeno)",
-          "local_only": "Samo lokalni dostop"
+          "local_only": "Samo lokalni dostop",
+          "access_guide": "Ne veste, kateri dostop? Kliknite tukaj"
+        }
+      },
+      "access_guide": {
+        "title": "Ne veste, kateri dostop?",
+        "description": "Ti dostopi dosežejo vaš sistem. Na kratko:\n\n**Račun aplikacije (SingleKey ID)**: se prijavi prek oblaka proizvajalca z računom vaše aplikacije za ogrevanje.\n- Prednost: upravljanje, časovni programi, počitnice in podatki o sistemu.\n- Prednost: deluje z vsakim prehodom in vsako napravo, ki jo prikazuje aplikacija za ogrevanje.\n- Slabost: potrebuje sistem v aplikaciji za ogrevanje in internet.{app_account_hints}\n\n{open_web_api}**Samo lokalni dostop**: bere v vašem domačem omrežju, brez oblaka proizvajalca.\n- Prednost: številne vrednosti posodablja pogosteje in doda tehnične vrednosti.\n- Slabost: samo z {local_gateways}; večinoma prikazuje vrednosti (prehod iCom je mogoče prek njega tudi upravljati).\n- Slabost: brez časovnih programov in počitnic.{local_hints}\n\n[Več s sliko]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tri kratka vprašanja",
+          "go_app": "Nastavi račun aplikacije",
+          "go_open_web_api": "Nastavi Open Web API",
+          "go_local": "Nastavi samo lokalni dostop",
+          "user": "← Nazaj"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tri kratka vprašanja",
+        "description": "Vaši odgovori vodijo do priporočila; nikamor se ne pošiljajo.",
+        "data": {
+          "gateway": "Katera naprava povezuje sistem z internetom?",
+          "in_app": "Ali je sistem v aplikaciji za ogrevanje?",
+          "home_network": "Ali je sistem v istem domačem omrežju kot Home Assistant?",
+          "back": "← Nazaj na prvo stran"
+        },
+        "data_description": {
+          "gateway": "Ime modela je natisnjeno na sami napravi.",
+          "home_network": "Pomembno samo za prehod z lokalnim dostopom.",
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne na prvo stran."
+        }
+      },
+      "access_guide_result": {
+        "title": "Naše priporočilo",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nPrva izbira spodaj vodi naravnost v njeno nastavitev; druge so alternative.",
+        "menu_options": {
+          "go_app_local": "Nastavi dostop prek oblaka in lokalni dostop z računom aplikacije",
+          "go_app": "Nastavi račun aplikacije",
+          "go_open_web_api_local": "Nastavi dostop prek oblaka in lokalni dostop z Open Web API",
+          "go_open_web_api": "Nastavi Open Web API",
+          "go_local": "Nastavi samo lokalni dostop",
+          "user": "← Nazaj"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Izberite znamko mobilne aplikacije, ki je že povezana z ogrevalnim sistemom. Za aplikacijo Bosch izberite **Bosch**, za aplikacijo Buderus pa **Buderus**. Znamka aplikacije je pomembnejša od logotipa na napravi.",
         "data": {
           "brand": "Znamka"
+        }
+      },
+      "cloud_kind": {
+        "title": "Kako naj se Home Assistant prijavi v oblak proizvajalca?",
+        "description": "Obe poti prek oblaka potrebujeta SingleKey ID in sistem v aplikaciji za ogrevanje.",
+        "menu_options": {
+          "cloud_app": "Z mojim računom aplikacije (priporočeno)",
+          "open_web_api_intro": "Z lastnim ključem (Open Web API, samo K30/K40 = MX300/MX400)",
+          "user": "← Nazaj"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API doseže {gateways} prek oblaka proizvajalca z lastnim ključem iz [portala za razvijalce]({portal_url}). Sistem mora biti tudi v aplikaciji za ogrevanje.\n\n- Vrednosti približno vsakih {minutes} min.\n- Spremeniti je mogoče do {settings} glavnih nastavitev, nekatere le nekajkrat na dan.\n- Brez časovnih programov in počitnic.\n- Vsi programi z lastnim ključem na istem prehodu si delijo njegove dnevne zahteve.\n\nKateri prehod povezuje vaš sistem z internetom?",
+        "menu_options": {
+          "open_web_api_key": "Imam K30/K40 in ključ",
+          "open_web_api_key_steps": "Imam K30/K40: pridobi ključ korak za korakom",
+          "open_web_api_other_gateway": "Moja naprava je druga (iCom, K21) ali ne vem",
+          "cloud_kind": "← Nazaj",
+          "access_guide": "← Nazaj"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Drug prehod",
+        "description": "Open Web API podpira samo {gateways}, zato ključa ne potrebujete. Račun aplikacije deluje z vsakim prehodom, tudi s prehodom iCom ali K21; ime modela je natisnjeno na sami napravi. K40 ali prehod iCom v vašem domačem omrežju je mogoče nastaviti tudi samo z lokalnim dostopom.",
+        "menu_options": {
+          "cloud_app": "Nastavi račun aplikacije",
+          "local_only": "Nastavi samo lokalni dostop",
+          "open_web_api_intro": "← Nazaj"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Pridobi ključ korak za korakom",
+        "description": "1. Potrebujete K30/K30RF (MX300) ali K40/K40RF (MX400), ki je registriran v aplikaciji za ogrevanje z vašim lastnim SingleKey ID in povezan z internetom.\n2. Odprite [portal za razvijalce]({portal_url}) proizvajalca.\n3. Prijavite se z istim SingleKey ID kot v aplikaciji.\n4. Sprejmite pogoje uporabe, če jih portal zahteva: samo za zasebno uporabo, samo za lastne sisteme ali sisteme, ki jih smete uporabljati, brez nastavitve za stranke.\n5. V meniju \"Console\" odprite \"API Keys\" ([odpri neposredno]({keys_url})). Račun ima lahko do 10 aktivnih ključev.\n6. Pod \"Create API key\" vnesite ime v \"Key name\". \"Read & write\" je izbrano vnaprej: izberite \"Read only\", če naj Home Assistant samo prikazuje vrednosti (priporočeno); \"Read & write\" obdržite samo, če naj Home Assistant upravlja ogrevanje (način delovanja, nastavljena sobna temperatura, topla voda, odsotnost).\n7. Izberite veljavnost: \"7 days\", \"30 days\", \"90 days\" (izbrano vnaprej), \"180 days\", \"365 days\" ali \"No expiry\". Priporočeno je \"365 days\"; pozneje je ni mogoče spremeniti. Nato pritisnite \"Create\".\n8. Zeleno sporočilo \"Copy your API key now. You will not see it again.\" pomeni: ključ kopirajte zdaj, prikazan je samo enkrat.\n9. Prilepite ga v Home Assistant in navedite izbrano veljavnost.\n\nVeč podrobnosti s posnetki zaslona sporočil o napakah in o tem, kako obnovite ključ: [dokumentacija]({key_docs_url}).\n\nGumb spodaj vodi nazaj."
+      },
+      "open_web_api_key": {
+        "title": "Vnesite ključ",
+        "description": "Prilepite ključ, ki ste ga ustvarili pod \"API Keys\" v [portalu za razvijalce]({keys_url}). Home Assistant ga shrani kot geslo in ga nikoli več ne prikaže. Preverjanje porabi 1–2 dnevni zahtevi.\n\nNavedite veljavnost, ki ste jo izbrali v portalu; Home Assistant vas opomni, preden ključ poteče.",
+        "data": {
+          "api_key": "Ključ",
+          "key_validity": "Veljavnost"
+        },
+        "data_description": {
+          "api_key": "Ključ Open Web API iz portala za razvijalce, ne geslo vašega SingleKey ID.",
+          "key_validity": "Kot ste izbrali pod \"Create API key\"; priporočeno je \"365 days\"."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Izberite prehode",
+        "description": "Ključ doseže te prehode Open Web API. Izberite tiste, ki naj jih Home Assistant uporablja; zadnji znaki jih pomagajo razlikovati.{not_usable}",
+        "data": {
+          "gateway_ids": "Prehodi",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne na izbiro pred ključem."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Znova se prijavite",
         "description": "Shranjeno pooblastilo ni več veljavno. Ponovite prijavo s SingleKey ID. Obstoječa izbira naprav bo ohranjena."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: potreben je nov ključ",
+        "description": "Portal za razvijalce shranjenega ključa ne sprejema več (preklican ali potekel). Ustvarite nov ključ pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj. Izbrani sistemi ostanejo. Več: [dokumentacija]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Vnesi nov ključ",
+          "open_web_api_key_steps": "Pridobi ključ korak za korakom"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Prehodi niso najdeni",
+        "description": "Novi ključ ne doseže teh prehodov dostopa: {missing}. Ga želite kljub temu shraniti? Ti prehodi nato mirujejo, dokler jih ključ znova ne doseže; opomba o popravilu jih navaja.",
+        "menu_options": {
+          "open_web_api_key_save": "Kljub temu shrani ključ",
+          "open_web_api_key": "← Nazaj na ključ"
+        }
       },
       "reconfigure": {
         "title": "Rekonfiguracija in ponovno odkrivanje",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Uporaba obstoječega žetona",
-        "description": "Vnesite dostopni žeton lokalnega API-ja. Shranjen bo zasebno, da bo mogoče to nastavitev nadaljevati. Podatkovno povezavo in identiteto prehoda je treba še preveriti.",
+        "description": "Vnesite dostopni žeton lokalnega dostopa. Shranjen bo zasebno, da bo mogoče to nastavitev nadaljevati. Podatkovno povezavo in identiteto prehoda je treba še preveriti.",
         "data": {
           "token": "Lokalni dostopni žeton"
         }
@@ -157,8 +268,8 @@
         "description": "Preberite spodnje sporočilo in poskusite znova, ko ste pripravljeni. Noben žeton se ne ustvari ali zamenja samodejno."
       },
       "p16_icom_local": {
-        "title": "Prehod iCom brez računa v oblaku",
-        "description": "Home Assistant bere prehod samo prek vašega domačega omrežja; račun v oblaku se ne uporablja. Sistem dobi enake naprave in entitete kot pri dostopu prek oblaka; zapisi, seznam posodobitev vdelane programske opreme in optimizirane tarifne ure potrebujejo oblak. Tudi nastavitve se spreminjajo prek lokalnega dostopa. Vnesite naslov prehoda, njegov ID prehoda in obe gesli. Gesli ostaneta v tem vnosu in se nikamor ne pošiljata.",
+        "title": "Prehod iCom brez dostopa prek oblaka",
+        "description": "Home Assistant bere prehod samo prek vašega domačega omrežja; dostop prek oblaka se ne uporablja. Sistem dobi enake naprave in entitete kot pri dostopu prek oblaka; zapisi, seznam posodobitev vdelane programske opreme in optimizirane tarifne ure potrebujejo oblak. Tudi njegove nastavitve se spreminjajo prek lokalnega dostopa. Vnesite naslov prehoda, njegov ID prehoda in obe gesli. Gesli ostaneta v tem vnosu in se nikamor ne pošiljata.",
         "data": {
           "host": "Naslov",
           "gateway_id": "ID prehoda",
@@ -186,8 +297,14 @@
       "unknown": "Pri dostopu prek oblaka je prišlo do nepričakovane napake. Malo počakajte in poskusite znova.",
       "bacon_unavailable": "Seznam dodatnih naprav v oblaku trenutno ni na voljo. Počakajte vsaj eno minuto in poskusite znova.",
       "bacon_selection_unavailable": "Dodatnih naprav v oblaku trenutno ni bilo mogoče poizvedeti. Izberete lahko dosegljive ogrevalne prehode. Obstoječa izbira naprav v oblaku bo ohranjena.",
-      "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka: pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop prek oblaka in ga znova povežite.",
+      "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka (račun aplikacije): pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop računa aplikacije in ga znova povežite.",
       "cloud_rate_limited": "Oblak je zahteval premor. Počakajte, preden poskusite znova.",
+      "open_web_api_key_invalid_chars": "Ključ vsebuje prelom vrstice ali drug znak, ki ga ključ nikoli nima. Znova ga kopirajte iz portala za razvijalce.",
+      "open_web_api_invalid_key": "Portal za razvijalce tega ključa ne sprejme. Preverite, ali ste ga kopirali v celoti in ali je pod \"API Keys\" še aktiven.",
+      "open_web_api_no_supported_gateway": "Ta ključ ne doseže nobenega prehoda K30/K30RF ali K40/K40RF. Preverite, ali je sistem v aplikaciji za ogrevanje z istim SingleKey ID, kot ste ga uporabili v portalu za razvijalce.",
+      "open_web_api_gateway_not_in_account": "Ta ključ ne doseže nobenega prehoda tega dostopa. Preverite, ali ste ga ustvarili z istim SingleKey ID kot prejšnji ključ; portal navaja prehode računa pod \"Gateways\".",
+      "open_web_api_rate_limited": "V kratkem času preverjeno prepogosto. Poskusite znova čez nekaj sekund.",
+      "open_web_api_rate_limited_until": "Portal za razvijalce prosi za premor. Poskusite znova po {retry_time}.",
       "local_invalid_address": "Vnesite naslov IP ali ime gostitelja brez URL-ja, poti ali poverilnic.",
       "local_interface_required": "Ta naslov IPv6 potrebuje omrežni vmesnik na gostitelju Home Assistant.",
       "local_invalid_token": "Oblika žetona ni veljavna. Kopirajte celoten žeton brez presledkov.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Lokalnega preizkusa ni bilo mogoče dokončati. Čakajoči žeton, če je bil prejet, je ohranjen za obnovitev.",
       "local_confirmation_required": "Pred nadaljevanjem to dejanje izrecno potrdite.",
       "local_busy": "Lokalni dostop je trenutno zaseden ali v premoru. Počakajte, preden poskusite znova.",
-      "local_cloud_auth_required": "Znova se prijavite v dostop prek oblaka, da bo mogoče preveriti prvo povezavo. Že preverjen lokalni dostop se zažene neodvisno od oblaka.",
+      "local_cloud_auth_required": "Dostop prek oblaka je treba obnoviti, da bo mogoče preveriti prvo povezavo. Že preverjen lokalni dostop se zažene neodvisno od oblaka.",
       "local_cloud_rate_limited": "Oblak trenutno omejuje zahteve. Počakajte, da se premor izteče, nato znova poskusite primerjavo identitet.",
       "local_cloud_unavailable": "Podatkov o sistemu iz oblaka ni bilo mogoče prebrati. Preverite dostop prek oblaka in znova poskusite primerjavo identitet.",
       "local_auth_forbidden": "Storitev prijave prehoda je zavrnila zahtevo. Preverite, ali je lokalni dostop na prehodu dovoljen, nato poskusite znova.",
@@ -248,12 +365,12 @@
       "reauth_required": "Shranjena prijava ni več veljavna. Zaprite ta pogovorni okvir in za to integracijo izberite **Znova konfiguriraj** v Nastavitve → Naprave in storitve.",
       "reauth_successful": "Prijava je bila uspešno obnovljena.",
       "reauth_wrong_account": "Izbrani račun ne ustreza nastavljenim napravam. Prijavite se z izvirnim računom.",
-      "reauth_no_targets": "Ta dostop prek oblaka nima več sistemov ali naprav, računa, ki mu pripada, pa ni mogoče potrditi. Prejšnje poverilnice so ohranjene. Če želite znova uporabljati račun v oblaku, odstranite dostop prek oblaka v razdelku Konfiguriraj → Povezave in ga znova povežite.",
+      "reauth_no_targets": "Ta dostop z računom aplikacije nima več sistemov ali naprav, njegovega SingleKey ID pa ni mogoče potrditi. Prejšnje poverilnice so ohranjene. Če želite znova uporabljati račun aplikacije, odstranite njegov dostop v razdelku Konfiguriraj → Povezave in ga znova povežite.",
       "reauth_successful_targets_missing": "Prijava je bila obnovljena. V računu ni bilo najdenih {count} vklopljenih sistemov ali naprav; ostanejo nastavljeni. Opomba o popravilu jih navaja in pojasnjuje, kako jih pozabiti.",
       "reconfigure_successful": "Nastavitve so shranjene. Bosch/Buderus Home Comfort se znova nalaga in znova odkriva vse razpoložljive vire.",
       "connection_required": "Najprej v **Konfiguriraj → Povezave** izberite dostop, v katerega se želite znova prijaviti.",
       "connection_settings_required": "Ta dostop upravljajte v **Konfiguriraj → Povezave**.",
-      "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) je že nastavljen. V njegovih nastavitvah povezave izberite več naprav ali se znova prijavite. Drugi račun aplikacije še ni podprt.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
       "cloud_setup_taken_over": "Novejši pogovorni okvir za nastavitev oblaka je nadomestil tega. Zaprite ta pogovorni okvir in nadaljujte v novejšem.",
       "cloud_target_owned": "Izbran sistem ali naprava pripada drugemu nastavljenemu vnosu ali povezavi z oblakom. Znova ga povežite prek obstoječega vnosa.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Nastavitev tega lokalnega prehoda je že v teku.",
       "cloud_local_first_other_entry": "Ta sistem je že nastavljen prek lokalnega dostopa v drugem vnosu te integracije. Dostop prek oblaka dodajte v tistem vnosu.",
       "local_entry_not_updated": "Obstoječega vnosa te integracije ni bilo mogoče posodobiti na trenutno različico. Najprej popravite ali odstranite ta vnos; nato je mogoče dodati ta prehod.",
-      "p16_icom_already_configured": "Ta prehod je v Home Assistant že nastavljen."
+      "p16_icom_already_configured": "Ta prehod je v Home Assistant že nastavljen.",
+      "reconfigure_access_menu": "Dostope spremenite v **Konfiguriraj → Povezave**: tam dodajte dostop prek oblaka, spremenite dostop prek oblaka za sistem ali upravljajte ključ."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Vnos je bil ustvarjen. K30 nima lokalnega dostopa, zato ga bere samo Open Web API."
     },
     "progress": {
       "local_work": "Preverjanje lokalne povezave. Prosimo, počakajte."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Spremeni dostop prek oblaka za sistem",
           "local_setup": "Nastavi lokalni dostop",
           "icom_setup": "Nastavi lokalni dostop (prehod iCom)",
           "back": "← Nazaj"
@@ -781,6 +903,8 @@
           "local_fast_load": "Hitro branje (10 s): zaenkrat v običajnem intervalu (podatkovne točke popolnoma obremenjene)",
           "local_values": "Uporabi lokalne vrednosti za obstoječe entitete",
           "icom_setup": "Spremeni podatke za dostop iCom",
+          "open_web_api_key_manage": "Upravljaj ključ",
+          "cloud_change": "Spremeni dostop prek oblaka za sistem",
           "back": "← Nazaj"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Sistemi in naprave",
+        "description": "Izberite cilje, ki naj uporabljajo ta dostop. Drugi cilji še naprej neodvisno uporabljajo svoje povezave.\n\n**Na drugem dostopu prek oblaka** (spremenite ga pod **Spremeni dostop prek oblaka za sistem**):\n{notes}",
+        "data": {
+          "targets": "Uporabi za",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Odstranitev dostopa prek oblaka",
         "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za premor raje izklopite dostop: prijava ostane shranjena. Sistem iCom z omogočenim lokalnim dostopom nato prav tako v celoti deluje prek njega, tudi trajno.",
+        "data": {
+          "confirm": "Odstrani ta dostop"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Odstrani dostop prek oblaka",
+        "description": "Ključ se odstrani iz Home Assistant. Sistemi in entitete se ohranijo, tudi če je to zadnji dostop; brez razpoložljivega dostopa ne prikazujejo trenutnih vrednosti. Sam ključ ostane veljaven v portalu za razvijalce: če ga ne potrebuje noben drug program, ga tam prekličite ([odpri seznam ključev]({keys_url})). Pustite stikalo izklopljeno, da se vrnete brez sprememb.",
         "data": {
           "confirm": "Odstrani ta dostop"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Uporaba obstoječega žetona",
-        "description": "Vnesite dostopni žeton lokalnega API-ja. Shranjen bo zasebno, da bo mogoče to nastavitev nadaljevati. Podatkovno povezavo in identiteto prehoda je treba še preveriti.",
+        "description": "Vnesite dostopni žeton lokalnega dostopa. Shranjen bo zasebno, da bo mogoče to nastavitev nadaljevati. Podatkovno povezavo in identiteto prehoda je treba še preveriti.",
         "data": {
           "token": "Lokalni dostopni žeton"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Rezultat",
         "description": "Dostop je bil odstranjen."
+      },
+      "result_connection_removed_key": {
+        "title": "Rezultat",
+        "description": "Dostop je bil odstranjen. Če njegovega ključa ne potrebuje noben drug program, ga prekličite v portalu za razvijalce: [odpri seznam ključev]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Rezultat",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Rezultat",
         "description": "Regulator je potrdil novo nastavitev vmesnika EMS."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Dodaj dostop prek oblaka",
+        "description": "Kateri dostop prek oblaka želite dodati? Dodajanje nikoli ne premakne sistema: takoj po preverjanju ključa naslednja stran ponudi spremembo dostopa prek oblaka za sistem.",
+        "menu_options": {
+          "connection_add_cloud_app": "Račun aplikacije",
+          "open_web_api_intro": "Open Web API (lasten ključ)",
+          "back": "← Nazaj"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API doseže {gateways} prek oblaka proizvajalca z lastnim ključem iz [portala za razvijalce]({portal_url}).\n\n- Vrednosti približno vsakih {minutes} min.\n- Spremeniti je mogoče do {settings} glavnih nastavitev, nekatere le nekajkrat na dan.\n- Brez časovnih programov in počitnic.",
+        "menu_options": {
+          "open_web_api_key": "Vnesite ključ",
+          "open_web_api_key_steps": "Pridobi ključ korak za korakom",
+          "back": "← Nazaj"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Pridobi ključ korak za korakom",
+        "description": "1. Potrebujete K30/K30RF (MX300) ali K40/K40RF (MX400), ki je registriran v aplikaciji za ogrevanje z vašim lastnim SingleKey ID in povezan z internetom.\n2. Odprite [portal za razvijalce]({portal_url}) proizvajalca.\n3. Prijavite se z istim SingleKey ID kot v aplikaciji.\n4. Sprejmite pogoje uporabe, če jih portal zahteva: samo za zasebno uporabo, samo za lastne sisteme ali sisteme, ki jih smete uporabljati, brez nastavitve za stranke.\n5. V meniju \"Console\" odprite \"API Keys\" ([odpri neposredno]({keys_url})). Račun ima lahko do 10 aktivnih ključev.\n6. Pod \"Create API key\" vnesite ime v \"Key name\". \"Read & write\" je izbrano vnaprej: izberite \"Read only\", če naj Home Assistant samo prikazuje vrednosti (priporočeno); \"Read & write\" obdržite samo, če naj Home Assistant upravlja ogrevanje (način delovanja, nastavljena sobna temperatura, topla voda, odsotnost).\n7. Izberite veljavnost: \"7 days\", \"30 days\", \"90 days\" (izbrano vnaprej), \"180 days\", \"365 days\" ali \"No expiry\". Priporočeno je \"365 days\"; pozneje je ni mogoče spremeniti. Nato pritisnite \"Create\".\n8. Zeleno sporočilo \"Copy your API key now. You will not see it again.\" pomeni: ključ kopirajte zdaj, prikazan je samo enkrat.\n9. Prilepite ga v Home Assistant in navedite izbrano veljavnost.\n\nVeč podrobnosti s posnetki zaslona sporočil o napakah in o tem, kako obnovite ključ: [dokumentacija]({key_docs_url}).\n\nGumb spodaj vodi nazaj."
+      },
+      "open_web_api_key": {
+        "title": "Vnesite ključ",
+        "description": "Prilepite ključ, ki ste ga ustvarili pod \"API Keys\" v [portalu za razvijalce]({keys_url}). Home Assistant ga shrani kot geslo in ga nikoli več ne prikaže. Preverjanje porabi 1–2 dnevni zahtevi.\n\nNavedite veljavnost, ki ste jo izbrali v portalu; Home Assistant vas opomni, preden ključ poteče.",
+        "data": {
+          "api_key": "Ključ",
+          "key_validity": "Veljavnost"
+        },
+        "data_description": {
+          "api_key": "Ključ Open Web API iz portala za razvijalce, ne geslo vašega SingleKey ID.",
+          "key_validity": "Kot ste izbrali pod \"Create API key\"; priporočeno je \"365 days\"."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Prehodi niso najdeni",
+        "description": "Novi ključ ne doseže teh prehodov dostopa: {missing}. Ga želite kljub temu shraniti? Ti prehodi nato mirujejo, dokler jih ključ znova ne doseže; opomba o popravilu jih navaja.",
+        "menu_options": {
+          "open_web_api_key_save": "Kljub temu shrani ključ",
+          "open_web_api_key": "← Nazaj na ključ"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Upravljaj ključ",
+        "description": "Ključ tega dostopa zamenjajte z novim ali popravite samo njegovo veljavnost. Nov ključ se najprej preveri (1–2 dnevni zahtevi) in šele nato shrani.",
+        "menu_options": {
+          "open_web_api_key": "Vnesi nov ključ",
+          "open_web_api_key_validity": "Spremeni samo veljavnost",
+          "open_web_api_key_steps": "Pridobi nov ključ korak za korakom",
+          "back": "← Nazaj"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Veljavnost ključa",
+        "description": "Kot ste izbrali pod \"Create API key\" v portalu za razvijalce. Datum poteka se šteje od dneva, ko je bil ključ ustvarjen, ne od danes. Za ključ, shranjen brez poteka, ali za natančen datum vnesite datum iz stolpca \"Expires\" na seznamu vaših ključev. Home Assistant vas opomni, preden ključ poteče; nič se ne pošlje.",
+        "data": {
+          "key_validity": "Veljavnost",
+          "key_expires": "Poteče (datum iz portala, neobvezno)",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "key_expires": "Datum v stolpcu \"Expires\" seznama ključev v portalu za razvijalce. Prazno: šteto od dneva, ko je bil ključ ustvarjen.",
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Ključ preverjen",
+        "description": "Ključ deluje. Sistemi tega vnosa na računu aplikacije, ki jih ključ doseže: {systems}.\n\nZdaj preklopite enega od njih ali shranite dostop brez sistema: miruje in ne pošilja ničesar, dokler ga ne uporabi kakšen sistem.",
+        "menu_options": {
+          "open_web_api_add_switch": "Zdaj spremeni dostop prek oblaka za sistem",
+          "open_web_api_add_only": "Shrani samo dostop (miruje)",
+          "open_web_api_intro": "← Nazaj"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Preklopi sistem",
+        "description": "Izberite sistem, ki dobi Open Web API. Naslednja stran pokaže, kaj se spremeni, preden se karkoli shrani.",
+        "data": {
+          "target": "Sistem",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Novi prehodi",
+        "description": "Ključ navaja te prehode, ki še niso sistem tega vnosa. Izbrani se pridružijo kot sistemi tega dostopa.",
+        "data": {
+          "gateway_ids": "Prehodi",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "cloud_change": {
+        "title": "Spremeni dostop prek oblaka za sistem",
+        "description": "Izberite sistem in oblak, ki ga bo odslej uporabljal. Njegove entitete in njihova zgodovina ostanejo. Naslednja stran pokaže, kaj se spremeni, preden se karkoli shrani.",
+        "data": {
+          "target": "Sistem",
+          "to_kind": "Oblak",
+          "back": "← Nazaj brez shranjevanja"
+        },
+        "data_description": {
+          "back": "Vklopite in pritisnite gumb spodaj: pogovorno okno se vrne korak nazaj in ne spremeni ničesar."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Kaj se spremeni",
+        "description": "Sistem {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Preklopi zdaj",
+          "cloud_change_switch_remove": "Preklopi zdaj in odstrani staro prijavo iz Home Assistant",
+          "cloud_change_switch_remove_key": "Preklopi zdaj in odstrani ključ (prekličite ga v portalu, če ga ne potrebujete več)",
+          "back": "← Nazaj"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Dostop prek oblaka spremenjen",
+        "description": "Sistem odslej uporablja izbrani oblak. Njegove prve vrednosti lahko prispejo šele čez nekaj minut; do takrat njegovo stanje sporoča, da jih čaka."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Dostop prek oblaka spremenjen, ključ odstranjen",
+        "description": "Sistem odslej uporablja izbrani oblak. Njegove prve vrednosti lahko prispejo šele čez nekaj minut; do takrat njegovo stanje sporoča, da jih čaka.\n\nKljuč je odstranjen iz Home Assistant. Če ga ne potrebuje noben drug program, ga prekličite v portalu za razvijalce: [odpri seznam ključev]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Ključ zamenjan",
+        "description": "Novi ključ je shranjen in se odslej uporablja. Prehodi, ki jih ne doseže: {count}; opomba o popravilu jih navaja.\n\nČe starega ključa ne uporablja noben drug program, ga prekličite v portalu za razvijalce: [odpri seznam ključev]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Veljavnost shranjena",
+        "description": "Opomnik pred potekom ključa upošteva novo veljavnost."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API dodan",
+        "description": "Dostop je shranjen in miruje, dokler ga ne uporabi kakšen sistem: uporabite \"Spremeni dostop prek oblaka za sistem\" v povezavah ali \"Poišči in izberi naprave\" v njegovem meniju."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Prehodi dodani",
+        "description": "Kot sistemi pridruženi prehodi: {count}; njihove vrednosti prispejo v nekaj minutah."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Iskanje ni mogoče",
+        "description": "Open Web API ni odgovoril. Poskusite znova pozneje; nič ni bilo spremenjeno."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Iskanje zadržano",
+        "description": "Dnevne zahteve ali premor Open Web API zadržujejo iskanje. Poskusite znova pozneje; nič ni bilo poslano."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Ni novih prehodov",
+        "description": "Ključ ne navaja nobenega prehoda, ki še ne bi bil sistem tega vnosa. Sistemi na računu aplikacije, ki jih ključ doseže: {systems}. Spremenijo se prek \"Spremeni dostop prek oblaka za sistem\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Preizkus povezave",
+        "description": "V redu, ključ deluje: odgovor po {ms} ms; uporabni prehodi na seznamu: {count}. Nastavitve ostanejo nespremenjene."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Preizkus povezave",
+        "description": "Open Web API zavrača ključ. Vnesite nov ključ pod **Upravljaj ključ**."
+      },
+      "connection_test_budget_low": {
+        "title": "Preizkus povezave",
+        "description": "Ključ deluje, vendar je prostih samo {available} od {quota} dnevnih zahtev. Vrednosti prihajajo redkeje, dokler jih ni znova dovolj prostih."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Preizkus povezave",
+        "description": "Ključ deluje, vendar na njegovem seznamu manjkajo prehodi tega dostopa (odgovor po {ms} ms). V aplikaciji preverite, ali je sistem še v vašem računu, ali pa pod **Upravljaj ključ** vnesite ključ tega računa."
       }
     },
     "error": {
@@ -1606,7 +1922,7 @@
       "holiday_time_ambiguous": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas.",
       "holiday_dates_out_of_range": "Počitnice morajo biti med letoma 2000 in 2100. Nič ni bilo poslano.",
       "holiday_dates_before_first_day": "V tem sistemu se dopust začne najprej 1. januarja 2009. Nič ni bilo poslano.",
-      "write_authentication_failed": "Prijava v oblak ni več veljavna. Znova se prijavite v Konfiguriraj → Povezave → dostop prek oblaka → **Znova se prijavite** in poskusite znova.",
+      "write_authentication_failed": "Dostop prek oblaka ni več veljaven. Obnovite ga v Konfiguriraj → Povezave → dostop prek oblaka → **Znova se prijavite** in poskusite znova.",
       "write_failed": "Nastavitev počitnic ni bilo mogoče spremeniti.",
       "write_busy": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek.",
       "write_not_confirmed": "Spremembe ni bilo mogoče v celoti potrditi. Nekatere nastavitve so morda že shranjene. Znova odprite počitnice in preverite njihove trenutne nastavitve.",
@@ -1652,7 +1968,7 @@
       "controls_failed": "Komunikacija z napravo ni uspela. Zadnja sprememba je morda že začela veljati. Predhodno potrjene spremembe ostanejo uveljavljene. Pred ponovnim poskusom znova naložite vrednosti.",
       "controls_busy": "Naprava se bere ali pa še poteka druga sprememba. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
       "controls_not_sent": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
-      "controls_auth_required": "Dostop prek oblaka potrebuje novo prijavo. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_auth_required": "Dostop prek oblaka je treba obnoviti. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_cloud_stopped": "Dostop prek oblaka je ustavljen ali se znova zaganja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_rate_limited": "Upravljanje je v premoru zaradi omejitve zahtev oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_protection_pause": "Upravljanje je v premoru zaradi ponavljajočih se napak oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Ta sistem nastavlja trajanje dodatne tople vode v celih urah. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_wddw2_manual_unknown": "Za ta grelnik vode ročna temperatura še ni znana. Namesto tega nastavite ročno temperaturo; grelnik vode nato preklopi v ročni način. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_rejected": "Naprava te vrednosti trenutno ne sprejme. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Preverite vrednost ali znova naložite vrednosti.",
-      "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) je že nastavljen. V njegovih nastavitvah povezave izberite več naprav ali se znova prijavite. Drugi račun aplikacije še ni podprt.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
       "cloud_target_owned": "Izbran sistem ali naprava pripada drugemu nastavljenemu vnosu ali povezavi z oblakom. Znova ga povežite prek obstoječega vnosa.",
       "cloud_selection_expired": "Ta seznam naprav ni več aktualen. Pred shranjevanjem znova odprite odkrivanje naprav.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "Oblak je zahteval premor. Počakajte, preden poskusite znova.",
       "bacon_selection_unavailable": "Dodatnih naprav v oblaku trenutno ni bilo mogoče poizvedeti. Izberete lahko dosegljive ogrevalne prehode. Obstoječa izbira naprav v oblaku bo ohranjena.",
       "invalid_auth": "SingleKey ID je zavrnil ali razveljavil pooblastilo. Uporabite novo povezavo SingleKey ID, prikazano zgoraj, in ponovite prijavo.",
-      "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka: pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop prek oblaka in ga znova povežite.",
+      "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka (račun aplikacije): pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop računa aplikacije in ga znova povežite.",
       "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave. Če sporočilo prikazuje le `{redirect_scheme}:` ali se ne prikaže, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "To je samo koda. Home Assistant potrebuje tudi stanje tega poskusa prijave, ki je del naslova aplikacije. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov `{redirect_scheme}://` ali celotno vrstico sporočila in ga prilepite sem. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "To je naslov strani SingleKey ID, ne naslov aplikacije. Če ta stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb. Nato v konzoli Chrome kopirajte naslov `{redirect_scheme}://` iz rdečega sporočila **Failed to launch**. Če konzola ne prikazuje celotnega naslova, uporabite [omrežno metodo]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1720,7 +2036,7 @@
       "local_fast_too_many": "Izbrati je mogoče največ 10 vrednosti.",
       "local_fast_unsuitable": "Izbrati je mogoče le ponujene entitete.",
       "local_fast_overload": "S temi vrednostmi bi bile podatkovne točke obremenjene {percent} %, več kot prehod zmore; izbira ni bila shranjena.",
-      "local_cloud_auth_required": "Znova se prijavite v dostop prek oblaka, da bo mogoče preveriti prvo povezavo. Že preverjen lokalni dostop se zažene neodvisno od oblaka.",
+      "local_cloud_auth_required": "Dostop prek oblaka je treba obnoviti, da bo mogoče preveriti prvo povezavo. Že preverjen lokalni dostop se zažene neodvisno od oblaka.",
       "local_cloud_rate_limited": "Oblak trenutno omejuje zahteve. Počakajte, da se premor izteče, nato znova poskusite primerjavo identitet.",
       "local_cloud_unavailable": "Podatkov o sistemu iz oblaka ni bilo mogoče prebrati. Preverite dostop prek oblaka in znova poskusite primerjavo identitet.",
       "local_auth_forbidden": "Storitev prijave prehoda je zavrnila zahtevo. Preverite, ali je lokalni dostop na prehodu dovoljen, nato poskusite znova.",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "To je zdaj edini časovni program ogrevanja sobnega regulatorja. Za njegovo brisanje je potrebna posebna potrditev: znova odprite brisanje. Nič ni bilo poslano.",
       "rrc_installer_changed": "Nastavitev se je na regulatorju spremenila ali ni več na voljo; nič ni bilo poslano. Izberite jo znova.",
       "rrc_installer_value_invalid": "Izberite eno od ponujenih vrednosti.",
-      "rrc_installer_confirm_required": "Potrdite spremembo, da se pošlje."
+      "rrc_installer_confirm_required": "Potrdite spremembo, da se pošlje.",
+      "cloud_change_same_kind": "Sistem že uporablja ta oblak.",
+      "cloud_change_access_first": "Ta dostop prek oblaka najprej dodajte pod **Dodaj dostop prek oblaka**.",
+      "write_in_flight": "Sprememba tega sistema se pravkar pošilja. Poskusite znova čez trenutek.",
+      "authentication_in_progress": "Prijava za ta vnos poteka. Poskusite znova čez trenutek.",
+      "cloud_change_not_offered": "Ta oblak ne podpira prehoda sistema.",
+      "cloud_change_check_expired": "Preverjanje je starejše od 5 minut. Znova izberite sistem.",
+      "cloud_targets_not_listed": "Dostop prek oblaka ne navaja prehoda tega sistema.",
+      "gateway_modules_differ": "Prehod sporoča druge naprave kot ta sistem: verjetno gre za drug sistem. Nič ni bilo spremenjeno.",
+      "old_access_in_use": "Stara prijava še oskrbuje druge sisteme ali naprave in ostane.",
+      "cloud_change_no_access_left": "Ta sistem nima lokalnega dostopa: brez dostopa prek oblaka ne bi imel nobenega dostopa. Najprej dodajte lokalni dostop ali odstranite sistem skupaj z njegovim dostopom prek oblaka.",
+      "configuration_changed": "Nastavitve povezave so se spremenile, medtem ko je bilo to pogovorno okno odprto. Zaprite ga in poskusite znova.",
+      "open_web_api_key_invalid_chars": "Ključ vsebuje prelom vrstice ali drug znak, ki ga ključ nikoli nima. Znova ga kopirajte iz portala za razvijalce.",
+      "open_web_api_invalid_key": "Portal za razvijalce tega ključa ne sprejme. Preverite, ali ste ga kopirali v celoti in ali je pod \"API Keys\" še aktiven.",
+      "open_web_api_no_supported_gateway": "Ta ključ ne doseže nobenega prehoda K30/K30RF ali K40/K40RF. Preverite, ali je sistem v aplikaciji za ogrevanje z istim SingleKey ID, kot ste ga uporabili v portalu za razvijalce.",
+      "open_web_api_gateway_not_in_account": "Ta ključ ne doseže nobenega prehoda tega dostopa. Preverite, ali ste ga ustvarili z istim SingleKey ID kot prejšnji ključ; portal navaja prehode računa pod \"Gateways\".",
+      "open_web_api_rate_limited": "V kratkem času preverjeno prepogosto. Poskusite znova čez nekaj sekund.",
+      "open_web_api_rate_limited_until": "Portal za razvijalce prosi za premor. Poskusite znova po {retry_time}.",
+      "open_web_api_expires_required": "Dan, ko je bil ključ ustvarjen, ni shranjen. Vnesite datum iz stolpca \"Expires\" v portalu za razvijalce."
     },
     "abort": {
       "no_notification_gateways": "Noben ogrevalni sistem ni nastavljen.",
       "notification_gateways_changed": "Izbira napeljav se je spremenila. Znova odprite nastavitve.",
       "holiday_changed": "Izbrane počitnice so se spremenile ali jih ni več mogoče urejati. Znova odprite počitnice in preglejte njihove trenutne podatke.",
       "no_writable_holidays": "Upravljanje počitnic trenutno ni na voljo. Počakajte, da napeljava sporoči svoje nastavitve počitnic.",
-      "needs_cloud_account": "Počitnice in časovni programi so mogoči samo prek dostopa prek oblaka: ta sistem je nastavljen brez računa v oblaku.",
+      "needs_cloud_account": "Počitnice in časovni programi so mogoči samo prek računa aplikacije (SingleKey ID): ta sistem je nastavljen brez njega.",
       "not_loaded": "Bosch/Buderus Home Comfort mora biti naložen, preden je mogoče nastaviti počitnice.",
       "holiday_previous_request_found": "Prejšnja nerešena zahteva je zdaj potrjena. Vaši novi vnosi niso bili poslani. Najprej preverite obstoječe počitnice v razdelku Upravljanje obdobij počitnic.",
       "holiday_already_exists": "Počitnice s tem začetkom in izbiro kroga že obstajajo. Dodatne počitnice niso bile ustvarjene. Odprite Upravljanje obdobij počitnic in uredite obstoječi vnos.",
@@ -1797,7 +2131,7 @@
       "no_switch_programs": "Tukaj ni mogoče spremeniti nobenega trenutnega časovnega programa ogrevalnega kroga ali tople vode.",
       "switch_program_changed": "Časovni program se je medtem spremenil ali ga ni več mogoče spreminjati. Znova ga odprite, da vidite trenutne preklopne točke.",
       "controls_not_loaded": "Noben sistem z upravljanjem še ni naložen. Upravljanje potrebuje dostop prek oblaka ali lokalni dostop prehoda iCom; vsak drug lokalni dostop samo bere. Povežite tak dostop ali počakajte, da se naloži.",
-      "controls_auth_required": "Upravljanje ni na voljo: dostop prek oblaka potrebuje novo prijavo. Izmerjene vrednosti ostanejo vidne.",
+      "controls_auth_required": "Upravljanje ni na voljo: dostop prek oblaka je treba obnoviti. Izmerjene vrednosti ostanejo vidne.",
       "controls_cloud_stopped": "Upravljanje ni na voljo: dostop prek oblaka je ustavljen ali se znova zaganja. Izmerjene vrednosti ostanejo vidne.",
       "controls_rate_limited": "Upravljanje je v premoru zaradi omejitve zahtev oblaka do približno {until}. Izmerjene vrednosti ostanejo vidne.",
       "controls_protection_pause": "Upravljanje je v premoru zaradi ponavljajočih se napak oblaka do približno {until}. Izmerjene vrednosti ostanejo vidne.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Ta naprava trenutno ne sporoča nobenih nastavitev, ki bi jih bilo mogoče spremeniti tu.",
       "configuration_changed": "Nastavitve povezave so se spremenile, medtem ko je bil ta pogovorni okvir odprt. Zaprite ga in poskusite znova.",
       "reauth_wrong_account": "Izbrani račun ne ustreza nastavljenim napravam. Prijavite se z izvirnim računom.",
-      "reauth_no_targets": "Ta dostop prek oblaka nima več sistemov ali naprav, računa, ki mu pripada, pa ni mogoče potrditi. Prejšnje poverilnice so ohranjene. Če želite znova uporabljati račun v oblaku, odstranite dostop prek oblaka v razdelku Konfiguriraj → Povezave in ga znova povežite.",
+      "reauth_no_targets": "Ta dostop z računom aplikacije nima več sistemov ali naprav, njegovega SingleKey ID pa ni mogoče potrditi. Prejšnje poverilnice so ohranjene. Če želite znova uporabljati račun aplikacije, odstranite njegov dostop v razdelku Konfiguriraj → Povezave in ga znova povežite.",
       "no_connections": "Noben dostop ni nastavljen. Obstoječi sistemi in entitete so ohranjeni.",
-      "cloud_already_connected": "Povezava z oblakom je že nastavljena. V njenih nastavitvah povezave izberite več naprav ali se znova prijavite. Druga vzporedna prijava v oblak še ni podprta.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) je že nastavljen. V njegovih nastavitvah povezave izberite več naprav ali se znova prijavite. Drugi račun aplikacije še ni podprt.",
       "cloud_setup_in_progress": "Druga nastavitev oblaka je že odprta. Najprej dokončajte ali zaprite tisti pogovorni okvir.",
       "cloud_setup_taken_over": "Novejši pogovorni okvir za nastavitev oblaka je nadomestil tega. Zaprite ta pogovorni okvir in nadaljujte v novejšem.",
       "cloud_target_owned": "Izbran sistem ali naprava pripada drugemu nastavljenemu vnosu ali povezavi z oblakom. Znova ga povežite prek obstoječega vnosa.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "Izbrani sistem ni več na voljo.",
       "local_identity_conflict": "Lokalni prehod ne ustreza sistemu.",
       "identity_contract_scope_changed": "Sistem se je spremenil, medtem ko je bilo okno odprto. Zaprite okno in poskusite znova.",
-      "no_rrc_installer_settings": "Noben sobni regulator trenutno ne ponuja inštalaterske nastavitve, ki bi jo bilo mogoče spremeniti (sporočena mora biti kot zapisljiva z vrednostmi; vmesnik EMS zahteva vdelano programsko opremo 1.7.1 ali novejšo)."
+      "no_rrc_installer_settings": "Noben sobni regulator trenutno ne ponuja inštalaterske nastavitve, ki bi jo bilo mogoče spremeniti (sporočena mora biti kot zapisljiva z vrednostmi; vmesnik EMS zahteva vdelano programsko opremo 1.7.1 ali novejšo).",
+      "two_cloud_accesses": "Zaradi te spremembe bi isti sistem oskrbovala dva dostopa prek oblaka. Za en sistem je lahko aktiven samo en dostop prek oblaka: najprej izklopite drugega ali uporabite **Konfiguriraj → Povezave → Spremeni dostop prek oblaka za sistem**.",
+      "cloud_change_no_access_left": "Ta sistem nima lokalnega dostopa: brez dostopa prek oblaka ne bi imel nobenega dostopa. Najprej dodajte lokalni dostop ali odstranite sistem skupaj z njegovim dostopom prek oblaka."
     },
     "progress": {
       "local_work": "Preverjanje lokalne povezave. Prosimo, počakajte."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Ni vrednosti iz novega dostopa prek oblaka",
+      "description": "Sistem v \"{title}\" je bil premaknjen na drug dostop prek oblaka, vendar ta dostop še ni dostavil nobenih vrednosti. Nič ni bilo razveljavljeno: sistem ostane na novem dostopu. Preverite dostop v **Konfiguriraj → Povezave** ali se vrnite z **Konfiguriraj → Povezave → Spremeni dostop prek oblaka za sistem**; ta opomba izgine, ko prispejo vrednosti ali se dostop znova spremeni."
+    },
     "fault_source_removed": {
       "title": "Vir napake ne obstaja več",
       "description": "Integracija ne čaka več na vire napak ogrevalnega sistema, ki ne obstajajo več ({count}), na primer na seznam napak brezžične sobne naprave, ki je bila odstranjena ali zamenjana. Doslej je tak vir preprečeval konec vsake napake. Napake, ki jih je poročal samo on, se zdaj končajo po naslednjih dveh popolnih branjih z običajnim dogodkom »odpravljeno«. Če je naprava še vedno nameščena, preverite njeno povezavo s sistemom; njen seznam napak se znova upošteva, takoj ko ga sistem znova sporoči. To obvestilo lahko prezrete; po naslednjem ponovnem zagonu izgine."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Prizadeti vnos Bosch/Buderus Home Comfort ne obstaja več."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Drug dostop čaka na novo prijavo: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Zdaj se prijavite v čakajoči dostop",
+            "description": "Dva dostopa tega vnosa potrebujeta novo prijavo. Home Assistant ju zahteva enega za drugim, zato ta dostop čaka, dokler druga prijava ni končana ali preklicana. Izberite **Pošlji**, da se namesto tega zdaj prijavite v ta dostop; druga prijava bo nato znova ponujena."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Prizadeti vnos Bosch/Buderus Home Comfort ne obstaja več.",
+          "not_waiting": "Ta dostop ne čaka več na novo prijavo."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Lokalni dostop novejše različice",
       "description": "Vnos »{title}« ima lokalni dostop, ki ga je nastavila novejša različica te integracije. Ta različica te vrste dostopa ne pozna: ostane shranjen, vendar se ne uporablja, drugi dostopi pa delujejo naprej. Posodobite integracijo, da ga znova uporabite, ali odstranite dostop v **Konfiguriraj → Povezave**."
     },
+    "unknown_access": {
+      "title": "Dostop ali nastavitev novejše različice",
+      "description": "Vnos \"{title}\" ima dostop ali nastavitev dostopa, ki jo je shranila novejša različica te integracije. Ta različica je ne pozna: ostane shranjena, vendar neuporabljena, drugi dostopi pa še naprej delujejo. Posodobite integracijo, da jo boste znova uporabljali, ali odstranite dostop v **Konfiguriraj → Povezave**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dva dostopa prek oblaka za en sistem",
+      "description": "Vnos \"{title}\" ima za isti sistem dva vklopljena dostopa prek oblaka, na primer po vrnitvi na starejšo različico ali obnovitvi varnostne kopije. Uporablja se samo eden od njiju, najprej račun aplikacije; drugi ostane shranjen, vendar neuporabljen. Če želite obdržati samo enega, spremenite dostop prek oblaka za sistem v **Konfiguriraj → Povezave**."
+    },
     "local_only_entities_continued": {
       "title": "Entitete zdaj berejo prek lokalnega dostopa",
       "description": "{count} uporabljenih entitet zdaj prikazuje svojo vrednost prek lokalnega dostopa, vrednost iz oblaka pa je drugi vir: {entities}. Njihovi ID-ji entitet, nastavitve in zgodovina ostanejo, zato avtomatizacije, skripte in nadzorne plošče še naprej delujejo. Njihova imena, kategorije in stanja zdaj sledijo lokalni vrednosti. To obvestilo lahko prezrete; izgine po naslednjem ponovnem zagonu."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Odstrani entitete brez vira",
-            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripta); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
+            "description": "{count} entitet tega sistema nima več vira: noben nastavljen dostop sistema ne more dostaviti njihovih vrednosti. Prvi seznam prikazuje entitete, ki jih je integracija onemogočila in jih nihče ne uporablja (brez imena, območja, oznake, avtomatizacije ali skripte); označene so. Drugi seznam prikazuje entitete, ki ne dobivajo več vrednosti, ker njihovo vrednost zdaj prikazuje senzor v oblaku z drugo enoto; označite katero samo, če je ne potrebujete več. Tretji seznam prikazuje omogočene entitete brez vira, ki jih nihče ni prilagodil (brez imena, območja ali oznake) in jih ne uporablja nobena avtomatizacija, skripta, scena ali skupina; nobena ni označena. Home Assistant ne more ugotoviti, ali katero od njih uporablja nadzorna plošča, predloga ali pomočnik, zato označite katero samo, če je nič od tega ne uporablja.\n\nIzberite **Pošlji**, da odstranite označene entitete. Če se vrednost pozneje vrne, Home Assistant za omejen čas obnovi entiteto z njenim ID-jem entitete in nastavitvami. Če jih želite obdržati vse, izberite **Prezri**.",
             "data": {
               "remove": "Onemogočene entitete brez vira",
-              "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku (druga enota ali statistika)"
+              "remove_unit_mismatch": "Entitete, ki jih je nadomestil senzor v oblaku (druga enota ali statistika)",
+              "remove_active": "Omogočene entitete brez vira (v nobeni avtomatizaciji, skripti, sceni ali skupini)"
             }
           }
         },
         "abort": {
           "entry_not_found": "Prizadeti vnos Bosch/Buderus Home Comfort ne obstaja več.",
           "entities_without_source_gone": "Ni več nobene entitete brez vira. Nič ni bilo odstranjeno.",
-          "entities_without_source_unknown": "Sistem trenutno ne deluje ali še ni pripravljen. Poskusite pozneje; nič ni bilo odstranjeno."
+          "entities_without_source_unknown": "Sistem trenutno ne deluje ali še ni pripravljen. Poskusite pozneje; nič ni bilo odstranjeno.",
+          "entities_without_source_kept": "Na seznamu je še {count} entitet brez vira, zato ta opomba ostane. Če jih želite obdržati, v opombi izberite **Prezri**."
         }
       }
     },
@@ -2226,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Manjkajo upravljalni elementi ({page}/{pages})",
       "description": "{count} upravljalnih elementov že več kot uro ni na voljo, ker prehod ne ponuja več njihovih nastavitev (ime (ID entitete): manjka od): {entities}. Entitete ostanejo. Ko prehod nastavitev spet ponudi, se upravljalni element vrne z istim ID-jem entitete, po naslednjem iskanju integracije, ponovnem zagonu ali prek Konfiguriraj → Ponovno preišči sistem, in to obvestilo izgine. To se lahko zgodi po izpadu električne energije ali posodobitvi vdelane programske opreme ogrevalnega sistema. Če se nastavitev ne vrne, jo preverite na regulatorju ali v aplikaciji; če upravljalnega elementa ne potrebujete več, lahko izbrišete njegovo entiteto."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Ključ Open Web API kmalu poteče",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Zamenjajte ključ",
+            "description": "Glede na veljavnost, vneseno skupaj z njim, ima ključ dostopa Open Web API v \"{title}\" še {days} dni veljavnosti. Nato dostop ne pošilja ničesar, dokler ni vnesen nov ključ. Pravočasno ga zamenjajte; ta opomba izgine, ko je shranjen nov ključ.\n\nUstvarite nov ključ pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj; sistemi dostopa ostanejo nespremenjeni. \"Read & write\" izberite samo, če naj Home Assistant upravlja ogrevanje. Več: [dokumentacija]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Vnesi nov ključ",
+              "open_web_api_key_steps": "Pridobi ključ korak za korakom"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Pridobi ključ korak za korakom",
+            "description": "1. Potrebujete K30/K30RF (MX300) ali K40/K40RF (MX400), ki je registriran v aplikaciji za ogrevanje z vašim lastnim SingleKey ID in povezan z internetom.\n2. Odprite [portal za razvijalce]({portal_url}) proizvajalca.\n3. Prijavite se z istim SingleKey ID kot v aplikaciji.\n4. Sprejmite pogoje uporabe, če jih portal zahteva: samo za zasebno uporabo, samo za lastne sisteme ali sisteme, ki jih smete uporabljati, brez nastavitve za stranke.\n5. V meniju \"Console\" odprite \"API Keys\" ([odpri neposredno]({keys_url})). Račun ima lahko do 10 aktivnih ključev.\n6. Pod \"Create API key\" vnesite ime v \"Key name\". \"Read & write\" je izbrano vnaprej: izberite \"Read only\", če naj Home Assistant samo prikazuje vrednosti (priporočeno); \"Read & write\" obdržite samo, če naj Home Assistant upravlja ogrevanje (način delovanja, nastavljena sobna temperatura, topla voda, odsotnost).\n7. Izberite veljavnost: \"7 days\", \"30 days\", \"90 days\" (izbrano vnaprej), \"180 days\", \"365 days\" ali \"No expiry\". Priporočeno je \"365 days\"; pozneje je ni mogoče spremeniti. Nato pritisnite \"Create\".\n8. Zeleno sporočilo \"Copy your API key now. You will not see it again.\" pomeni: ključ kopirajte zdaj, prikazan je samo enkrat.\n9. Prilepite ga v Home Assistant in navedite izbrano veljavnost.\n\nVeč podrobnosti s posnetki zaslona sporočil o napakah in o tem, kako obnovite ključ: [dokumentacija]({key_docs_url}).\n\nGumb spodaj vodi nazaj."
+          },
+          "open_web_api_key": {
+            "title": "Vnesite ključ",
+            "description": "Prilepite ključ, ki ste ga ustvarili pod \"API Keys\" v [portalu za razvijalce]({keys_url}). Home Assistant ga shrani kot geslo in ga nikoli več ne prikaže. Preverjanje porabi 1–2 dnevni zahtevi.\n\nNavedite veljavnost, ki ste jo izbrali v portalu; Home Assistant vas opomni, preden ključ poteče.",
+            "data": {
+              "api_key": "Ključ",
+              "key_validity": "Veljavnost"
+            },
+            "data_description": {
+              "api_key": "Ključ Open Web API iz portala za razvijalce, ne geslo vašega SingleKey ID.",
+              "key_validity": "Kot ste izbrali pod \"Create API key\"; priporočeno je \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Prehodi niso najdeni",
+            "description": "Novi ključ ne doseže teh prehodov dostopa: {missing}. Ga želite kljub temu shraniti? Ti prehodi nato mirujejo, dokler jih ključ znova ne doseže; opomba o popravilu jih navaja.",
+            "menu_options": {
+              "open_web_api_key_save": "Kljub temu shrani ključ",
+              "open_web_api_key": "← Nazaj na ključ"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Ključ vsebuje prelom vrstice ali drug znak, ki ga ključ nikoli nima. Znova ga kopirajte iz portala za razvijalce.",
+          "open_web_api_invalid_key": "Portal za razvijalce tega ključa ne sprejme. Preverite, ali ste ga kopirali v celoti in ali je pod \"API Keys\" še aktiven.",
+          "open_web_api_no_supported_gateway": "Ta ključ ne doseže nobenega prehoda K30/K30RF ali K40/K40RF. Preverite, ali je sistem v aplikaciji za ogrevanje z istim SingleKey ID, kot ste ga uporabili v portalu za razvijalce.",
+          "open_web_api_gateway_not_in_account": "Ta ključ ne doseže nobenega prehoda tega dostopa. Preverite, ali ste ga ustvarili z istim SingleKey ID kot prejšnji ključ; portal navaja prehode računa pod \"Gateways\".",
+          "open_web_api_rate_limited": "V kratkem času preverjeno prepogosto. Poskusite znova čez nekaj sekund.",
+          "open_web_api_rate_limited_until": "Portal za razvijalce prosi za premor. Poskusite znova po {retry_time}.",
+          "cannot_connect": "Open Web API ni dosegljiv. Preverite internetno povezavo, počakajte trenutek in poskusite znova."
+        },
+        "abort": {
+          "entry_not_found": "Prizadeti vnos Bosch/Buderus Home Comfort ne obstaja več.",
+          "configuration_changed": "Dostop se je spremenil, medtem ko je bilo to pogovorno okno odprto, ali pa ne uporablja več ključa. Nič ni bilo shranjeno. Zaprite to pogovorno okno in poskusite znova.",
+          "open_web_api_key_replaced": "Novi ključ je shranjen in se odslej uporablja. Prehodi, ki jih ne doseže: {count}; opomba o popravilu jih navaja.\n\nČe starega ključa ne uporablja noben drug program, ga prekličite v portalu za razvijalce: [odpri seznam ključev]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Ključ Open Web API sme samo brati",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Zamenjajte ključ",
+            "description": "Portal za razvijalce je zavrnil spremembo, narejeno s ključem dostopa Open Web API v \"{title}\": ključ sme samo brati. Vrednosti še naprej prihajajo; nastavitve sistemov ostanejo zaklenjene. Ta opomba izgine ob naslednjem vnesenem ključu.\n\nUstvarite ključ z \"Read & write\" pod \"API Keys\" v [portalu za razvijalce]({keys_url}) in ga vnesite tukaj ali znova vnesite isti ključ, če se je njegovo dovoljenje spremenilo. Sistemi dostopa ostanejo nespremenjeni. Več: [dokumentacija]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Vnesi nov ključ",
+              "open_web_api_key_steps": "Pridobi ključ korak za korakom"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Pridobi ključ korak za korakom",
+            "description": "1. Potrebujete K30/K30RF (MX300) ali K40/K40RF (MX400), ki je registriran v aplikaciji za ogrevanje z vašim lastnim SingleKey ID in povezan z internetom.\n2. Odprite [portal za razvijalce]({portal_url}) proizvajalca.\n3. Prijavite se z istim SingleKey ID kot v aplikaciji.\n4. Sprejmite pogoje uporabe, če jih portal zahteva: samo za zasebno uporabo, samo za lastne sisteme ali sisteme, ki jih smete uporabljati, brez nastavitve za stranke.\n5. V meniju \"Console\" odprite \"API Keys\" ([odpri neposredno]({keys_url})). Račun ima lahko do 10 aktivnih ključev.\n6. Pod \"Create API key\" vnesite ime v \"Key name\". \"Read & write\" je izbrano vnaprej: izberite \"Read only\", če naj Home Assistant samo prikazuje vrednosti (priporočeno); \"Read & write\" obdržite samo, če naj Home Assistant upravlja ogrevanje (način delovanja, nastavljena sobna temperatura, topla voda, odsotnost).\n7. Izberite veljavnost: \"7 days\", \"30 days\", \"90 days\" (izbrano vnaprej), \"180 days\", \"365 days\" ali \"No expiry\". Priporočeno je \"365 days\"; pozneje je ni mogoče spremeniti. Nato pritisnite \"Create\".\n8. Zeleno sporočilo \"Copy your API key now. You will not see it again.\" pomeni: ključ kopirajte zdaj, prikazan je samo enkrat.\n9. Prilepite ga v Home Assistant in navedite izbrano veljavnost.\n\nVeč podrobnosti s posnetki zaslona sporočil o napakah in o tem, kako obnovite ključ: [dokumentacija]({key_docs_url}).\n\nGumb spodaj vodi nazaj."
+          },
+          "open_web_api_key": {
+            "title": "Vnesite ključ",
+            "description": "Prilepite ključ, ki ste ga ustvarili pod \"API Keys\" v [portalu za razvijalce]({keys_url}). Home Assistant ga shrani kot geslo in ga nikoli več ne prikaže. Preverjanje porabi 1–2 dnevni zahtevi.\n\nNavedite veljavnost, ki ste jo izbrali v portalu; Home Assistant vas opomni, preden ključ poteče.",
+            "data": {
+              "api_key": "Ključ",
+              "key_validity": "Veljavnost"
+            },
+            "data_description": {
+              "api_key": "Ključ Open Web API iz portala za razvijalce, ne geslo vašega SingleKey ID.",
+              "key_validity": "Kot ste izbrali pod \"Create API key\"; priporočeno je \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Prehodi niso najdeni",
+            "description": "Novi ključ ne doseže teh prehodov dostopa: {missing}. Ga želite kljub temu shraniti? Ti prehodi nato mirujejo, dokler jih ključ znova ne doseže; opomba o popravilu jih navaja.",
+            "menu_options": {
+              "open_web_api_key_save": "Kljub temu shrani ključ",
+              "open_web_api_key": "← Nazaj na ključ"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Ključ vsebuje prelom vrstice ali drug znak, ki ga ključ nikoli nima. Znova ga kopirajte iz portala za razvijalce.",
+          "open_web_api_invalid_key": "Portal za razvijalce tega ključa ne sprejme. Preverite, ali ste ga kopirali v celoti in ali je pod \"API Keys\" še aktiven.",
+          "open_web_api_no_supported_gateway": "Ta ključ ne doseže nobenega prehoda K30/K30RF ali K40/K40RF. Preverite, ali je sistem v aplikaciji za ogrevanje z istim SingleKey ID, kot ste ga uporabili v portalu za razvijalce.",
+          "open_web_api_gateway_not_in_account": "Ta ključ ne doseže nobenega prehoda tega dostopa. Preverite, ali ste ga ustvarili z istim SingleKey ID kot prejšnji ključ; portal navaja prehode računa pod \"Gateways\".",
+          "open_web_api_rate_limited": "V kratkem času preverjeno prepogosto. Poskusite znova čez nekaj sekund.",
+          "open_web_api_rate_limited_until": "Portal za razvijalce prosi za premor. Poskusite znova po {retry_time}.",
+          "cannot_connect": "Open Web API ni dosegljiv. Preverite internetno povezavo, počakajte trenutek in poskusite znova."
+        },
+        "abort": {
+          "entry_not_found": "Prizadeti vnos Bosch/Buderus Home Comfort ne obstaja več.",
+          "configuration_changed": "Dostop se je spremenil, medtem ko je bilo to pogovorno okno odprto, ali pa ne uporablja več ključa. Nič ni bilo shranjeno. Zaprite to pogovorno okno in poskusite znova.",
+          "open_web_api_key_replaced": "Novi ključ je shranjen in se odslej uporablja. Prehodi, ki jih ne doseže: {count}; opomba o popravilu jih navaja.\n\nČe starega ključa ne uporablja noben drug program, ga prekličite v portalu za razvijalce: [odpri seznam ključev]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Prehod, ki ga Open Web API ne podpira",
+      "description": "Open Web API ne podpira prehoda, ki se konča z {gateway}, v \"{title}\": pri preverjanjih po 15 minutah, 1 uri in 6 urah je znova odgovoril \"ni podprto\". Sistem ostane nastavljen, vendar prek tega dostopa ne dobiva trenutnih vrednosti. Zanj uporabite račun aplikacije ali lokalni dostop: **Konfiguriraj → Povezave → Spremeni dostop prek oblaka za sistem**. Home Assistant znova preveri vsak dan; ta opomba izgine, ko prehod odgovori ali ko sistem ni več izbran."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API ne odgovarja več",
+      "description": "Open Web API ne podpira več ključa za \"{title}\": vsaka vrednost je bila \"ni najdeno\" v dveh iskanjih z eno uro razmika, seznam ključa pa je to potrdil. Open Web API je morda ukinjen ali pa je bil dostop tega ključa preklican. Preklopite sisteme na račun aplikacije: **Konfiguriraj → Povezave → Spremeni dostop prek oblaka za sistem**. Ta opomba izgine ob prvem dobrem odgovoru."
     }
   },
   "exceptions": {
@@ -2351,6 +2830,36 @@
     },
     "write_busy": {
       "message": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek."
+    },
+    "blocked_by_access": {
+      "message": "Uporabljeni dostop te spremembe ne more izvesti. Nič ni bilo poslano."
+    },
+    "key_read_only": {
+      "message": "Uporabljeni ključ sme samo brati. Nič ni bilo poslano; za spremembe vnesite ključ z dovoljenjem za pisanje."
+    },
+    "write_throttled": {
+      "message": "Dovoljeno število zahtev dostopa je za danes porabljeno, zato se spremembe ne pošiljajo. Nič ni bilo poslano; branje se nadaljuje."
+    },
+    "path_not_offered": {
+      "message": "Uporabljeni dostop te nastavitve ne ponuja. Nič ni bilo poslano."
+    },
+    "cloud_rate_limited": {
+      "message": "Oblak omejuje zahteve. Nič ni bilo poslano; naslednja sprememba je mogoča od {time}."
+    },
+    "write_limited": {
+      "message": "To nastavitev je mogoče spremeniti le omejeno število krat. Nič ni bilo poslano; naslednja sprememba od {time}."
+    },
+    "write_limited_later": {
+      "message": "To nastavitev je mogoče spremeniti le omejeno število krat. Nič ni bilo poslano; poskusite znova pozneje."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Oblak omejuje zahteve. Nič ni bilo poslano; spremembo poskusite znova pozneje."
+    },
+    "cloud_unavailable": {
+      "message": "Dostop prek oblaka trenutno ne more pošiljati sprememb. Nič ni bilo poslano. Poskusite znova pozneje."
+    },
+    "write_unconfirmed": {
+      "message": "Sprememba je bila poslana, vendar se je dostop spremenil, preden jo je bilo mogoče potrditi. Prikazana vrednost se posodobi ob naslednjem branju."
     },
     "write_not_sent": {
       "message": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana. Poskusite znova čez trenutek."
@@ -3120,6 +3629,40 @@
       "options": {
         "true": "Vklopljeno",
         "false": "Izklopljeno"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 ali K40RF (MX400)",
+        "k30": "K30 ali K30RF (MX300)",
+        "k21": "K21 ali K21RF",
+        "icom": "Prehod iCom (na primer KM200, IP inside, MB LAN 2 ali modul IP)",
+        "unknown": "Ne vem"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Da",
+        "no": "Ne",
+        "unknown": "Ne vem"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dni",
+        "30": "30 dni",
+        "90": "90 dni",
+        "180": "180 dni",
+        "365": "365 dni (priporočeno)",
+        "never": "Brez poteka (No expiry)",
+        "unknown": "Ne vem"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Račun aplikacije",
+        "open_web_api": "Open Web API (lasten ključ)",
+        "none": "Brez oblaka (samo lokalni dostop)"
       }
     }
   },
@@ -6366,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Dostopi do oblaka",
       "local_accesses": "Lokalni dostopi",
-      "last_successful_update": "Zadnja uspešna posodobitev"
+      "last_successful_update": "Zadnja uspešna posodobitev",
+      "open_web_api_budget": "Proračun Open Web API"
     }
   },
   "services": {

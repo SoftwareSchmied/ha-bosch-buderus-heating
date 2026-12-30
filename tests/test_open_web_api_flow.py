@@ -106,7 +106,10 @@ INTERIM_WAY_TEXTS = (
     "options.error.reauth_targets_missing",
     "options.error.write_authentication_failed",
 )
-_QUOTED = re.compile(r'"([^"\n]+)"|„([^“”\n]+)[“”]|«\s?([^»\n]+?)\s?»|“([^”\n]+)”')
+# Straight quotes, „…“, «…», “…” and ”…” (Finnish, Swedish).
+_QUOTED = re.compile(
+    r'"([^"\n]+)"|„([^“”\n]+)[“”]|«\s?([^»\n]+?)\s?»|“([^”\n]+)”|”([^”\n]+)”'
+)
 
 
 # ------------------------------------------------------------- fixtures
@@ -766,19 +769,19 @@ async def test_oa_ux1_s04_the_key_pages_lead_back_to_a_given_menu(
     assert requests == []
 
 
-@pytest.mark.xfail(strict=True, reason="OA-UX3 (repairs) opens the key pages")
 @pytest.mark.parametrize(
     "way",
     [way for way in KEY_ENTRY_WAYS if way.package == "OA-UX3"],
     ids=lambda way: way.point.value,
 )
 def test_oa_ux_13_the_other_ways_open_the_key_pages(way: Any) -> None:
-    """OA-UX-13: the ways of the repairs open the key pages (named gap: their
-    dialog comes with OA-UX3; the ways of the options are real flow tests in
-    tests/test_oa_ux2_flows.py, RV-OA-UX1 KL-3)."""
+    """OA-UX-13: the ways of the repairs open the key pages (their dialog
+    runs as real flow tests in tests/test_oa_ux3_repairs.py; the ways of the
+    options are real flow tests in tests/test_oa_ux2_flows.py, RV-OA-UX1
+    KL-3)."""
     flows = {
         "options": config_flow.BoschBuderusOptionsFlow,
-        "repair": getattr(repairs, "OpenWebApiKeyRepairFlow", object),
+        "repair": repairs.OpenWebApiKeyRepairFlow,
     }
     assert issubclass(flows[way.dialog], owa_flow.OpenWebApiKeyPages)
 
@@ -865,7 +868,9 @@ def _quoted(text: str) -> set[str]:
 def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
     """OA-UX-17: each label of the developer portal that an English text of
     these pages names stands in English and in quotes in every language
-    that has the text (the others follow in OA-UX3)."""
+    (translated with OA-UX3); so do the notes of the
+    Open Web API with their repair flow and the pages that end a key in the
+    options (RV-OA-UX3 KL-6)."""
     english, texts = _texts("en")["config"], _texts(language)["config"]
     errors = [k for k in english["error"] if k.startswith("open_web_api")]
     checked = 0
@@ -876,8 +881,26 @@ def test_oa_ux_17_portal_labels_stay_english_in_quotes(language: str) -> None:
                 labels = _quoted(source) & set(PORTAL_LABELS)
                 checked += len(labels)
                 assert labels <= _quoted(text), (language, name, labels)
+    whole_en, whole = _texts("en"), _texts(language)
+    issues = [k for k in whole_en["issues"] if k.startswith("open_web_api")]
+    assert issues
+    ends = ("connection_remove_key", "result_connection_removed_key")
+    noted = 0
+    for part, section, names in (
+        (("issues",), "issues", issues),
+        (("options", "step"), "step", ("result_key_replaced", *ends)),
+    ):
+        source_part, part_texts = whole_en, whole
+        for level in part:
+            source_part, part_texts = source_part[level], part_texts.get(level, {})
+        for name in names:
+            for source, text in _pairs(source_part[name], part_texts.get(name)):
+                labels = _quoted(source) & set(PORTAL_LABELS)
+                noted += len(labels)
+                assert labels <= _quoted(text), (language, section, name, labels)
     if language in ("en", "de"):
         assert checked >= len(PORTAL_LABELS)
+        assert noted >= len(PORTAL_LABELS)
 
 
 def test_oa_ux1_s06_no_dialog_text_treats_the_cloud_access_as_the_app() -> None:

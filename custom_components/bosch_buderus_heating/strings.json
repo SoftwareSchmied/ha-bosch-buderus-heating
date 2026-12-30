@@ -959,6 +959,13 @@
           "confirm": "Remove this access"
         }
       },
+      "connection_remove_key": {
+        "title": "Remove cloud access",
+        "description": "The key is removed from Home Assistant. Systems and entities are kept, even if this is the last access; without an available access they show no current values. The key itself stays valid in the developer portal: if no other program needs it, revoke it there ([open the list of keys]({keys_url})). Leave the switch off to go back without changes.",
+        "data": {
+          "confirm": "Remove this access"
+        }
+      },
       "connection_remove": {
         "title": "Remove access",
         "description": "The credentials are removed from Home Assistant. The token stays on the gateway unless you revoke it with the switch below. Systems and entities are kept, even if this is the last access; without an available access they show no current values. Leave the top switch off to go back without changes.",
@@ -1279,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Result",
         "description": "The access was removed."
+      },
+      "result_connection_removed_key": {
+        "title": "Result",
+        "description": "The access was removed. If no other program needs its key, revoke it in the developer portal: [open the list of keys]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Result",
@@ -1855,7 +1866,7 @@
       },
       "result_key_replaced": {
         "title": "Key replaced",
-        "description": "The new key is saved and used from now on. Gateways it does not reach: {count}; a repair note names them."
+        "description": "The new key is saved and used from now on. Gateways it does not reach: {count}; a repair note names them.\n\nIf no other program uses the old key, revoke it in the developer portal: [open the list of keys]({keys_url})."
       },
       "result_key_validity_saved": {
         "title": "Validity saved",
@@ -2170,7 +2181,7 @@
   "issues": {
     "cloud_change_no_values": {
       "title": "No values from the new cloud access",
-      "description": "The system in \"{title}\" was moved to another cloud access, but that access has not delivered any values yet. Nothing was undone: the system stays on the new access. Check the access under **Configure → Connections**, or change the cloud access of the system back there; this note disappears once values arrive or the access changes again."
+      "description": "The system in \"{title}\" was moved to another cloud access, but that access has not delivered any values yet. Nothing was undone: the system stays on the new access. Check the access under **Configure → Connections**, or go back with **Configure → Connections → Change the cloud access of a system**; this note disappears once values arrive or the access changes again."
     },
     "fault_source_removed": {
       "title": "A fault source no longer exists",
@@ -2529,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Remove entities without a source",
-            "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
+            "description": "{count} entities of this system have no source any more: no configured access of the system can deliver their readings. The first list shows entities the integration disabled and nobody uses (no name, area, label, automation or script); they are ticked. The second list shows entities that no longer get a value because a cloud sensor with another unit now shows their reading; tick one only if you no longer need it. The third list shows enabled entities without a source that nobody customised (no name, area or label) and no automation, script, scene or group uses; none is ticked. Home Assistant cannot tell whether a dashboard, a template or a helper uses one of them, so tick one only if none of these uses it.\n\nSelect **Submit** to remove the ticked entities. If a reading comes back later, Home Assistant restores the entity with its entity ID and settings, for a limited time. To keep all of them, select **Ignore**.",
             "data": {
               "remove": "Disabled entities without a source",
-              "remove_unit_mismatch": "Entities a cloud sensor replaced (other unit or statistics)"
+              "remove_unit_mismatch": "Entities a cloud sensor replaced (other unit or statistics)",
+              "remove_active": "Enabled entities without a source (in no automation, script, scene or group)"
             }
           }
         },
         "abort": {
           "entry_not_found": "The affected Bosch/Buderus Home Comfort entry no longer exists.",
           "entities_without_source_gone": "No entity without a source is left. Nothing was removed.",
-          "entities_without_source_unknown": "The system is not running or not ready yet. Try again later; nothing was removed."
+          "entities_without_source_unknown": "The system is not running or not ready yet. Try again later; nothing was removed.",
+          "entities_without_source_kept": "{count} entities without a source are still listed, so this note stays. To keep them, select **Ignore** in the note."
         }
       }
     },
@@ -2578,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Controls missing ({page}/{pages})",
       "description": "{count} controls have been unavailable for more than an hour because the gateway no longer offers their settings (name (entity ID): missing since): {entities}. The entities stay. As soon as the gateway offers a setting again, the control comes back with the same entity ID, after the next search of the integration, a restart or Configure → Search the system again, and this notice disappears. This can happen after a power cut or a firmware update of the heating system. If a setting stays away, check it on the controller or in the app; if you no longer need a control, you can delete its entity."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Open Web API key expires soon",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Replace the key",
+            "description": "By the validity entered with it, the key of the Open Web API access in \"{title}\" has {days} days left. After that the access sends nothing until a new key is entered. Replace it in time; this note disappears once a new key is saved.\n\nCreate a new key under \"API Keys\" in the [developer portal]({keys_url}) and enter it here; the systems of the access stay as they are. Choose \"Read & write\" only if Home Assistant should operate the heating. More: [documentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Enter a new key",
+              "open_web_api_key_steps": "Get a key step by step"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Get a key step by step",
+            "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details with screenshots of the error messages and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+          },
+          "open_web_api_key": {
+            "title": "Enter the key",
+            "description": "Paste the key you created under \"API Keys\" in the [developer portal]({keys_url}). Home Assistant stores it like a password and never shows it again. The check uses 1–2 of the daily requests.\n\nGive the validity you chose in the portal; Home Assistant reminds you before the key expires.",
+            "data": {
+              "api_key": "Key",
+              "key_validity": "Validity"
+            },
+            "data_description": {
+              "api_key": "The key of the Open Web API from the developer portal, not the password of your SingleKey ID.",
+              "key_validity": "As chosen under \"Create API key\"; \"365 days\" is recommended."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways not found",
+            "description": "The new key does not reach these gateways of the access: {missing}. Save it anyway? They then rest until a key reaches them again; a repair note names them.",
+            "menu_options": {
+              "open_web_api_key_save": "Save the key anyway",
+              "open_web_api_key": "← Back to the key"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "The key contains a line break or another character that a key never has. Copy it again from the developer portal.",
+          "open_web_api_invalid_key": "The developer portal does not accept this key. Check that you copied it completely and that it is still active under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "This key reaches no K30/K30RF or K40/K40RF gateway. Check that the system is in the heating app with the same SingleKey ID you used in the developer portal.",
+          "open_web_api_gateway_not_in_account": "This key reaches none of the gateways of this access. Check that you created it with the same SingleKey ID as the previous key; the portal lists the gateways of the account under \"Gateways\".",
+          "open_web_api_rate_limited": "Checked too often in a short time. Try again in a few seconds.",
+          "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}.",
+          "cannot_connect": "The Open Web API cannot be reached. Check the internet connection, wait a moment, and try again."
+        },
+        "abort": {
+          "entry_not_found": "The affected Bosch/Buderus Home Comfort entry no longer exists.",
+          "configuration_changed": "The access changed while this dialog was open, or it no longer uses a key. Nothing was saved. Close this dialog and try again.",
+          "open_web_api_key_replaced": "The new key is saved and used from now on. Gateways it does not reach: {count}; a repair note names them.\n\nIf no other program uses the old key, revoke it in the developer portal: [open the list of keys]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Open Web API key may only read",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Replace the key",
+            "description": "The developer portal refused a change made with the key of the Open Web API access in \"{title}\": the key may only read. Values keep coming; the settings of the systems stay locked. This note disappears with the next key entered.\n\nCreate a key with \"Read & write\" under \"API Keys\" in the [developer portal]({keys_url}) and enter it here, or enter the same key again if its permission changed. The systems of the access stay as they are. More: [documentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Enter a new key",
+              "open_web_api_key_steps": "Get a key step by step"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Get a key step by step",
+            "description": "1. You need a K30/K30RF (MX300) or K40/K40RF (MX400) that is registered in the heating app with your own SingleKey ID and online.\n2. Open the [developer portal]({portal_url}) of the manufacturer.\n3. Sign in with the same SingleKey ID as in the app.\n4. Accept the terms of use if the portal asks for it: private use only, only your own systems or systems you may use, no setup for customers.\n5. In the menu \"Console\", open \"API Keys\" ([open it directly]({keys_url})). An account can have up to 10 active keys.\n6. Under \"Create API key\", enter a name in \"Key name\". \"Read & write\" is preselected: choose \"Read only\" if Home Assistant should only show values (recommended); keep \"Read & write\" only if Home Assistant should operate the heating (operating mode, room setpoint, hot water, absence).\n7. Choose the validity: \"7 days\", \"30 days\", \"90 days\" (preselected), \"180 days\", \"365 days\" or \"No expiry\". \"365 days\" is recommended; it cannot be changed later. Then press \"Create\".\n8. The green message \"Copy your API key now. You will not see it again.\" means: copy the key now, it is shown only once.\n9. Paste it in Home Assistant and give the validity you chose.\n\nMore details with screenshots of the error messages and how to renew the key: [documentation]({key_docs_url}).\n\nThe button below leads back."
+          },
+          "open_web_api_key": {
+            "title": "Enter the key",
+            "description": "Paste the key you created under \"API Keys\" in the [developer portal]({keys_url}). Home Assistant stores it like a password and never shows it again. The check uses 1–2 of the daily requests.\n\nGive the validity you chose in the portal; Home Assistant reminds you before the key expires.",
+            "data": {
+              "api_key": "Key",
+              "key_validity": "Validity"
+            },
+            "data_description": {
+              "api_key": "The key of the Open Web API from the developer portal, not the password of your SingleKey ID.",
+              "key_validity": "As chosen under \"Create API key\"; \"365 days\" is recommended."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways not found",
+            "description": "The new key does not reach these gateways of the access: {missing}. Save it anyway? They then rest until a key reaches them again; a repair note names them.",
+            "menu_options": {
+              "open_web_api_key_save": "Save the key anyway",
+              "open_web_api_key": "← Back to the key"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "The key contains a line break or another character that a key never has. Copy it again from the developer portal.",
+          "open_web_api_invalid_key": "The developer portal does not accept this key. Check that you copied it completely and that it is still active under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "This key reaches no K30/K30RF or K40/K40RF gateway. Check that the system is in the heating app with the same SingleKey ID you used in the developer portal.",
+          "open_web_api_gateway_not_in_account": "This key reaches none of the gateways of this access. Check that you created it with the same SingleKey ID as the previous key; the portal lists the gateways of the account under \"Gateways\".",
+          "open_web_api_rate_limited": "Checked too often in a short time. Try again in a few seconds.",
+          "open_web_api_rate_limited_until": "The developer portal asks for a pause. Try again after {retry_time}.",
+          "cannot_connect": "The Open Web API cannot be reached. Check the internet connection, wait a moment, and try again."
+        },
+        "abort": {
+          "entry_not_found": "The affected Bosch/Buderus Home Comfort entry no longer exists.",
+          "configuration_changed": "The access changed while this dialog was open, or it no longer uses a key. Nothing was saved. Close this dialog and try again.",
+          "open_web_api_key_replaced": "The new key is saved and used from now on. Gateways it does not reach: {count}; a repair note names them.\n\nIf no other program uses the old key, revoke it in the developer portal: [open the list of keys]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Gateway not served by the Open Web API",
+      "description": "The Open Web API does not serve the gateway ending in {gateway} in \"{title}\": it answered \"not supported\" again in the checks after 15 minutes, 1 hour and 6 hours. The system stays configured but gets no current values through this access. Use the app account or a local access for it: **Configure → Connections → Change the cloud access of a system**. Home Assistant checks again every day; this note disappears once the gateway answers or the system is deselected."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API no longer answers",
+      "description": "The Open Web API no longer serves the key of \"{title}\": every value was \"not found\" in two searches an hour apart, and the list of the key confirmed it. The Open Web API may have ended, or the access of this key was withdrawn. Switch the systems to the app account: **Configure → Connections → Change the cloud access of a system**. This note disappears with the first good answer."
     }
   },
   "exceptions": {
@@ -6782,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Cloud accesses",
       "local_accesses": "Local accesses",
-      "last_successful_update": "Last successful update"
+      "last_successful_update": "Last successful update",
+      "open_web_api_budget": "Open Web API budget"
     }
   },
   "services": {

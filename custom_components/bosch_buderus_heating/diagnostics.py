@@ -87,6 +87,7 @@ from .observations import (
     pair_observations,
     pair_summary,
 )
+from .open_web_api_key_entry import MODULE_NOTES, bound_gateways
 from .performance_history import performance_diagnostics
 from .plant_inputs import (
     current_plant,
@@ -104,6 +105,7 @@ from .program_names import (
     k30_k40_gateway,
 )
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
+from .request_gate import Purpose
 from .resource_catalog import (
     PollGroup,
     capability_maturity,
@@ -330,6 +332,74 @@ def _access_authentication(
     return report
 
 
+def _key_access_extras(
+    runtime: ManagedEntry,
+    connection_id: str,
+    driver: object,
+    bindings: Mapping[str, int],
+) -> dict[str, Any]:
+    """OA-I-09: the request gate of the accesses with a key (pause of every
+    access after a 429, its step, requests held back per purpose and reason,
+    the last decisions), the note of the module check and the writes of 24
+    hours (F-36) per binding as the running number of the export. No key,
+    no gateway ID, no request ID."""
+    extras: dict[str, Any] = {}
+    gate_report = getattr(getattr(driver, "gate", None), "diagnostics", None)
+    if callable(gate_report):
+        found = gate_report()
+        if isinstance(found, Mapping):
+            extras["request_gate"] = {
+                name: found.get(name)
+                for name in ("access_paused", "backoff_step", "deferred", "decisions")
+            }
+    own = {
+        binding: gateway
+        for binding, gateway in sorted(
+            bound_gateways(runtime.connections.snapshot, connection_id).items()
+        )
+        if binding in bindings
+    }
+    notes = runtime.hass.data.get(MODULE_NOTES)
+    if isinstance(notes, Mapping):
+        extras["module_notes"] = [
+            {"binding": bindings[binding], "note": notes[gateway]}
+            for binding, gateway in own.items()
+            if isinstance(notes.get(gateway), str)
+        ]
+    writes = _automation_writes(getattr(driver, "gate", None), own, bindings)
+    if writes:
+        extras["writes"] = writes
+    return extras
+
+
+def _automation_writes(
+    gate: object, own: Mapping[str, str], bindings: Mapping[str, int]
+) -> list[dict[str, Any]]:
+    """F-36 (OA-P-14): "many changes by automations": per binding the writes
+    of the last 24 hours in the book of the gate and whether they passed the
+    write target (0.15 q; then a change is read back only once). Only read
+    from the gate: a gateway it never saw is left out."""
+    view = getattr(gate, "view", None)
+    exceeded = getattr(gate, "write_target_exceeded", None)
+    if not callable(view) or not callable(exceeded):
+        return []
+    found = []
+    for binding, gateway in own.items():
+        current = view(gateway)
+        if current is None:
+            continue
+        found.append(
+            {
+                "binding": bindings[binding],
+                "writes_24h": round(
+                    float(current.book.get(Purpose.WRITE.value, 0.0)), 1
+                ),
+                "above_write_target": bool(exceeded(gateway)),
+            }
+        )
+    return found
+
+
 def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[str, Any]:
     """Use export-local numbers for relationships; never serialize configuration."""
     from .icom_source import IcomConnection
@@ -404,6 +474,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             # ID, no request ID, and it sends nothing. (No access of such a
             # kind can be set up yet; the schema number follows with it.)
             report["access"] = access()
+            # OA-I-09 (Plan 6.7): the state of the shared request gate after a
+            # 429 and why requests were held back, and the module check of a
+            # gateway (OA-UX2 part B) per binding; never a key or an ID.
+            report.update(_key_access_extras(runtime, key, driver, bindings))
         connection_reports.append(report)
     sources = []
     gateways: list[dict[str, Any]] = []

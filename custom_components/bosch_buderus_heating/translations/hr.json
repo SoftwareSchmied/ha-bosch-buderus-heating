@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Povezivanje s Home Comfortom",
-        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Čita; samo iCom pristupnik preko njega prima i promjene svojeg upravljanja (bez vremenskih programa i odmora). Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku i tada se njime upravlja i putem njegova lokalnog pristupa.",
+        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** povezuje se putem oblaka proizvođača. Prijavljuje se računom aplikacije (SingleKey ID) vaše aplikacije za grijanje i nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Čita; samo iCom pristupnik preko njega prima i promjene svojeg upravljanja (bez vremenskih programa i odmora). Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez pristupa putem oblaka i tada se njime upravlja i putem njegova lokalnog pristupa.",
         "menu_options": {
           "cloud": "Pristup putem oblaka",
           "cloud_local": "Pristup putem oblaka i lokalni pristup (preporučeno)",
-          "local_only": "Samo lokalni pristup"
+          "local_only": "Samo lokalni pristup",
+          "access_guide": "Niste sigurni koji pristup? Kliknite ovdje"
+        }
+      },
+      "access_guide": {
+        "title": "Niste sigurni koji pristup?",
+        "description": "Ovi pristupi dosežu vaš sustav. Ukratko:\n\n**Račun aplikacije (SingleKey ID)**: prijavljuje se putem oblaka proizvođača računom vaše aplikacije za grijanje.\n- Prednost: upravljanje, vremenski programi, odmori i informacije o sustavu.\n- Prednost: radi sa svakim pristupnikom i uređajem koji prikazuje aplikacija za grijanje.\n- Nedostatak: sustav mora biti u aplikaciji za grijanje i potreban je internet.{app_account_hints}\n\n{open_web_api}**Samo lokalni pristup**: čita u vašoj kućnoj mreži, bez oblaka proizvođača.\n- Prednost: mnoge vrijednosti ažurira češće i dodaje tehničke vrijednosti.\n- Nedostatak: samo s {local_gateways}; uglavnom prikazuje vrijednosti (iCom pristupnikom može se njime i upravljati).\n- Nedostatak: bez vremenskih programa i bez odmora.{local_hints}\n\n[Više uz sliku]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tri kratka pitanja",
+          "go_app": "Postavi račun aplikacije",
+          "go_open_web_api": "Postavi Open Web API",
+          "go_local": "Postavi samo lokalni pristup",
+          "user": "← Natrag"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tri kratka pitanja",
+        "description": "Vaši odgovori vode do preporuke; nikamo se ne šalju.",
+        "data": {
+          "gateway": "Koji uređaj povezuje sustav s internetom?",
+          "in_app": "Je li sustav u aplikaciji za grijanje?",
+          "home_network": "Je li sustav u istoj kućnoj mreži kao Home Assistant?",
+          "back": "← Natrag na prvu stranicu"
+        },
+        "data_description": {
+          "gateway": "Naziv modela otisnut je na samom uređaju.",
+          "home_network": "Važno samo za pristupnik s lokalnim pristupom.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća na prvu stranicu."
+        }
+      },
+      "access_guide_result": {
+        "title": "Naša preporuka",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nPrvi izbor u nastavku vodi izravno u njegovo postavljanje; ostali su alternative.",
+        "menu_options": {
+          "go_app_local": "Postavi pristup putem oblaka i lokalni pristup s računom aplikacije",
+          "go_app": "Postavi račun aplikacije",
+          "go_open_web_api_local": "Postavi pristup putem oblaka i lokalni pristup s Open Web API",
+          "go_open_web_api": "Postavi Open Web API",
+          "go_local": "Postavi samo lokalni pristup",
+          "user": "← Natrag"
         }
       },
       "local_only": {
@@ -24,6 +63,62 @@
         "description": "Odaberite marku mobilne aplikacije koja je već povezana sa sustavom grijanja. Odaberite **Bosch** za aplikaciju Bosch ili **Buderus** za aplikaciju Buderus. Marka aplikacije važnija je od logotipa na uređaju.",
         "data": {
           "brand": "Marka"
+        }
+      },
+      "cloud_kind": {
+        "title": "Kako bi se Home Assistant trebao prijaviti u oblak proizvođača?",
+        "description": "Za oba načina putem oblaka potrebni su SingleKey ID i sustav u aplikaciji za grijanje.",
+        "menu_options": {
+          "cloud_app": "Mojim računom aplikacije (preporučeno)",
+          "open_web_api_intro": "Vlastitim ključem (Open Web API, samo K30/K40 = MX300/MX400)",
+          "user": "← Natrag"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API doseže {gateways} putem oblaka proizvođača vlastitim ključem s [portala za razvojne programere]({portal_url}). Sustav mora biti i u aplikaciji za grijanje.\n\n- Vrijednosti otprilike svakih {minutes} minuta.\n- Može se mijenjati do {settings} glavnih postavki, neke samo nekoliko puta dnevno.\n- Bez vremenskih programa i bez odmora.\n- Svi programi s vlastitim ključem na istom pristupniku dijele njegove dnevne zahtjeve.\n\nKoji pristupnik povezuje vaš sustav s internetom?",
+        "menu_options": {
+          "open_web_api_key": "Imam K30/K40 i ključ",
+          "open_web_api_key_steps": "Imam K30/K40: nabavi ključ korak po korak",
+          "open_web_api_other_gateway": "Moj je uređaj neki drugi (iCom, K21) ili ne znam",
+          "cloud_kind": "← Natrag",
+          "access_guide": "← Natrag"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Drugi pristupnik",
+        "description": "Open Web API poslužuje samo {gateways}, pa vam ključ nije potreban. Račun aplikacije radi sa svakim pristupnikom, pa i s iCom pristupnikom ili K21; naziv modela otisnut je na samom uređaju. K40 ili iCom pristupnik u vašoj kućnoj mreži može se postaviti i samo s lokalnim pristupom.",
+        "menu_options": {
+          "cloud_app": "Postavi račun aplikacije",
+          "local_only": "Postavi samo lokalni pristup",
+          "open_web_api_intro": "← Natrag"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Nabavi ključ korak po korak",
+        "description": "1. Potreban vam je K30/K30RF (MX300) ili K40/K40RF (MX400) koji je registriran u aplikaciji za grijanje s vašim vlastitim SingleKey ID-jem i povezan s internetom.\n2. Otvorite [portal za razvojne programere]({portal_url}) proizvođača.\n3. Prijavite se istim SingleKey ID-jem kao u aplikaciji.\n4. Prihvatite uvjete korištenja ako ih portal zatraži: samo privatna upotreba, samo vlastiti sustavi ili sustavi koje smijete koristiti, bez postavljanja za kupce.\n5. U izborniku „Console” otvorite „API Keys” ([otvori izravno]({keys_url})). Račun može imati do 10 aktivnih ključeva.\n6. Pod „Create API key” unesite naziv u „Key name”. „Read & write” je unaprijed odabrano: odaberite „Read only” ako Home Assistant treba samo prikazivati vrijednosti (preporučeno); „Read & write” zadržite samo ako Home Assistant treba upravljati grijanjem (način rada, sobna zadana vrijednost, topla voda, odsutnost).\n7. Odaberite valjanost: „7 days”, „30 days”, „90 days” (unaprijed odabrano), „180 days”, „365 days” ili „No expiry”. Preporučuje se „365 days”; kasnije se ne može promijeniti. Zatim pritisnite „Create”.\n8. Zelena poruka „Copy your API key now. You will not see it again.” znači: kopirajte ključ sada, prikazuje se samo jednom.\n9. Zalijepite ga u Home Assistant i navedite odabranu valjanost.\n\nViše pojedinosti sa snimkama zaslona poruka o grešci i o obnavljanju ključa: [dokumentacija]({key_docs_url}).\n\nGumb ispod vodi natrag."
+      },
+      "open_web_api_key": {
+        "title": "Unesite ključ",
+        "description": "Zalijepite ključ koji ste izradili pod „API Keys” na [portalu za razvojne programere]({keys_url}). Home Assistant ga sprema kao lozinku i više ga nikada ne prikazuje. Provjera troši 1–2 dnevna zahtjeva.\n\nNavedite valjanost koju ste odabrali na portalu; Home Assistant vas podsjeća prije isteka ključa.",
+        "data": {
+          "api_key": "Ključ",
+          "key_validity": "Valjanost"
+        },
+        "data_description": {
+          "api_key": "Ključ Open Web API-ja s portala za razvojne programere, a ne lozinka vašeg SingleKey ID-ja.",
+          "key_validity": "Kako je odabrano pod „Create API key”; preporučuje se „365 days”."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Odaberite pristupnike",
+        "description": "Ključ doseže ove pristupnike Open Web API-ja. Odaberite one koje Home Assistant treba koristiti; posljednji znakovi pomažu ih razlikovati.{not_usable}",
+        "data": {
+          "gateway_ids": "Pristupnici",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća na izbor prije ključa."
         }
       },
       "auth": {
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Ponovna prijava",
         "description": "Spremljeno ovlaštenje više nije valjano. Ponovite prijavu putem SingleKey ID. Vaš postojeći odabir uređaja bit će zadržan."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: potreban je novi ključ",
+        "description": "Portal za razvojne programere više ne prihvaća spremljeni ključ (opozvan ili istekao). Izradite novi ključ pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje. Odabrani sustavi ostaju zadržani. Više: [dokumentacija]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Unesite novi ključ",
+          "open_web_api_key_steps": "Nabavi ključ korak po korak"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Pristupnici nisu pronađeni",
+        "description": "Novi ključ ne doseže ove pristupnike pristupa: {missing}. Ipak ga spremiti? Oni tada miruju dok ih neki ključ ponovno ne dosegne; obavijest o popravku ih imenuje.",
+        "menu_options": {
+          "open_web_api_key_save": "Ipak spremi ključ",
+          "open_web_api_key": "← Natrag na ključ"
+        }
       },
       "reconfigure": {
         "title": "Ponovna konfiguracija i ponovno otkrivanje",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Upotreba postojećeg tokena",
-        "description": "Unesite pristupni token lokalnog API-ja. Zadržat će se privatno kako bi se ova konfiguracija mogla nastaviti. Podatkovnu vezu i identitet pristupnika i dalje treba provjeriti.",
+        "description": "Unesite pristupni token lokalnog pristupa. Zadržat će se privatno kako bi se ova konfiguracija mogla nastaviti. Podatkovnu vezu i identitet pristupnika i dalje treba provjeriti.",
         "data": {
           "token": "Token lokalnog pristupa"
         }
@@ -157,8 +268,8 @@
         "description": "Pročitajte poruku u nastavku i pokušajte ponovno kad budete spremni. Nijedan token nije automatski stvoren niti zamijenjen."
       },
       "p16_icom_local": {
-        "title": "iCom pristupnik bez računa u oblaku",
-        "description": "Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. I postavke se mijenjaju putem lokalnog pristupa. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
+        "title": "iCom pristupnik bez pristupa putem oblaka",
+        "description": "Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se pristup putem oblaka. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. I postavke se mijenjaju putem lokalnog pristupa. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID pristupnika",
@@ -186,8 +297,14 @@
       "unknown": "Došlo je do neočekivane greške u pristupu putem oblaka. Pričekajte trenutak i pokušajte ponovno.",
       "bacon_unavailable": "Popis dodatnih uređaja u oblaku trenutno nije dostupan. Pričekajte najmanje jednu minutu i pokušajte ponovno.",
       "bacon_selection_unavailable": "Dodatni uređaji u oblaku trenutno se nisu mogli dohvatiti. Možete odabrati dostupne pristupnike grijanja. Postojeći odabiri uređaja u oblaku bit će zadržani.",
-      "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka: uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije ostao, uklonite pristup putem oblaka i ponovno ga povežite.",
+      "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka (račun aplikacije): uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije preostao, uklonite pristup računa aplikacije i ponovno ga povežite.",
       "cloud_rate_limited": "Oblak je zatražio stanku. Pričekajte prije ponovnog pokušaja.",
+      "open_web_api_key_invalid_chars": "Ključ sadrži prijelom retka ili neki drugi znak koji ključ nikada nema. Ponovno ga kopirajte s portala za razvojne programere.",
+      "open_web_api_invalid_key": "Portal za razvojne programere ne prihvaća ovaj ključ. Provjerite jeste li ga kopirali u cijelosti i je li još aktivan pod „API Keys”.",
+      "open_web_api_no_supported_gateway": "Ovaj ključ ne doseže nijedan pristupnik K30/K30RF ili K40/K40RF. Provjerite je li sustav u aplikaciji za grijanje s istim SingleKey ID-jem koji ste koristili na portalu za razvojne programere.",
+      "open_web_api_gateway_not_in_account": "Ovaj ključ ne doseže nijedan pristupnik ovog pristupa. Provjerite jeste li ga izradili istim SingleKey ID-jem kao prethodni ključ; portal navodi pristupnike računa pod „Gateways”.",
+      "open_web_api_rate_limited": "Previše provjera u kratkom vremenu. Pokušajte ponovno za nekoliko sekundi.",
+      "open_web_api_rate_limited_until": "Portal za razvojne programere traži stanku. Pokušajte ponovno nakon {retry_time}.",
       "local_invalid_address": "Unesite IP adresu ili naziv hosta bez URL-a, putanje ili podataka za prijavu.",
       "local_interface_required": "Ova IPv6 adresa zahtijeva mrežno sučelje na hostu Home Assistanta.",
       "local_invalid_token": "Format tokena nije valjan. Kopirajte cijeli token bez razmaka.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Lokalna provjera nije se mogla dovršiti. Token na čekanju, ako je primljen, zadržan je za oporavak.",
       "local_confirmation_required": "Izričito potvrdite ovu radnju prije nastavka.",
       "local_busy": "Lokalni pristup trenutno je zauzet ili pauziran. Pričekajte prije ponovnog pokušaja.",
-      "local_cloud_auth_required": "Ponovno se prijavite u pristup putem oblaka kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
+      "local_cloud_auth_required": "Pristup putem oblaka treba obnoviti kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
       "local_cloud_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte da njegova stanka završi, zatim ponovite usporedbu identiteta.",
       "local_cloud_unavailable": "Informacije o sustavu iz oblaka nisu se mogle pročitati. Provjerite pristup putem oblaka i ponovite usporedbu identiteta.",
       "local_auth_forbidden": "Usluga prijave pristupnika odbila je zahtjev. Provjerite je li lokalni pristup na pristupniku dopušten, zatim pokušajte ponovno.",
@@ -248,12 +365,12 @@
       "reauth_required": "Spremljena prijava više nije valjana. Zatvorite ovaj dijalog i za ovu integraciju odaberite **Ponovno konfiguriraj** u Postavke → Uređaji i usluge.",
       "reauth_successful": "Prijava je uspješno obnovljena.",
       "reauth_wrong_account": "Odabrani račun ne odgovara konfiguriranim uređajima. Prijavite se izvornim računom.",
-      "reauth_no_targets": "Ovaj pristup putem oblaka nema više sustava ni uređaja, a račun kojem pripada ne može se potvrditi. Prethodni podaci za prijavu su zadržani. Da biste ponovno koristili račun u oblaku, uklonite pristup putem oblaka pod Konfiguriraj → Veze i ponovno ga povežite.",
+      "reauth_no_targets": "Ovaj pristup s računom aplikacije nema više sustava ni uređaja, a njegov SingleKey ID ne može se potvrditi. Prethodni podaci za prijavu su zadržani. Da biste ponovno koristili račun aplikacije, uklonite njegov pristup pod Konfiguriraj → Veze i ponovno ga povežite.",
       "reauth_successful_targets_missing": "Prijava je obnovljena. Sustavi ili uređaji koji su uključeni ({count}) nisu pronađeni na računu; ostaju konfigurirani. Popravak ih imenuje i objašnjava kako ih zaboraviti.",
       "reconfigure_successful": "Postavke su spremljene. Bosch/Buderus Home Comfort se ponovno učitava i ponovno otkriva sve dostupne resurse.",
       "connection_required": "Prvo u **Konfiguriraj → Veze** odaberite pristup na koji se želite ponovno prijaviti.",
       "connection_settings_required": "Upravljajte ovim pristupom u **Konfiguriraj → Veze**.",
-      "cloud_already_connected": "Veza s oblakom već je konfigurirana. Upotrijebite njezine postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Druga paralelna prijava u oblak još nije podržana.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) već je konfiguriran. Upotrijebite njegove postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Drugi račun aplikacije još nije podržan.",
       "cloud_setup_in_progress": "Već je otvorena druga konfiguracija oblaka. Prvo dovršite ili zatvorite taj dijalog.",
       "cloud_setup_taken_over": "Noviji dijalog za konfiguraciju oblaka zamijenio je ovaj. Zatvorite ovaj dijalog i nastavite u novijem.",
       "cloud_target_owned": "Odabrani sustav ili uređaj pripada drugom konfiguriranom unosu ili vezi s oblakom. Ponovno ga povežite putem njegova postojećeg unosa.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Konfiguracija ovog lokalnog pristupnika već je u tijeku.",
       "cloud_local_first_other_entry": "Ovaj sustav već je postavljen putem svog lokalnog pristupa u drugom unosu ove integracije. Dodajte pristup putem oblaka u tom unosu.",
       "local_entry_not_updated": "Postojeći unos ove integracije nije se mogao ažurirati na trenutačnu verziju. Najprije popravite ili uklonite taj unos; nakon toga ovaj se pristupnik može dodati.",
-      "p16_icom_already_configured": "Ovaj je pristupnik već postavljen u Home Assistantu."
+      "p16_icom_already_configured": "Ovaj je pristupnik već postavljen u Home Assistantu.",
+      "reconfigure_access_menu": "Pristupe mijenjajte u **Konfiguriraj → Veze**: ondje dodajte pristup putem oblaka, promijenite pristup putem oblaka za sustav ili upravljajte ključem."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Unos je izrađen. K30 nema lokalni pristup, pa ga čita samo Open Web API."
     },
     "progress": {
       "local_work": "Provjera lokalne veze. Pričekajte."
@@ -688,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Promijeni pristup putem oblaka za sustav",
           "local_setup": "Postavljanje lokalnog pristupa",
           "icom_setup": "Postavi lokalni pristup (iCom pristupnik)",
           "back": "← Natrag"
@@ -781,6 +903,8 @@
           "local_fast_load": "Brzo čitanje (10 s): zasad u uobičajenom intervalu (podatkovne točke potpuno opterećene)",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
+          "open_web_api_key_manage": "Upravljaj ključem",
+          "cloud_change": "Promijeni pristup putem oblaka za sustav",
           "back": "← Natrag"
         }
       },
@@ -817,9 +941,27 @@
           "back": "Uključite i pritisnite gumb ispod: dijalog se vraća korak natrag i ništa ne mijenja."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Sustavi i uređaji",
+        "description": "Odaberite ciljeve koji trebaju koristiti ovaj pristup. Ostali ciljevi i dalje neovisno koriste svoje veze.\n\n**Na drugom pristupu putem oblaka** (promijenite to pod **Promijeni pristup putem oblaka za sustav**):\n{notes}",
+        "data": {
+          "targets": "Koristi za",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća jedan korak natrag i ništa ne mijenja."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Uklanjanje pristupa putem oblaka",
         "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za stanku umjesto toga isključite pristup: prijava ostaje spremljena. iCom sustav s uključenim lokalnim pristupom tada također u potpunosti radi preko njega, i trajno.",
+        "data": {
+          "confirm": "Ukloni ovaj pristup"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Ukloni pristup putem oblaka",
+        "description": "Ključ se uklanja iz Home Assistanta. Sustavi i entiteti se zadržavaju, čak i ako je ovo posljednji pristup; bez dostupnog pristupa ne prikazuju trenutne vrijednosti. Sam ključ ostaje valjan na portalu za razvojne programere: ako ga nijedan drugi program ne treba, ondje ga opozovite ([otvori popis ključeva]({keys_url})). Ostavite prekidač isključen da biste se vratili bez promjena.",
         "data": {
           "confirm": "Ukloni ovaj pristup"
         }
@@ -945,7 +1087,7 @@
       },
       "local_token": {
         "title": "Upotreba postojećeg tokena",
-        "description": "Unesite pristupni token lokalnog API-ja. Zadržat će se privatno kako bi se ova konfiguracija mogla nastaviti. Podatkovnu vezu i identitet pristupnika i dalje treba provjeriti.",
+        "description": "Unesite pristupni token lokalnog pristupa. Zadržat će se privatno kako bi se ova konfiguracija mogla nastaviti. Podatkovnu vezu i identitet pristupnika i dalje treba provjeriti.",
         "data": {
           "token": "Token lokalnog pristupa"
         }
@@ -1144,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Rezultat",
         "description": "Pristup je uklonjen."
+      },
+      "result_connection_removed_key": {
+        "title": "Rezultat",
+        "description": "Pristup je uklonjen. Ako njegov ključ ne treba nijedan drugi program, opozovite ga na portalu za razvojne programere: [otvori popis ključeva]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Rezultat",
@@ -1591,6 +1737,176 @@
       "result_rrc_installer_ems_interface_changed": {
         "title": "Rezultat",
         "description": "Regulator je potvrdio novu postavku EMS sučelja."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Dodaj pristup putem oblaka",
+        "description": "Koji pristup putem oblaka želite dodati? Dodavanje nikada ne premješta sustav: odmah nakon provjere ključa sljedeća stranica nudi promjenu pristupa putem oblaka za sustav.",
+        "menu_options": {
+          "connection_add_cloud_app": "Račun aplikacije",
+          "open_web_api_intro": "Open Web API (vlastiti ključ)",
+          "back": "← Natrag"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API doseže {gateways} putem oblaka proizvođača vlastitim ključem s [portala za razvojne programere]({portal_url}).\n\n- Vrijednosti otprilike svakih {minutes} minuta.\n- Može se mijenjati do {settings} glavnih postavki, neke samo nekoliko puta dnevno.\n- Bez vremenskih programa i bez odmora.",
+        "menu_options": {
+          "open_web_api_key": "Unesite ključ",
+          "open_web_api_key_steps": "Nabavi ključ korak po korak",
+          "back": "← Natrag"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Nabavi ključ korak po korak",
+        "description": "1. Potreban vam je K30/K30RF (MX300) ili K40/K40RF (MX400) koji je registriran u aplikaciji za grijanje s vašim vlastitim SingleKey ID-jem i povezan s internetom.\n2. Otvorite [portal za razvojne programere]({portal_url}) proizvođača.\n3. Prijavite se istim SingleKey ID-jem kao u aplikaciji.\n4. Prihvatite uvjete korištenja ako ih portal zatraži: samo privatna upotreba, samo vlastiti sustavi ili sustavi koje smijete koristiti, bez postavljanja za kupce.\n5. U izborniku „Console” otvorite „API Keys” ([otvori izravno]({keys_url})). Račun može imati do 10 aktivnih ključeva.\n6. Pod „Create API key” unesite naziv u „Key name”. „Read & write” je unaprijed odabrano: odaberite „Read only” ako Home Assistant treba samo prikazivati vrijednosti (preporučeno); „Read & write” zadržite samo ako Home Assistant treba upravljati grijanjem (način rada, sobna zadana vrijednost, topla voda, odsutnost).\n7. Odaberite valjanost: „7 days”, „30 days”, „90 days” (unaprijed odabrano), „180 days”, „365 days” ili „No expiry”. Preporučuje se „365 days”; kasnije se ne može promijeniti. Zatim pritisnite „Create”.\n8. Zelena poruka „Copy your API key now. You will not see it again.” znači: kopirajte ključ sada, prikazuje se samo jednom.\n9. Zalijepite ga u Home Assistant i navedite odabranu valjanost.\n\nViše pojedinosti sa snimkama zaslona poruka o grešci i o obnavljanju ključa: [dokumentacija]({key_docs_url}).\n\nGumb ispod vodi natrag."
+      },
+      "open_web_api_key": {
+        "title": "Unesite ključ",
+        "description": "Zalijepite ključ koji ste izradili pod „API Keys” na [portalu za razvojne programere]({keys_url}). Home Assistant ga sprema kao lozinku i više ga nikada ne prikazuje. Provjera troši 1–2 dnevna zahtjeva.\n\nNavedite valjanost koju ste odabrali na portalu; Home Assistant vas podsjeća prije isteka ključa.",
+        "data": {
+          "api_key": "Ključ",
+          "key_validity": "Valjanost"
+        },
+        "data_description": {
+          "api_key": "Ključ Open Web API-ja s portala za razvojne programere, a ne lozinka vašeg SingleKey ID-ja.",
+          "key_validity": "Kako je odabrano pod „Create API key”; preporučuje se „365 days”."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Pristupnici nisu pronađeni",
+        "description": "Novi ključ ne doseže ove pristupnike pristupa: {missing}. Ipak ga spremiti? Oni tada miruju dok ih neki ključ ponovno ne dosegne; obavijest o popravku ih imenuje.",
+        "menu_options": {
+          "open_web_api_key_save": "Ipak spremi ključ",
+          "open_web_api_key": "← Natrag na ključ"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Upravljaj ključem",
+        "description": "Zamijenite ključ ovog pristupa novim ili samo ispravite njegovu valjanost. Novi se ključ najprije provjerava (1–2 dnevna zahtjeva) i tek se onda sprema.",
+        "menu_options": {
+          "open_web_api_key": "Unesite novi ključ",
+          "open_web_api_key_validity": "Promijeni samo valjanost",
+          "open_web_api_key_steps": "Nabavi novi ključ korak po korak",
+          "back": "← Natrag"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Valjanost ključa",
+        "description": "Kako je odabrano pod „Create API key” na portalu za razvojne programere. Datum isteka računa se od dana izrade ključa, a ne od danas. Za ključ spremljen bez isteka ili za točan datum unesite datum iz stupca „Expires” na popisu vaših ključeva. Home Assistant vas podsjeća prije isteka ključa; ništa se ne šalje.",
+        "data": {
+          "key_validity": "Valjanost",
+          "key_expires": "Istječe (datum s portala, neobavezno)",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "key_expires": "Datum u stupcu „Expires” popisa ključeva na portalu za razvojne programere. Prazno: računa se od dana izrade ključa.",
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća jedan korak natrag i ništa ne mijenja."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Ključ provjeren",
+        "description": "Ključ radi. Sustavi ovog unosa na računu aplikacije koje ključ doseže: {systems}.\n\nPrebacite sada jedan od njih ili spremite pristup bez sustava: miruje i ništa ne šalje dok ga neki sustav ne počne koristiti.",
+        "menu_options": {
+          "open_web_api_add_switch": "Promijeni sada pristup putem oblaka za sustav",
+          "open_web_api_add_only": "Spremi samo pristup (miruje)",
+          "open_web_api_intro": "← Natrag"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Prebaci sustav",
+        "description": "Odaberite sustav koji dobiva Open Web API. Sljedeća stranica prikazuje što se mijenja prije nego što se išta spremi.",
+        "data": {
+          "target": "Sustav",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća jedan korak natrag i ništa ne mijenja."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Novi pristupnici",
+        "description": "Ključ navodi ove pristupnike koji još nisu sustav ovog unosa. Odabrani se pridružuju kao sustavi ovog pristupa.",
+        "data": {
+          "gateway_ids": "Pristupnici",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća jedan korak natrag i ništa ne mijenja."
+        }
+      },
+      "cloud_change": {
+        "title": "Promijeni pristup putem oblaka za sustav",
+        "description": "Odaberite sustav i oblak koji od sada koristi. Njegovi entiteti i njihova povijest ostaju. Sljedeća stranica prikazuje što se mijenja prije nego što se išta spremi.",
+        "data": {
+          "target": "Sustav",
+          "to_kind": "Oblak",
+          "back": "← Natrag bez spremanja"
+        },
+        "data_description": {
+          "back": "Uključite i pritisnite gumb ispod: dijalog se vraća jedan korak natrag i ništa ne mijenja."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Što se mijenja",
+        "description": "Sustav {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Prebaci sada",
+          "cloud_change_switch_remove": "Prebaci sada i ukloni staru prijavu iz Home Assistanta",
+          "cloud_change_switch_remove_key": "Prebaci sada i ukloni ključ (opozovite ga na portalu ako više nije potreban)",
+          "back": "← Natrag"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Pristup putem oblaka promijenjen",
+        "description": "Sustav od sada koristi odabrani oblak. Njegove prve vrijednosti mogu potrajati nekoliko minuta; do tada njegov status navodi da ih čeka."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Pristup putem oblaka promijenjen, ključ uklonjen",
+        "description": "Sustav od sada koristi odabrani oblak. Njegove prve vrijednosti mogu potrajati nekoliko minuta; do tada njegov status navodi da ih čeka.\n\nKljuč se uklanja iz Home Assistanta. Ako ga nijedan drugi program ne treba, opozovite ga na portalu za razvojne programere: [otvori popis ključeva]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Ključ zamijenjen",
+        "description": "Novi ključ je spremljen i od sada se koristi. Pristupnici koje ne doseže: {count}; obavijest o popravku ih imenuje.\n\nAko nijedan drugi program ne koristi stari ključ, opozovite ga na portalu za razvojne programere: [otvori popis ključeva]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Valjanost spremljena",
+        "description": "Podsjetnik prije isteka ključa ravna se prema novoj valjanosti."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API dodan",
+        "description": "Pristup je spremljen i miruje dok ga neki sustav ne počne koristiti: u vezama upotrijebite „Promijeni pristup putem oblaka za sustav” ili u njegovu izborniku „Pretraži i odaberi uređaje”."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Pristupnici dodani",
+        "description": "Pristupnici pridruženi kao sustavi: {count}; njihove vrijednosti stižu u roku od nekoliko minuta."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Pretraga nije moguća",
+        "description": "Open Web API nije odgovorio. Pokušajte ponovno kasnije; ništa nije promijenjeno."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Pretraga zadržana",
+        "description": "Dnevni zahtjevi ili stanka Open Web API-ja zadržavaju pretragu. Pokušajte ponovno kasnije; ništa nije poslano."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Nema novih pristupnika",
+        "description": "Ključ ne navodi nijedan pristupnik koji već nije sustav ovog unosa. Sustavi na računu aplikacije koje ključ doseže: {systems}. Mijenjaju se putem „Promijeni pristup putem oblaka za sustav”."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Test veze",
+        "description": "U redu, ključ radi: odgovor nakon {ms} ms; upotrebljivih pristupnika na popisu: {count}. Postavke ostaju nepromijenjene."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Test veze",
+        "description": "Open Web API odbija ključ. Unesite novi ključ pod **Upravljaj ključem**."
+      },
+      "connection_test_budget_low": {
+        "title": "Test veze",
+        "description": "Ključ radi, ali slobodno je samo {available} od {quota} dnevnih zahtjeva. Vrijednosti stižu rjeđe dok se ponovno ne oslobodi dovoljno zahtjeva."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Test veze",
+        "description": "Ključ radi, ali na njegovu popisu nedostaju pristupnici ovog pristupa (odgovor nakon {ms} ms). U aplikaciji provjerite je li sustav još na vašem računu ili pod **Upravljaj ključem** unesite ključ tog računa."
       }
     },
     "error": {
@@ -1606,7 +1922,7 @@
       "holiday_time_ambiguous": "Odabrano vrijeme početka ili završetka pojavljuje se dvaput jer se sat u vremenskoj zoni sustava grijanja pomiče unatrag. Odaberite jednoznačno vrijeme.",
       "holiday_dates_out_of_range": "Odmor mora biti između 2000. i 2100. Ništa nije poslano.",
       "holiday_dates_before_first_day": "Na ovom sustavu godišnji odmor počinje najranije 1. siječnja 2009. Ništa nije poslano.",
-      "write_authentication_failed": "Prijava u oblak više nije valjana. Ponovno se prijavite u Konfiguriraj → Veze → pristup putem oblaka → **Ponovna prijava**, pa pokušajte ponovno.",
+      "write_authentication_failed": "Pristup putem oblaka više nije valjan. Obnovite ga pod Konfiguriraj → Veze → pristup putem oblaka → **Ponovna prijava**, zatim pokušajte ponovno.",
       "write_failed": "Postavke odmora nisu se mogle promijeniti.",
       "write_busy": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak.",
       "write_not_confirmed": "Promjena se nije mogla u potpunosti potvrditi. Neke postavke možda su već spremljene. Ponovno otvorite odmor i provjerite njegove trenutne postavke.",
@@ -1652,7 +1968,7 @@
       "controls_failed": "Komunikacija s uređajem nije uspjela. Posljednja promjena možda je već stupila na snagu. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
       "controls_busy": "Uređaj se čita ili je u tijeku druga promjena. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
       "controls_not_sent": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
-      "controls_auth_required": "Pristup putem oblaka treba novu prijavu. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_auth_required": "Pristup putem oblaka treba obnoviti. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_cloud_stopped": "Pristup putem oblaka je zaustavljen ili se ponovno pokreće. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_rate_limited": "Upravljanje je pauzirano nakon ograničenja broja zahtjeva u oblaku, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_protection_pause": "Upravljanje je pauzirano nakon ponovljenih grešaka oblaka, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
@@ -1667,7 +1983,7 @@
       "extra_hot_water_full_hours": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_wddw2_manual_unknown": "Za ovaj grijač vode još nije poznata ručna temperatura. Umjesto toga postavite ručnu temperaturu; grijač vode tada prelazi u ručni način rada. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_rejected": "Uređaj trenutačno ne prihvaća ovu vrijednost. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Provjerite vrijednost ili ponovno učitajte vrijednosti.",
-      "cloud_already_connected": "Veza s oblakom već je konfigurirana. Upotrijebite njezine postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Druga paralelna prijava u oblak još nije podržana.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) već je konfiguriran. Upotrijebite njegove postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Drugi račun aplikacije još nije podržan.",
       "cloud_setup_in_progress": "Već je otvorena druga konfiguracija oblaka. Prvo dovršite ili zatvorite taj dijalog.",
       "cloud_target_owned": "Odabrani sustav ili uređaj pripada drugom konfiguriranom unosu ili vezi s oblakom. Ponovno ga povežite putem njegova postojećeg unosa.",
       "cloud_selection_expired": "Ovaj popis uređaja više nije aktualan. Prije spremanja ponovno otvorite otkrivanje uređaja.",
@@ -1676,7 +1992,7 @@
       "cloud_rate_limited": "Oblak je zatražio stanku. Pričekajte prije ponovnog pokušaja.",
       "bacon_selection_unavailable": "Dodatni uređaji u oblaku trenutno se nisu mogli dohvatiti. Možete odabrati dostupne pristupnike grijanja. Postojeći odabiri uređaja u oblaku bit će zadržani.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
-      "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka: uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije ostao, uklonite pristup putem oblaka i ponovno ga povežite.",
+      "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka (račun aplikacije): uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije preostao, uklonite pristup računa aplikacije i ponovno ga povežite.",
       "invalid_redirect": "Home Assistant nije mogao upotrijebiti ovu adresu. Kopirajte cijelu adresu aplikacije iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome. Mora počinjati gore prikazanom shemom i pripadati trenutačnom pokušaju prijave. Ako poruka prikazuje samo `{redirect_scheme}:` ili se ne pojavi, upotrijebite [mrežnu metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "code_without_address": "Ovo je samo kôd. Home Assistantu je potrebno i stanje ovog pokušaja prijave, koje je dio adrese aplikacije. Kopirajte cijelu adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome, ili cijeli redak poruke, i zalijepite je ovdje. Ako konzola ne prikazuje cijelu adresu, upotrijebite [mrežnu metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "singlekey_page": "Ovo je adresa stranice SingleKey ID, a ne adresa aplikacije. Ako ta stranica najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb. Zatim u konzoli preglednika Chrome kopirajte adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch**. Ako konzola ne prikazuje cijelu adresu, upotrijebite [mrežnu metodu]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
@@ -1720,7 +2036,7 @@
       "local_fast_too_many": "Može se odabrati najviše 10 vrijednosti.",
       "local_fast_unsuitable": "Mogu se odabrati samo ponuđeni entiteti.",
       "local_fast_overload": "S ovim vrijednostima podatkovne točke bile bi opterećene {percent} %, više nego što pristupnik može podnijeti; odabir nije spremljen.",
-      "local_cloud_auth_required": "Ponovno se prijavite u pristup putem oblaka kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
+      "local_cloud_auth_required": "Pristup putem oblaka treba obnoviti kako bi se prva veza mogla provjeriti. Već provjeren lokalni pristup pokreće se neovisno o oblaku.",
       "local_cloud_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte da njegova stanka završi, zatim ponovite usporedbu identiteta.",
       "local_cloud_unavailable": "Informacije o sustavu iz oblaka nisu se mogle pročitati. Provjerite pristup putem oblaka i ponovite usporedbu identiteta.",
       "local_auth_forbidden": "Usluga prijave pristupnika odbila je zahtjev. Provjerite je li lokalni pristup na pristupniku dopušten, zatim pokušajte ponovno.",
@@ -1777,14 +2093,32 @@
       "rrc_program_last": "Ovo je sada jedini vremenski program grijanja sobnog regulatora. Za njegovo brisanje potrebna je zasebna potvrda: ponovno otvorite brisanje. Ništa nije poslano.",
       "rrc_installer_changed": "Postavka se promijenila na regulatoru ili se više ne nudi; ništa nije poslano. Odaberite je ponovno.",
       "rrc_installer_value_invalid": "Odaberite jednu od ponuđenih vrijednosti.",
-      "rrc_installer_confirm_required": "Potvrdite promjenu da bi se poslala."
+      "rrc_installer_confirm_required": "Potvrdite promjenu da bi se poslala.",
+      "cloud_change_same_kind": "Sustav već koristi ovaj oblak.",
+      "cloud_change_access_first": "Najprije dodajte ovaj pristup putem oblaka pod **Dodaj pristup putem oblaka**.",
+      "write_in_flight": "Promjena ovog sustava upravo se šalje. Pokušajte ponovno za trenutak.",
+      "authentication_in_progress": "Prijava ovog unosa je u tijeku. Pokušajte ponovno za trenutak.",
+      "cloud_change_not_offered": "Ovaj oblak ne podržava pristupnik sustava.",
+      "cloud_change_check_expired": "Provjera je starija od 5 minuta. Ponovno odaberite sustav.",
+      "cloud_targets_not_listed": "Pristup putem oblaka ne navodi pristupnik ovog sustava.",
+      "gateway_modules_differ": "Pristupnik javlja druge uređaje nego ovaj sustav: vjerojatno je riječ o drugom sustavu. Ništa nije promijenjeno.",
+      "old_access_in_use": "Stara prijava i dalje poslužuje druge sustave ili uređaje i ostaje.",
+      "cloud_change_no_access_left": "Ovaj sustav nema lokalni pristup: bez svojeg pristupa putem oblaka ne bi zadržao nikakav pristup. Najprije dodajte lokalni pristup ili uklonite sustav zajedno s njegovim pristupom putem oblaka.",
+      "configuration_changed": "Postavke veze promijenile su se dok je ovaj dijalog bio otvoren. Zatvorite ga i pokušajte ponovno.",
+      "open_web_api_key_invalid_chars": "Ključ sadrži prijelom retka ili neki drugi znak koji ključ nikada nema. Ponovno ga kopirajte s portala za razvojne programere.",
+      "open_web_api_invalid_key": "Portal za razvojne programere ne prihvaća ovaj ključ. Provjerite jeste li ga kopirali u cijelosti i je li još aktivan pod „API Keys”.",
+      "open_web_api_no_supported_gateway": "Ovaj ključ ne doseže nijedan pristupnik K30/K30RF ili K40/K40RF. Provjerite je li sustav u aplikaciji za grijanje s istim SingleKey ID-jem koji ste koristili na portalu za razvojne programere.",
+      "open_web_api_gateway_not_in_account": "Ovaj ključ ne doseže nijedan pristupnik ovog pristupa. Provjerite jeste li ga izradili istim SingleKey ID-jem kao prethodni ključ; portal navodi pristupnike računa pod „Gateways”.",
+      "open_web_api_rate_limited": "Previše provjera u kratkom vremenu. Pokušajte ponovno za nekoliko sekundi.",
+      "open_web_api_rate_limited_until": "Portal za razvojne programere traži stanku. Pokušajte ponovno nakon {retry_time}.",
+      "open_web_api_expires_required": "Dan izrade ključa nije spremljen. Unesite datum iz stupca „Expires” s portala za razvojne programere."
     },
     "abort": {
       "no_notification_gateways": "Nije konfiguriran nijedan sustav grijanja.",
       "notification_gateways_changed": "Odabir instalacije se promijenio. Ponovno otvorite postavke.",
       "holiday_changed": "Odabrani odmor se promijenio ili se više ne može uređivati. Ponovno otvorite odmor kako biste pregledali njegove trenutne podatke.",
       "no_writable_holidays": "Upravljanje odmorima trenutno nije dostupno. Pričekajte dok instalacija ne pruži svoje postavke odmora.",
-      "needs_cloud_account": "Odmori i vremenski programi mogući su samo preko pristupa putem oblaka: ovaj je sustav postavljen bez računa u oblaku.",
+      "needs_cloud_account": "Odmori i vremenski programi mogući su samo putem računa aplikacije (SingleKey ID): ovaj je sustav postavljen bez njega.",
       "not_loaded": "Bosch/Buderus Home Comfort mora biti učitan prije nego što se odmor može konfigurirati.",
       "holiday_previous_request_found": "Raniji neriješeni zahtjev sada je potvrđen. Vaši novi unosi nisu poslani. Prvo provjerite postojeći odmor pod Upravljanje razdobljima odmora.",
       "holiday_already_exists": "Odmor s ovim početkom i odabirom krugova već postoji. Nije stvoren dodatni odmor. Otvorite Upravljanje razdobljima odmora i uredite postojeći unos.",
@@ -1797,7 +2131,7 @@
       "no_switch_programs": "Ovdje se ne može promijeniti nijedan aktualni vremenski program kruga grijanja ni tople vode.",
       "switch_program_changed": "Vremenski program se u međuvremenu promijenio ili se više ne može mijenjati. Ponovno ga otvorite da biste vidjeli trenutne točke uklapanja.",
       "controls_not_loaded": "Još nije učitan nijedan sustav s upravljanjem. Upravljanje zahtijeva pristup putem oblaka ili lokalni pristup iCom pristupnika; svaki drugi lokalni pristup samo čita. Povežite takav pristup ili pričekajte da se učita.",
-      "controls_auth_required": "Upravljanje nije dostupno: pristup putem oblaka treba novu prijavu. Mjerne vrijednosti ostaju vidljive.",
+      "controls_auth_required": "Upravljanje nije dostupno: pristup putem oblaka treba obnoviti. Mjerne vrijednosti ostaju vidljive.",
       "controls_cloud_stopped": "Upravljanje nije dostupno: pristup putem oblaka je zaustavljen ili se ponovno pokreće. Mjerne vrijednosti ostaju vidljive.",
       "controls_rate_limited": "Upravljanje je pauzirano nakon ograničenja broja zahtjeva u oblaku, otprilike do {until}. Mjerne vrijednosti ostaju vidljive.",
       "controls_protection_pause": "Upravljanje je pauzirano nakon ponovljenih grešaka oblaka, otprilike do {until}. Mjerne vrijednosti ostaju vidljive.",
@@ -1807,9 +2141,9 @@
       "controls_none": "Ovaj uređaj trenutno ne prijavljuje postavke koje se ovdje mogu mijenjati.",
       "configuration_changed": "Postavke veze promijenile su se dok je ovaj dijalog bio otvoren. Zatvorite ga i pokušajte ponovno.",
       "reauth_wrong_account": "Odabrani račun ne odgovara konfiguriranim uređajima. Prijavite se izvornim računom.",
-      "reauth_no_targets": "Ovaj pristup putem oblaka nema više sustava ni uređaja, a račun kojem pripada ne može se potvrditi. Prethodni podaci za prijavu su zadržani. Da biste ponovno koristili račun u oblaku, uklonite pristup putem oblaka pod Konfiguriraj → Veze i ponovno ga povežite.",
+      "reauth_no_targets": "Ovaj pristup s računom aplikacije nema više sustava ni uređaja, a njegov SingleKey ID ne može se potvrditi. Prethodni podaci za prijavu su zadržani. Da biste ponovno koristili račun aplikacije, uklonite njegov pristup pod Konfiguriraj → Veze i ponovno ga povežite.",
       "no_connections": "Nije konfiguriran nijedan pristup. Postojeći sustavi i entiteti se zadržavaju.",
-      "cloud_already_connected": "Veza s oblakom već je konfigurirana. Upotrijebite njezine postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Druga paralelna prijava u oblak još nije podržana.",
+      "cloud_already_connected": "Račun aplikacije (SingleKey ID) već je konfiguriran. Upotrijebite njegove postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Drugi račun aplikacije još nije podržan.",
       "cloud_setup_in_progress": "Već je otvorena druga konfiguracija oblaka. Prvo dovršite ili zatvorite taj dijalog.",
       "cloud_setup_taken_over": "Noviji dijalog za konfiguraciju oblaka zamijenio je ovaj. Zatvorite ovaj dijalog i nastavite u novijem.",
       "cloud_target_owned": "Odabrani sustav ili uređaj pripada drugom konfiguriranom unosu ili vezi s oblakom. Ponovno ga povežite putem njegova postojećeg unosa.",
@@ -1836,13 +2170,19 @@
       "local_target_unavailable": "Odabrani sustav više nije dostupan.",
       "local_identity_conflict": "Lokalni pristupnik ne odgovara sustavu.",
       "identity_contract_scope_changed": "Sustav se promijenio dok je dijalog bio otvoren. Zatvorite dijalog i pokušajte ponovno.",
-      "no_rrc_installer_settings": "Nijedan sobni regulator trenutačno ne nudi instalatersku postavku koja se može promijeniti (mora biti prijavljena kao zapisiva sa svojim vrijednostima; EMS sučelje zahtijeva firmver 1.7.1 ili noviji)."
+      "no_rrc_installer_settings": "Nijedan sobni regulator trenutačno ne nudi instalatersku postavku koja se može promijeniti (mora biti prijavljena kao zapisiva sa svojim vrijednostima; EMS sučelje zahtijeva firmver 1.7.1 ili noviji).",
+      "two_cloud_accesses": "Ova bi promjena omogućila da dva pristupa putem oblaka poslužuju isti sustav. Po sustavu može biti aktivan samo jedan pristup putem oblaka: najprije isključite drugi ili upotrijebite **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**.",
+      "cloud_change_no_access_left": "Ovaj sustav nema lokalni pristup: bez svojeg pristupa putem oblaka ne bi zadržao nikakav pristup. Najprije dodajte lokalni pristup ili uklonite sustav zajedno s njegovim pristupom putem oblaka."
     },
     "progress": {
       "local_work": "Provjera lokalne veze. Pričekajte."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Nema vrijednosti s novog pristupa putem oblaka",
+      "description": "Sustav u „{title}” premješten je na drugi pristup putem oblaka, ali taj pristup još nije isporučio nijednu vrijednost. Ništa nije poništeno: sustav ostaje na novom pristupu. Provjerite pristup pod **Konfiguriraj → Veze** ili se vratite putem **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**; ova obavijest nestaje čim stignu vrijednosti ili se pristup ponovno promijeni."
+    },
     "fault_source_removed": {
       "title": "Izvor smetnji više ne postoji",
       "description": "Integracija više ne čeka na izvore smetnji sustava grijanja koji više ne postoje (broj: {count}), na primjer popis grešaka bežične sobne jedinice koja je uklonjena ili zamijenjena. Do sada je takav izvor sprječavao završetak svake smetnje. Smetnje koje je prijavljivao samo on sada završavaju nakon sljedeća dva potpuna čitanja uobičajenim događajem „riješeno”. Ako je uređaj još ugrađen, provjerite njegovu vezu sa sustavom; njegov popis grešaka ponovno se računa čim ga sustav ponovno prijavi. Ovu obavijest možete zanemariti; nestaje nakon sljedećeg ponovnog pokretanja."
@@ -1858,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Zahvaćeni unos Bosch/Buderus Home Comfort više ne postoji."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Drugi pristup čeka novu prijavu: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Sada se prijavite u pristup koji čeka",
+            "description": "Dva pristupa ovog unosa trebaju novu prijavu. Home Assistant traži jednu po jednu, pa ovaj pristup čeka dok druga prijava ne završi ili se ne otkaže. Odaberite **Podnijeti** da se umjesto toga sada prijavite u ovaj pristup; druga prijava zatim se ponovno nudi."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Pogođeni unos Bosch/Buderus Home Comfort više ne postoji.",
+          "not_waiting": "Ovaj pristup više ne čeka novu prijavu."
         }
       }
     },
@@ -2163,6 +2518,14 @@
       "title": "Lokalni pristup novije verzije",
       "description": "Unos „{title}” ima lokalni pristup koji je postavila novija verzija ove integracije. Ova verzija ne poznaje tu vrstu pristupa: ostaje spremljen, ali se ne koristi, a ostali pristupi rade dalje. Ažurirajte integraciju kako biste ga ponovno koristili ili uklonite pristup pod **Konfiguriraj → Veze**."
     },
+    "unknown_access": {
+      "title": "Pristup ili postavka novije verzije",
+      "description": "Unos „{title}” ima pristup ili postavku pristupa koju je spremila novija verzija ove integracije. Ova je verzija ne poznaje: ostaje spremljena, ali se ne koristi, a ostali pristupi i dalje rade. Ažurirajte integraciju da biste je ponovno koristili ili uklonite pristup pod **Konfiguriraj → Veze**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dva pristupa putem oblaka za jedan sustav",
+      "description": "Unos „{title}” ima dva uključena pristupa putem oblaka za isti sustav, primjerice nakon povratka na stariju verziju ili vraćanja sigurnosne kopije. Koristi se samo jedan od njih, prvenstveno račun aplikacije; drugi ostaje spremljen, ali se ne koristi. Da zadržite samo jedan, promijenite pristup putem oblaka za sustav pod **Konfiguriraj → Veze**."
+    },
     "local_only_entities_continued": {
       "title": "Entiteti sada čitaju putem lokalnog pristupa",
       "description": "{count} korištenih entiteta sada prikazuje svoju vrijednost putem lokalnog pristupa, a vrijednost iz oblaka je drugi izvor: {entities}. Njihovi ID-ovi entiteta, postavke i povijest ostaju, pa automatizacije, skripte i nadzorne ploče i dalje rade. Njihovi nazivi, kategorije i stanja sada slijede lokalnu vrijednost. Ovu obavijest možete zanemariti; nestaje nakon sljedećeg ponovnog pokretanja."
@@ -2177,17 +2540,19 @@
         "step": {
           "confirm": {
             "title": "Ukloni entitete bez izvora",
-            "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
+            "description": "{count} entiteta ovog sustava više nema izvor: nijedan postavljeni pristup sustava ne može isporučiti njihove vrijednosti. Prvi popis prikazuje entitete koje je integracija onemogućila i koje nitko ne koristi (bez naziva, područja, oznake, automatizacije ili skripte); označeni su. Drugi popis prikazuje entitete koji više ne dobivaju vrijednost jer njihovu vrijednost sada prikazuje senzor u oblaku s drugom jedinicom; označite neki samo ako vam više nije potreban. Treći popis prikazuje omogućene entitete bez izvora koje nitko nije prilagodio (bez naziva, područja ili oznake) i koje ne koristi nijedna automatizacija, skripta, scena ni grupa; nijedan nije označen. Home Assistant ne može utvrditi koristi li neki od njih nadzorna ploča, predložak ili pomoćnik, pa označite neki samo ako ga ništa od toga ne koristi.\n\nOdaberite **Podnijeti** da uklonite označene entitete. Ako se vrijednost kasnije vrati, Home Assistant ograničeno vrijeme vraća entitet s njegovim ID-om entiteta i postavkama. Da ih zadržite sve, odaberite **Zanemari**.",
             "data": {
               "remove": "Onemogućeni entiteti bez izvora",
-              "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku (druga jedinica ili statistika)"
+              "remove_unit_mismatch": "Entiteti zamijenjeni senzorom u oblaku (druga jedinica ili statistika)",
+              "remove_active": "Omogućeni entiteti bez izvora (ni u jednoj automatizaciji, skripti, sceni ili grupi)"
             }
           }
         },
         "abort": {
           "entry_not_found": "Zahvaćeni unos Bosch/Buderus Home Comfort više ne postoji.",
           "entities_without_source_gone": "Nije preostao nijedan entitet bez izvora. Ništa nije uklonjeno.",
-          "entities_without_source_unknown": "Sustav trenutačno ne radi ili još nije spreman. Pokušajte kasnije; ništa nije uklonjeno."
+          "entities_without_source_unknown": "Sustav trenutačno ne radi ili još nije spreman. Pokušajte kasnije; ništa nije uklonjeno.",
+          "entities_without_source_kept": "Entiteti bez izvora ({count}) još su navedeni, pa ova obavijest ostaje. Da ih zadržite, u obavijesti odaberite **Zanemari**."
         }
       }
     },
@@ -2226,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Nedostaju upravljački elementi ({page}/{pages})",
       "description": "{count} upravljačkih elemenata nije dostupno dulje od sat vremena jer pristupnik više ne nudi njihove postavke (naziv (ID entiteta): nedostaje od): {entities}. Entiteti ostaju. Čim pristupnik ponovno ponudi postavku, upravljački element vraća se s istim ID-om entiteta, nakon sljedećeg pretraživanja integracije, ponovnog pokretanja ili putem Konfiguriraj → Ponovno pretraživanje sustava, a ova obavijest nestaje. To se može dogoditi nakon nestanka struje ili ažuriranja firmvera sustava grijanja. Ako se postavka ne vrati, provjerite je na regulatoru ili u aplikaciji; ako vam upravljački element više ne treba, možete izbrisati njegov entitet."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Ključ za Open Web API uskoro istječe",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Zamijenite ključ",
+            "description": "Prema valjanosti unesenoj uz njega, ključu pristupa Open Web API u „{title}” preostaje još {days} dana. Nakon toga pristup ništa ne šalje dok se ne unese novi ključ. Zamijenite ga na vrijeme; ova obavijest nestaje čim se spremi novi ključ.\n\nIzradite novi ključ pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje; sustavi pristupa ostaju nepromijenjeni. „Read & write” odaberite samo ako Home Assistant treba upravljati grijanjem. Više: [dokumentacija]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Unesite novi ključ",
+              "open_web_api_key_steps": "Nabavi ključ korak po korak"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Nabavi ključ korak po korak",
+            "description": "1. Potreban vam je K30/K30RF (MX300) ili K40/K40RF (MX400) koji je registriran u aplikaciji za grijanje s vašim vlastitim SingleKey ID-jem i povezan s internetom.\n2. Otvorite [portal za razvojne programere]({portal_url}) proizvođača.\n3. Prijavite se istim SingleKey ID-jem kao u aplikaciji.\n4. Prihvatite uvjete korištenja ako ih portal zatraži: samo privatna upotreba, samo vlastiti sustavi ili sustavi koje smijete koristiti, bez postavljanja za kupce.\n5. U izborniku „Console” otvorite „API Keys” ([otvori izravno]({keys_url})). Račun može imati do 10 aktivnih ključeva.\n6. Pod „Create API key” unesite naziv u „Key name”. „Read & write” je unaprijed odabrano: odaberite „Read only” ako Home Assistant treba samo prikazivati vrijednosti (preporučeno); „Read & write” zadržite samo ako Home Assistant treba upravljati grijanjem (način rada, sobna zadana vrijednost, topla voda, odsutnost).\n7. Odaberite valjanost: „7 days”, „30 days”, „90 days” (unaprijed odabrano), „180 days”, „365 days” ili „No expiry”. Preporučuje se „365 days”; kasnije se ne može promijeniti. Zatim pritisnite „Create”.\n8. Zelena poruka „Copy your API key now. You will not see it again.” znači: kopirajte ključ sada, prikazuje se samo jednom.\n9. Zalijepite ga u Home Assistant i navedite odabranu valjanost.\n\nViše pojedinosti sa snimkama zaslona poruka o grešci i o obnavljanju ključa: [dokumentacija]({key_docs_url}).\n\nGumb ispod vodi natrag."
+          },
+          "open_web_api_key": {
+            "title": "Unesite ključ",
+            "description": "Zalijepite ključ koji ste izradili pod „API Keys” na [portalu za razvojne programere]({keys_url}). Home Assistant ga sprema kao lozinku i više ga nikada ne prikazuje. Provjera troši 1–2 dnevna zahtjeva.\n\nNavedite valjanost koju ste odabrali na portalu; Home Assistant vas podsjeća prije isteka ključa.",
+            "data": {
+              "api_key": "Ključ",
+              "key_validity": "Valjanost"
+            },
+            "data_description": {
+              "api_key": "Ključ Open Web API-ja s portala za razvojne programere, a ne lozinka vašeg SingleKey ID-ja.",
+              "key_validity": "Kako je odabrano pod „Create API key”; preporučuje se „365 days”."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Pristupnici nisu pronađeni",
+            "description": "Novi ključ ne doseže ove pristupnike pristupa: {missing}. Ipak ga spremiti? Oni tada miruju dok ih neki ključ ponovno ne dosegne; obavijest o popravku ih imenuje.",
+            "menu_options": {
+              "open_web_api_key_save": "Ipak spremi ključ",
+              "open_web_api_key": "← Natrag na ključ"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Ključ sadrži prijelom retka ili neki drugi znak koji ključ nikada nema. Ponovno ga kopirajte s portala za razvojne programere.",
+          "open_web_api_invalid_key": "Portal za razvojne programere ne prihvaća ovaj ključ. Provjerite jeste li ga kopirali u cijelosti i je li još aktivan pod „API Keys”.",
+          "open_web_api_no_supported_gateway": "Ovaj ključ ne doseže nijedan pristupnik K30/K30RF ili K40/K40RF. Provjerite je li sustav u aplikaciji za grijanje s istim SingleKey ID-jem koji ste koristili na portalu za razvojne programere.",
+          "open_web_api_gateway_not_in_account": "Ovaj ključ ne doseže nijedan pristupnik ovog pristupa. Provjerite jeste li ga izradili istim SingleKey ID-jem kao prethodni ključ; portal navodi pristupnike računa pod „Gateways”.",
+          "open_web_api_rate_limited": "Previše provjera u kratkom vremenu. Pokušajte ponovno za nekoliko sekundi.",
+          "open_web_api_rate_limited_until": "Portal za razvojne programere traži stanku. Pokušajte ponovno nakon {retry_time}.",
+          "cannot_connect": "Open Web API nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno."
+        },
+        "abort": {
+          "entry_not_found": "Pogođeni unos Bosch/Buderus Home Comfort više ne postoji.",
+          "configuration_changed": "Pristup se promijenio dok je ovaj dijalog bio otvoren ili više ne koristi ključ. Ništa nije spremljeno. Zatvorite ovaj dijalog i pokušajte ponovno.",
+          "open_web_api_key_replaced": "Novi ključ je spremljen i od sada se koristi. Pristupnici koje ne doseže: {count}; obavijest o popravku ih imenuje.\n\nAko nijedan drugi program ne koristi stari ključ, opozovite ga na portalu za razvojne programere: [otvori popis ključeva]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Ključ za Open Web API smije samo čitati",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Zamijenite ključ",
+            "description": "Portal za razvojne programere odbio je promjenu izvršenu ključem pristupa Open Web API u „{title}”: ključ smije samo čitati. Vrijednosti i dalje stižu; postavke sustava ostaju zaključane. Ova obavijest nestaje sa sljedećim unesenim ključem.\n\nIzradite ključ s „Read & write” pod „API Keys” na [portalu za razvojne programere]({keys_url}) i unesite ga ovdje ili ponovno unesite isti ključ ako mu se dopuštenje promijenilo. Sustavi pristupa ostaju nepromijenjeni. Više: [dokumentacija]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Unesite novi ključ",
+              "open_web_api_key_steps": "Nabavi ključ korak po korak"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Nabavi ključ korak po korak",
+            "description": "1. Potreban vam je K30/K30RF (MX300) ili K40/K40RF (MX400) koji je registriran u aplikaciji za grijanje s vašim vlastitim SingleKey ID-jem i povezan s internetom.\n2. Otvorite [portal za razvojne programere]({portal_url}) proizvođača.\n3. Prijavite se istim SingleKey ID-jem kao u aplikaciji.\n4. Prihvatite uvjete korištenja ako ih portal zatraži: samo privatna upotreba, samo vlastiti sustavi ili sustavi koje smijete koristiti, bez postavljanja za kupce.\n5. U izborniku „Console” otvorite „API Keys” ([otvori izravno]({keys_url})). Račun može imati do 10 aktivnih ključeva.\n6. Pod „Create API key” unesite naziv u „Key name”. „Read & write” je unaprijed odabrano: odaberite „Read only” ako Home Assistant treba samo prikazivati vrijednosti (preporučeno); „Read & write” zadržite samo ako Home Assistant treba upravljati grijanjem (način rada, sobna zadana vrijednost, topla voda, odsutnost).\n7. Odaberite valjanost: „7 days”, „30 days”, „90 days” (unaprijed odabrano), „180 days”, „365 days” ili „No expiry”. Preporučuje se „365 days”; kasnije se ne može promijeniti. Zatim pritisnite „Create”.\n8. Zelena poruka „Copy your API key now. You will not see it again.” znači: kopirajte ključ sada, prikazuje se samo jednom.\n9. Zalijepite ga u Home Assistant i navedite odabranu valjanost.\n\nViše pojedinosti sa snimkama zaslona poruka o grešci i o obnavljanju ključa: [dokumentacija]({key_docs_url}).\n\nGumb ispod vodi natrag."
+          },
+          "open_web_api_key": {
+            "title": "Unesite ključ",
+            "description": "Zalijepite ključ koji ste izradili pod „API Keys” na [portalu za razvojne programere]({keys_url}). Home Assistant ga sprema kao lozinku i više ga nikada ne prikazuje. Provjera troši 1–2 dnevna zahtjeva.\n\nNavedite valjanost koju ste odabrali na portalu; Home Assistant vas podsjeća prije isteka ključa.",
+            "data": {
+              "api_key": "Ključ",
+              "key_validity": "Valjanost"
+            },
+            "data_description": {
+              "api_key": "Ključ Open Web API-ja s portala za razvojne programere, a ne lozinka vašeg SingleKey ID-ja.",
+              "key_validity": "Kako je odabrano pod „Create API key”; preporučuje se „365 days”."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Pristupnici nisu pronađeni",
+            "description": "Novi ključ ne doseže ove pristupnike pristupa: {missing}. Ipak ga spremiti? Oni tada miruju dok ih neki ključ ponovno ne dosegne; obavijest o popravku ih imenuje.",
+            "menu_options": {
+              "open_web_api_key_save": "Ipak spremi ključ",
+              "open_web_api_key": "← Natrag na ključ"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Ključ sadrži prijelom retka ili neki drugi znak koji ključ nikada nema. Ponovno ga kopirajte s portala za razvojne programere.",
+          "open_web_api_invalid_key": "Portal za razvojne programere ne prihvaća ovaj ključ. Provjerite jeste li ga kopirali u cijelosti i je li još aktivan pod „API Keys”.",
+          "open_web_api_no_supported_gateway": "Ovaj ključ ne doseže nijedan pristupnik K30/K30RF ili K40/K40RF. Provjerite je li sustav u aplikaciji za grijanje s istim SingleKey ID-jem koji ste koristili na portalu za razvojne programere.",
+          "open_web_api_gateway_not_in_account": "Ovaj ključ ne doseže nijedan pristupnik ovog pristupa. Provjerite jeste li ga izradili istim SingleKey ID-jem kao prethodni ključ; portal navodi pristupnike računa pod „Gateways”.",
+          "open_web_api_rate_limited": "Previše provjera u kratkom vremenu. Pokušajte ponovno za nekoliko sekundi.",
+          "open_web_api_rate_limited_until": "Portal za razvojne programere traži stanku. Pokušajte ponovno nakon {retry_time}.",
+          "cannot_connect": "Open Web API nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno."
+        },
+        "abort": {
+          "entry_not_found": "Pogođeni unos Bosch/Buderus Home Comfort više ne postoji.",
+          "configuration_changed": "Pristup se promijenio dok je ovaj dijalog bio otvoren ili više ne koristi ključ. Ništa nije spremljeno. Zatvorite ovaj dijalog i pokušajte ponovno.",
+          "open_web_api_key_replaced": "Novi ključ je spremljen i od sada se koristi. Pristupnici koje ne doseže: {count}; obavijest o popravku ih imenuje.\n\nAko nijedan drugi program ne koristi stari ključ, opozovite ga na portalu za razvojne programere: [otvori popis ključeva]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Open Web API ne poslužuje pristupnik",
+      "description": "Open Web API ne poslužuje pristupnik koji završava na {gateway} u „{title}”: ponovno je odgovorio „nije podržano” u provjerama nakon 15 minuta, 1 sata i 6 sati. Sustav ostaje konfiguriran, ali putem ovog pristupa ne dobiva trenutne vrijednosti. Za njega upotrijebite račun aplikacije ili lokalni pristup: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Home Assistant ponovno provjerava svaki dan; ova obavijest nestaje čim pristupnik odgovori ili se sustav ukloni iz odabira."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API više ne odgovara",
+      "description": "Open Web API više ne poslužuje ključ unosa „{title}”: svaka je vrijednost u dvije pretrage u razmaku od sat vremena bila „nije pronađeno”, a popis ključa to je potvrdio. Open Web API je možda ukinut ili je pristup ovog ključa povučen. Prebacite sustave na račun aplikacije: **Konfiguriraj → Veze → Promijeni pristup putem oblaka za sustav**. Ova obavijest nestaje s prvim ispravnim odgovorom."
     }
   },
   "exceptions": {
@@ -2351,6 +2830,36 @@
     },
     "write_busy": {
       "message": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak."
+    },
+    "blocked_by_access": {
+      "message": "Pristup koji se koristi ne može izvršiti ovu promjenu. Ništa nije poslano."
+    },
+    "key_read_only": {
+      "message": "Ključ koji se koristi smije samo čitati. Ništa nije poslano; za promjene unesite ključ s pravom pisanja."
+    },
+    "write_throttled": {
+      "message": "Dopušteni broj zahtjeva pristupa za danas je potrošen, pa se promjene ne šalju. Ništa nije poslano; čitanje se nastavlja."
+    },
+    "path_not_offered": {
+      "message": "Pristup koji se koristi ne nudi ovu postavku. Ništa nije poslano."
+    },
+    "cloud_rate_limited": {
+      "message": "Oblak ograničava zahtjeve. Ništa nije poslano; sljedeća promjena moguća je od {time}."
+    },
+    "write_limited": {
+      "message": "Ova se postavka može promijeniti samo ograničen broj puta. Ništa nije poslano; sljedeća promjena od {time}."
+    },
+    "write_limited_later": {
+      "message": "Ova se postavka može promijeniti samo ograničen broj puta. Ništa nije poslano; pokušajte ponovno kasnije."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Oblak ograničava zahtjeve. Ništa nije poslano; pokušajte promjenu ponovno kasnije."
+    },
+    "cloud_unavailable": {
+      "message": "Pristup putem oblaka trenutačno ne može slati promjene. Ništa nije poslano. Pokušajte ponovno kasnije."
+    },
+    "write_unconfirmed": {
+      "message": "Promjena je poslana, ali pristup se promijenio prije nego što se mogla potvrditi. Prikazana vrijednost ažurira se sljedećim čitanjem."
     },
     "write_not_sent": {
       "message": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Ništa nije promijenjeno; trenutna vrijednost ostaje prikazana. Pokušajte ponovno za trenutak."
@@ -3120,6 +3629,40 @@
       "options": {
         "true": "Uključeno",
         "false": "Isključeno"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 ili K40RF (MX400)",
+        "k30": "K30 ili K30RF (MX300)",
+        "k21": "K21 ili K21RF",
+        "icom": "iCom pristupnik (na primjer KM200, IP inside, MB LAN 2 ili IP modul)",
+        "unknown": "Ne znam"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Da",
+        "no": "Ne",
+        "unknown": "Ne znam"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dana",
+        "30": "30 dana",
+        "90": "90 dana",
+        "180": "180 dana",
+        "365": "365 dana (preporučeno)",
+        "never": "Bez isteka",
+        "unknown": "Ne znam"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Račun aplikacije",
+        "open_web_api": "Open Web API (vlastiti ključ)",
+        "none": "Bez oblaka (samo lokalni pristup)"
       }
     }
   },
@@ -6366,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Pristupi oblaku",
       "local_accesses": "Lokalni pristupi",
-      "last_successful_update": "Posljednje uspješno ažuriranje"
+      "last_successful_update": "Posljednje uspješno ažuriranje",
+      "open_web_api_budget": "Kvota zahtjeva Open Web API-ja"
     }
   },
   "services": {

@@ -488,7 +488,8 @@ def key_expiry(validity: str, today: date) -> str | None:
 def reminder_days(validity: object) -> int | None:
     """How many days before the stored expiry the reminder comes: 30, 14 for
     a validity of at most 90 days, 3 for 7 days; None for a key that never
-    expires. Without a known validity: 30."""
+    expires. "Don't know" (UNKNOWN) counts as ASSUMED_DAYS (90), so 14; a
+    stored validity the form never offers: 30."""
     if validity == NEVER:
         return None
     days = ASSUMED_DAYS if validity == UNKNOWN else VALIDITY_DAYS.get(str(validity))

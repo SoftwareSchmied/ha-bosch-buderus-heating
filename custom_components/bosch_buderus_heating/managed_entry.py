@@ -39,6 +39,7 @@ from .const import DOMAIN, PLATFORMS
 from .log_helpers import log_failure
 from .managed_platforms import ManagedPlatforms
 from .managed_services import ManagedServices
+from .open_web_api_repairs import watch_open_web_api_notes
 from .plant_access import PRIMARY_ROLE, RESERVE_ROLE
 from .storage_compat import BINDING_ROLE
 
@@ -118,6 +119,12 @@ class ManagedEntry:
             self.connections.subscribe(self._state_changed, local_values=False)
         )
         self.connections.start()
+        # OA-UX3 (Plan 6.6): the repair notes of the accesses with a key,
+        # once the accesses started (RV-OA-UX3 K-1; an access still without
+        # facts keeps its notes).
+        self._unsubscribe.append(
+            watch_open_web_api_notes(self.hass, self.entry, self.connections)
+        )
         # X134b: a stop of Home Assistant takes back open commands of the
         # cloud devices before it ends their connections.
         self._unsubscribe.append(
