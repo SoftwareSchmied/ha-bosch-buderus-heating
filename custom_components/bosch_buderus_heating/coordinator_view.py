@@ -118,6 +118,9 @@ class CoordinatorView(Protocol):
     # and the stored descriptions they take where they fit.
     local_gaps: Callable[[], dict[str, ResourceSnapshot]]
     inventory: DiscoveryInventory | None
+    # ON-2-T3: the paths the access of a cloud coordinator refused (the Open
+    # Web API, REFUSED); read by the guards of a write (``write_guards``).
+    refuses: Callable[[str], bool]
 
 
 #: The names of the members of ``CoordinatorView``.

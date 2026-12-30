@@ -18,6 +18,7 @@ from __future__ import annotations
 from homeassistant.exceptions import ServiceValidationError
 
 from . import circuit_controls, hc_controls_extra, hybrid_controls, variable_tariff
+from .capabilities import offers
 from .circuit_controls import (
     CONSTANT_CONTROL,
     CONSTANT_CONTROL_REFUSAL,
@@ -30,6 +31,7 @@ from .family_controls import policy_for
 from .icom_profile import is_icom_gateway
 from .pointt import Resource
 from .rrc_energy import HEAT_SOURCE_TYPE_PATH
+from .write_service import guard_rule
 from .writes import EnumWritePolicy, NumberWritePolicy, context_of
 from .zone_climate import assigned_circuit
 from .zone_controls import is_zone_control
@@ -66,7 +68,10 @@ def write_guards(
     entity reads it again with the write instead, ``fresh``). On the local
     way of an iCom plant without a usable cloud (P16.2) a guard counts as it
     is shown, its local or last valid reading, as in the write transaction;
-    it is read live on the gateway before anything is sent.
+    it is read live on the gateway before anything is sent. A guard the
+    active access does not deliver (outside the positive list of the Open
+    Web API, or refused by it) counts as one the plant does not have where
+    its rule of B-044 releases it (``guard_rule``); else nothing is sent.
     """
     data = coordinator.data or {}
     local_way = _writes_locally(coordinator)
@@ -80,6 +85,15 @@ def write_guards(
             continue
         if data.get(item) is None:
             continue
+        if _lacks(coordinator, item):
+            # ON-2-T3 (B-044): a guard the active access does not deliver
+            # counts as one the plant does not have where its rule releases
+            # it (the control type: an installer setting); any other one
+            # still sends nothing (fail-closed).
+            rule = guard_rule(item)
+            if rule is not None and not rule.blocked:
+                continue
+            return None
         # X72: a guard held over a request of its own without an answer
         # counts as shown; the write reads it live before sending.
         snapshot = coordinator.write_snapshot(item)
@@ -99,6 +113,15 @@ def write_guards(
             return None
         guards.append(snapshot.resource)
     return tuple(guards)
+
+
+def _lacks(coordinator: object, path: str) -> bool:
+    """ON-2-T3: whether the active access does not deliver this guard:
+    outside its positive list (the Open Web API) or refused by it."""
+    refuses = getattr(coordinator, "refuses", None)
+    return not offers(coordinator, path) or (
+        callable(refuses) and refuses(path) is True
+    )
 
 
 def _writes_locally(coordinator: object) -> bool:

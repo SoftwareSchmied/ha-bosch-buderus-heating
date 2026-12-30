@@ -1520,6 +1520,12 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._follow_plan()
         return data
 
+    def refuses(self, path: str) -> bool:
+        """Whether the Open Web API refused this path of the app's
+        description (REFUSED): it delivers it no more than a path outside
+        its positive list (the guards of a write, ON-2-T3)."""
+        return path in self._refused()
+
     def _refused(self) -> set[str]:
         """The paths of the app's descriptions the Open Web API refused."""
         return self.hass.data.setdefault(REFUSED, {}).setdefault(

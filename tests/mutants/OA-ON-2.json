@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1). ON-2-T2: the hand-over to the Open Web API carries no value of a path it does not offer or refused (K-4, P12, decision A).",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1). ON-2-T2: the hand-over to the Open Web API carries no value of a path it does not offer or refused (K-4, P12, decision A). ON-2-T3: a guard of a heating circuit setting the active access does not deliver (positive list, REFUSED) counts as missing where B-044 releases it, else fail-closed; an offered guard still blocks; OA-ON-2-S01 leaves only entities of undelivered paths to the table.",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -607,6 +607,66 @@
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "            self._carried_ends = {path: self._carried_ends[path] for path in kept}\n",
       "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-111",
+      "description": "ON-2-T3 (B-044): a guard the active access does not deliver blocks the controls again like one without a current reading (the control type keeps the manual setpoint and the operating mode unavailable after A -> O)",
+      "file": "custom_components/bosch_buderus_heating/circuit_control_writes.py",
+      "search": "        if _lacks(coordinator, item):\n            # ON-2-T3 (B-044): a guard the active access does not deliver\n            # counts as one the plant does not have where its rule releases\n            # it (the control type: an installer setting); any other one\n            # still sends nothing (fail-closed).\n            rule = guard_rule(item)\n            if rule is not None and not rule.blocked:\n                continue\n            return None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s03_no_value_goes_unavailable_in_the_hour_after[A-O]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-112",
+      "description": "ON-2-T3: a released guard counts as missing also where the access offers it (an offered control type without a current reading, with constant values or changed since shown no longer blocks)",
+      "file": "custom_components/bosch_buderus_heating/circuit_control_writes.py",
+      "search": "        if _lacks(coordinator, item):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_oa_on2_write_guards.py::test_oa_on_2_s25_an_offered_guard_still_blocks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-113",
+      "description": "ON-2-T3: a guard the Open Web API refused (REFUSED) counts as delivered",
+      "file": "custom_components/bosch_buderus_heating/circuit_control_writes.py",
+      "search": "        callable(refuses) and refuses(path) is True\n",
+      "replace": "        False\n",
+      "killers": [
+        "tests/test_oa_on2_write_guards.py::test_oa_on_2_s24_a_guard_the_open_web_api_lacks_counts_as_missing"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-114",
+      "description": "ON-2-T3 (B-044, fail-closed): a lacking guard counts as missing also where its rule blocks",
+      "file": "custom_components/bosch_buderus_heating/circuit_control_writes.py",
+      "search": "            if rule is not None and not rule.blocked:\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/test_oa_on2_write_guards.py::test_oa_on_2_s26_a_lacking_guard_without_a_release_sends_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-115",
+      "description": "ON-2-T3: OA-ON-2-S01 leaves every entity down at the end of the change to the table, also one of a path the Open Web API delivers",
+      "file": "tests/test_oa_on2_handover.py",
+      "search": "        end, lost = took[0], lost & undelivered\n",
+      "replace": "        end, lost = took[0], lost\n",
+      "killers": [
+        "tests/test_oa_on2_handover.py::test_oa_on_2_s01_a_delivered_value_down_to_the_end_is_measured"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-116",
+      "description": "ON-2-T3: the source of the Open Web API names no refused path (the guards of a write take a refused control type as delivered)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        return path in self._refused()\n",
+      "replace": "        return False\n",
       "killers": [
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
       ]

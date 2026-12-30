@@ -20,11 +20,17 @@ from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, callback
 from homeassistant.helpers import event as ha_event
 
-from custom_components.bosch_buderus_heating.managed_open_web_api import REFUSED
+from custom_components.bosch_buderus_heating.managed_open_web_api import (
+    REFUSED,
+    OpenWebApiCoordinator,
+)
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
-from custom_components.bosch_buderus_heating.sensor import _SYSTEM_PRESSURE_RANGE_PATH
+from custom_components.bosch_buderus_heating.sensor import (
+    _SYSTEM_PRESSURE_RANGE_PATH,
+    BoschBuderusSensor,
+)
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
     ModeHarness,
@@ -64,6 +70,8 @@ NEW_PLAN_MOMENT = 0.5
 # Measured over the hour only for the two ways without a local access (with
 # the ordered bridge a way with one takes longer than TL-20 allows).
 HOUR_WAYS = ("A-O", "O-A")
+# A reading the Open Web API of the test plant delivers (S20).
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
 # The further readings a combined entity needs besides the path of its
 # object (sensor._pressure_status_description: the pressure and its range).
 _FURTHER_INPUTS: dict[str, tuple[str, ...]] = {
@@ -271,6 +279,36 @@ async def test_oa_on_2_s01_no_value_goes_unavailable_while_the_cloud_changes(
     )
     lost = _too_long(spells)
     assert not lost, (len(lost), lost[:20])
+
+
+async def test_oa_on_2_s01_a_delivered_value_down_to_the_end_is_measured(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """OA-ON-2-S01 (ON-2-T3, the strictness of its exception): a sensor of
+    a path the Open Web API delivers (the outdoor temperature) that goes
+    unavailable with the first publication of the new source and stays so
+    up to the end of the change is measured, not left to the table: only an
+    entity of a path the new cloud does not deliver is (decision A)."""
+    held: set[str] = set()
+    available = BoschBuderusSensor.available
+
+    def broken(self: BoschBuderusSensor) -> bool:
+        if (
+            isinstance(self.coordinator, OpenWebApiCoordinator)
+            and self.entity_description.resource_path == OUTDOOR
+        ):
+            if self.entity_id is not None:
+                held.add(self.entity_id)
+            return False
+        return available.fget(self)  # type: ignore[attr-defined]
+
+    monkeypatch.setattr(BoschBuderusSensor, "available", property(broken))
+    spells, _ = await _through_the_change(
+        hass, hass_storage, tmp_path, monkeypatch, "A-O"
+    )
+    assert held, "no sensor of the outdoor temperature"
+    found = dict(_too_long(spells))
+    assert held <= set(found), (sorted(held), sorted(found)[:20])
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason=P6_P7)

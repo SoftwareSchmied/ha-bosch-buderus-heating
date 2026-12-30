@@ -543,6 +543,7 @@ async def test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried(
         # would carry it) and its sensor was shown.
         ((path, entity_id),) = noted
         assert offers(path) and path in refused and path not in new._carried, path
+        assert new.refuses(path) and not old.refuses(path), path
         assert entity_id in shown, entity_id
         state = hass.states.get(entity_id)
         assert state is not None and state.state in DOWN, (entity_id, state)

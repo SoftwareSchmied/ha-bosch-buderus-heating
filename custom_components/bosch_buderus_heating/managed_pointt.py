@@ -589,6 +589,11 @@ class ManagedPointTCoordinator(
         self._handing_over = True
         self._hand_over_until = dt_util.utcnow() + HAND_OVER_LIMIT
 
+    def refuses(self, path: str) -> bool:
+        """ON-2-T3: whether the access of this view refused a path it offers
+        (the Open Web API, REFUSED); the app cloud refuses none."""
+        return False
+
     def carry_over(self, previous: object) -> None:
         """K-4, INV-28: the values of the view that hands over to this one
         (the previous source of the binding, or the other cloud of the plant),
