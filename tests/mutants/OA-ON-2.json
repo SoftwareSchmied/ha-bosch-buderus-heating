@@ -560,6 +560,16 @@
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
       ]
+    },
+    {
+      "id": "M-OA-ON-2-106",
+      "description": "RV-ON-2 round 3 K-1: the measure of the paths the clouds offer is read from the product (the resources and values of its coordinators) again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        mode = self.current_mode()\n        found: set[str] = set()\n        if \"O\" in mode:\n            found.update(self.simulator.gateway.documents)\n        if \"A\" in mode and self.app is not None:\n            found.update(self.app.tree)\n        return frozenset(found)\n",
+      "replace": "        connections = self.entry.runtime_data.connections\n        found: set[str] = set()\n        for key, binding in connections.snapshot.bindings.items():\n            if binding.adapter == LOCAL_KIND:\n                continue\n            coordinator = getattr(connections.source_driver(key), \"coordinator\", None)\n            found.update(getattr(coordinator, \"resources\", None) or {})\n            found.update(getattr(coordinator, \"data\", None) or {})\n        return frozenset(found)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_2_s22_the_measure_is_what_the_test_clouds_offer"
+      ]
     }
   ]
 }

@@ -1465,20 +1465,17 @@ class ModeHarness:
         return evidence
 
     def cloud_paths(self) -> frozenset[str]:
-        """The paths the clouds of the entry offer now: the resources and
-        values of each cloud source's coordinator (ON-2, 0f no. 26: a reading
-        only the local access has is none of them)."""
-        runtime = getattr(self.entry, "runtime_data", None)
-        connections = getattr(runtime, "connections", None)
-        if connections is None:
-            return frozenset()
+        """The paths the test clouds of the current mode offer: the documents
+        of the gateway of the Open Web API (O) and the tree of the app plant
+        (A); not what the product holds (RV-ON-2 round 3 K-1: a path the
+        product loses although its cloud offers it stays a finding). ON-2,
+        0f no. 26: a reading only the local access has is none of them."""
+        mode = self.current_mode()
         found: set[str] = set()
-        for key, binding in connections.snapshot.bindings.items():
-            if binding.adapter == LOCAL_KIND:
-                continue
-            coordinator = getattr(connections.source_driver(key), "coordinator", None)
-            found.update(getattr(coordinator, "resources", None) or {})
-            found.update(getattr(coordinator, "data", None) or {})
+        if "O" in mode:
+            found.update(self.simulator.gateway.documents)
+        if "A" in mode and self.app is not None:
+            found.update(self.app.tree)
         return frozenset(found)
 
     def _app_serves_more(self) -> bool:

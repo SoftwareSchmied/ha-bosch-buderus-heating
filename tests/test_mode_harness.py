@@ -1991,6 +1991,44 @@ def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() 
     assert lost_values(offered) == [entity_id]
 
 
+@pytest.mark.parametrize("mode", ["O", "A"])
+async def test_oa_on_2_s22_the_measure_is_what_the_test_clouds_offer(
+    hass, enable_custom_integrations, hass_storage, tmp_path, mode
+) -> None:
+    """OA-ON-2-S22 (RV-ON-2 round 3 K-1): the paths the clouds offer
+    (``cloud_paths``) are what the test clouds of the mode offer, the
+    documents of the gateway of the Open Web API and the tree of the app
+    plant, not what the product holds: a value shown from the local access
+    of a path its cloud offers that the product loses stays a finding of P1
+    ("lost its value"), it is not excused as a reading only the local access
+    has."""
+    async with mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    ) as harness:
+        await harness.advance(300, step=60)
+        if mode == "O":
+            offered = frozenset(harness.simulator.gateway.documents)
+        else:
+            assert harness.app is not None
+            offered = frozenset(harness.app.tree)
+        measure = harness.cloud_paths()
+    assert measure == offered
+    path = next(item for item in sorted(offered) if fills_gap(item))
+    key = ("sensor", "000123" + path.replace("/", ":"))
+    entity_id = "sensor.heating_offered"
+    before = replace(
+        _with_row(_register(), key, entity_id),
+        paths={entity_id: path},
+        sources={entity_id: "local"},
+    )
+    after = _stand_in(_with_row(_register(), key, entity_id), entity_id)
+    evidence = TransitionEvidence(
+        mode=mode, before=before, after=after, start=f"{mode}L", cloud_paths=measure
+    )
+    assert lost_values(evidence) == [entity_id]
+    assert not may_lose_source(evidence, entity_id)
+
+
 async def test_a_write_waits_in_test_time_and_home_assistant_follows(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
