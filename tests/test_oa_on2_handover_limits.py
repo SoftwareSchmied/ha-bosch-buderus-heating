@@ -11,6 +11,8 @@ gap" does not mean "beyond the validity").
   own), also while the first own cycle of the new source hangs; a path the
   new cloud does not read ends the same way; the carried values go once the
   new source read the path and at the end.
+- W-1 (Runde 1): a new source that fails before it published ends the
+  hand-over of the view handed to it at once (S21, A -> O and O -> A).
 - W-1: every timer on the test clock, Home Assistant's time with it
   (``couple_ha_time``), and the point-in-time timers of Home Assistant too
   (``couple_timers`` of tests/test_oa_on2_handover.py).
@@ -35,6 +37,7 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
 from custom_components.bosch_buderus_heating.managed_pointt import (
     HAND_OVER_LIMIT,
     ManagedPointTCoordinator,
+    PointTSource,
 )
 from tests.helpers.mode_harness import GATEWAY_ID, ModeHarness, mode_harness
 from tests.helpers.oa_on4_matrix import couple_ha_time, plant_coordinator
@@ -341,3 +344,87 @@ async def test_oa_on_2_s20_a_reload_during_the_hand_over(
         _hang_gateways(patch, release)
 
     await _change(hass, hass_storage, tmp_path, monkeypatch, check, hang=hang)
+
+
+# RV-ON-2 Runde 1 W-1: the way, its start, the step and the source of the
+# new cloud, made to fail before it published.
+FAILING_WAYS: dict[str, tuple[str, str, type]] = {
+    "A-O": ("A", CHANGE, OpenWebApiSource),
+    "O-A": ("O", "cloud_change_to_app", PointTSource),
+}
+# The failure path runs within the first step of the bridge after the
+# change; a value of the old view would otherwise be held up to its
+# validity or the limit of the hand-over (minutes).
+AT_ONCE = 5.0
+
+
+@pytest.mark.parametrize("way", sorted(FAILING_WAYS))
+async def test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch, way
+) -> None:
+    """OA-ON-2-S21 (RV-ON-2 Runde 1 W-1, INV-28/AK-07): the new source of the
+    plant fails before it published (its gateway list fails): the view
+    handed to it ends its hand-over at once as a cloud that stopped now, not
+    with its timer; without a local access it is released, its sensors and
+    controls are unavailable at once, and a change is refused as with a
+    stopped cloud, no longer held for the hand-over."""
+    start, step, kind = FAILING_WAYS[way]
+    harness = mode_harness(
+        hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    harness.bridge.ordered = True
+    couple_ha_time(harness, monkeypatch)
+    couple_timers(harness, monkeypatch)
+    run = _Run(harness)
+    failed: list[float] = []
+    async with harness:
+        await harness.advance(300, step=60)
+        old = plant_coordinator(harness)
+        assert harness.entry is not None
+        runtime = harness.entry.runtime_data.connections
+        domains = ("sensor", "number", "select", "switch")
+        watched = {
+            entity_id
+            for domain in domains
+            for entity_id in _paths_of_sensors(hass, domain).values()
+            if (state := hass.states.get(entity_id)) is not None
+            and state.state not in ("unavailable", "unknown")
+        }
+
+        async def failing(self: Any, *args: Any) -> Any:
+            failed.append(harness.clock.monotonic() - run.start)
+            raise RuntimeError("the gateway list of the new cloud fails")
+
+        monkeypatch.setattr(kind, "_gateways", failing)
+
+        @callback
+        def record(event: Event[Any]) -> None:
+            new = event.data.get("new_state")
+            run.changes.setdefault(event.data["entity_id"], []).append(
+                (
+                    harness.clock.monotonic() - run.start,
+                    None if new is None else new.state,
+                )
+            )
+
+        stop = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
+        try:
+            run.start, run.moment = harness.clock.monotonic(), dt_util.utcnow()
+            await harness.run_step(step)
+            await harness.advance(AT_ONCE + 5, step=1)
+        finally:
+            stop()
+        assert failed, "the new source did not fail"
+        assert min(failed) < AT_ONCE, failed
+        assert not old._handing_over
+        assert old._hand_over_unsub is None
+        assert runtime.view_holder(old.source.binding_id, old) is None
+        assert not old.cloud_holding()
+        assert old._cloud_down()[0] is not None
+        assert len(watched) >= 10, len(watched)
+        held = sorted(
+            (entity_id, run.down(entity_id))
+            for entity_id in watched
+            if (down := run.down(entity_id)) is None or down > min(failed) + AT_ONCE
+        )
+        assert not held, (len(held), held[:15])

@@ -929,7 +929,7 @@ class ManagedPointTCoordinator(
 
 def _cancel_hand_over_end(coordinator: ManagedPointTCoordinator) -> None:
     """RV-ON-2 K-1: the timer of the end of a hand-over goes with the view."""
-    unsub = getattr(coordinator, "_hand_over_unsub", None)
+    unsub = coordinator._hand_over_unsub
     if unsub is not None:
         unsub()
         coordinator._hand_over_unsub = None

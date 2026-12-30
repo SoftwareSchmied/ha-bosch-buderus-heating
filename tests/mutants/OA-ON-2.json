@@ -490,6 +490,16 @@
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s17_a_hanging_new_source_ends_the_old_values_with_their_validity",
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s20_a_reload_during_the_hand_over"
       ]
+    },
+    {
+      "id": "M-OA-ON-2-92",
+      "description": "RV-ON-2 Runde 1 W-1 (reviewer): the view handed to a new source that fails before it published does not end its hand-over at once (only with its timer)",
+      "file": "custom_components/bosch_buderus_heating/connection_runtime.py",
+      "search": "                    if handed is not None:\n                        self.end_hand_over(binding_id, handed[0])\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s21_a_failing_new_source_ends_the_hand_over_at_once"
+      ]
     }
   ]
 }

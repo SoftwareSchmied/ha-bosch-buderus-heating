@@ -1595,8 +1595,14 @@ class ConnectionRuntime:
                     stage="running" if series.started else "starting",
                 )
                 if binding.adapter != LOCAL_KIND:
+                    # INV-28 (AK-07), RV-ON-2 W-1: the view handed to this
+                    # binding ends its hand-over at once, wherever the runtime
+                    # keeps it (``view_holder``); one the stop below replaced
+                    # was released with it.
+                    handed = self._retained.get(binding_id)
                     self._retain(binding_id, context)
-                    self._end_hand_over(binding_id)
+                    if handed is not None:
+                        self.end_hand_over(binding_id, handed[0])
                 self._data.pop(binding_id, None)
                 if binding.adapter == LOCAL_KIND and binding_id in self._local_states:
                     self._local_states[binding_id] = replace(
