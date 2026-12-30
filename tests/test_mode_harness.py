@@ -18,12 +18,13 @@ import asyncio
 import itertools
 import logging
 import re
+import sys
 import threading
 import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
-from types import SimpleNamespace
+from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
 from unittest.mock import patch
 
@@ -65,9 +66,11 @@ from tests.helpers.mode_harness import (
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
+    REGISTER_WINDOW_STEP,
     RESTART_LIMIT,
     RESTART_STEP,
     RESTARTS,
+    SCAN_STEP,
     SETTLE_SECONDS,
     STEPS,
     WAKE_WINDOW,
@@ -126,16 +129,12 @@ FOUND_TODAY: dict[str, dict[str, str]] = {
     # of paths the local access reads only after the 300 s the start runs
     # (its candidate scan, slices of 600 s with pauses of 300 s; shown by
     # OA-11a-S09): since OA-T1d P1 takes a local single entity of a path
-    # first read while the change ran as a row of the scan (OA-T1d-S07). P3: a
-    # local reading without type and unit (the synthetic answers of
-    # tests/helpers/local_answers.py send {"id", "value": 21}) loses the unit
-    # and state class the entity had: sensors of the app the local plant view
-    # serves in L, no local single values (the unit rule of OA-11c holds for
-    # those). The documents of the test plant carry no type and no
-    # unitOfMeasure: OA-T1d (follow-up OA-T1d-N7). The app's token is counted
-    # since OA-7 (P6 holds).
-    "T05": {"P3": "OA-T1d"},
-    "T15": {"P3": "OA-T1d"},
+    # first read while the change ran as a row of the scan (OA-T1d-S07). P3 of
+    # T05 and T15 found a local reading without type and unit (the synthetic
+    # answers sent {"id", "value": 21}) that lost the unit and state class of
+    # the app's sensor the local plant view serves in L: since the documents
+    # of the test plant carry type and unitOfMeasure (OA-T1d-S32) P3 holds.
+    # The app's token is counted since OA-7 (P6 holds).
     # The statistics sensors of the removed local access stay until a reload
     # removes them (P10; local_load_sensors: "a reload cleans up"): a change
     # of today's behaviour, only in OA-11b (INV-23). Since OA-11b they stay
@@ -796,6 +795,7 @@ async def _run_row(
     hour_between: bool = True,
     between_only: bool = False,
     ordered: bool = False,
+    register_only: bool = False,
 ) -> TransitionEvidence:
     harness = mode_harness(
         hass,
@@ -815,6 +815,7 @@ async def _run_row(
             restart=restart,
             hour_between=hour_between,
             between_only=between_only,
+            register_only=register_only,
         )
     if not between_only:
         assert evidence.mode == t.end
@@ -879,7 +880,9 @@ async def test_every_change_of_the_table_keeps_its_register_on_reload_and_restar
     calls of P9) a reload of the entry or a new start keeps the register and
     adds no row, once the servers of the mode were asked again; the checks a
     row fails today are left to OA-T1c-S21."""
-    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=(half,))
+    evidence = await _run_row(
+        hass, hass_storage, tmp_path, caplog, t, restart=(half,), register_only=True
+    )
     found = _found(t)
     failed = {
         name: texts
@@ -925,6 +928,7 @@ async def test_the_checks_found_today_still_fail(
         t,
         write=check == "P9",
         restart=(half,) if half else False,
+        register_only=check in RESTART_CHECKS,
     )
     checks = [check] if check in CHECKS else []
     failed = {
@@ -1042,15 +1046,9 @@ ADDED_LOCAL_LOST: Final = Found(
     ADDED_LOCAL_STALLS,
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
-# The documents of the test plant carry no type and no unitOfMeasure: a
-# local reading without a unit loses the unit and classes of its cloud
-# (OA-T1d, follow-up OA-T1d-N7; with both in the documents it is gone).
-LOCAL_SCHEMA_LOST: Final = Found(
-    "OA-T1d",
-    "a local reading without a unit loses the unit and classes of its cloud "
-    "(the documents of the test plant carry no type and no unitOfMeasure)",
-    r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
-)
+# P3 of T09 and T09b (a local reading without a unit lost the unit and
+# classes of its cloud) holds since the documents of the test plant carry
+# type and unitOfMeasure (OA-T1d-S32).
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     "T02": {"P1": (HEAT_DEMAND_LOST,)},
@@ -1065,11 +1063,9 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     },
     "T09": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-        "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T09b": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-        "P3": (LOCAL_SCHEMA_LOST,),
     },
     "T10": {
         "P1": (APP_ROWS, SOURCE_PAIRS),
@@ -1221,6 +1217,7 @@ async def test_every_change_keeps_its_register_with_the_source_on(
         restart=(half,),
         source_on=True,
         hour_between=False,
+        register_only=True,
     )
     failed = {
         name: texts
@@ -1279,6 +1276,7 @@ async def test_the_checks_found_with_the_source_on_still_fail(
         restart=(half,) if half else False,
         source_on=True,
         hour_between=t.row in _HOUR_BETWEEN,
+        register_only=half is not None,
     )
     texts: dict[str, list[str]] = {}
     for name, found_texts in transition_failures(evidence, t.named, checks).items():
@@ -1673,6 +1671,7 @@ async def _oa_t_22(
             ("cloud_change_to_open_web_api", "cloud_change_to_app"),
             caplog=caplog,
             restart=restart,
+            register_only=bool(restart),
         )
     assert evidence.mode == "AL" and evidence.start == "AL"
     return evidence
@@ -1969,6 +1968,32 @@ async def test_the_heat_demand_answers_as_a_list_of_texts() -> None:
     assert other.observation.type == "floatValue"
     assert local_scan(("sensor", "000123:heatSources:actualHeatDemand:values"), set())
     assert not local_scan(("sensor", "000123:heatSources:actualModulation"), set())
+
+
+async def test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit() -> None:
+    """OA-T1d-S32 (T05/T15 P3): every answer of the local test plant carries
+    its document as a K40 sends it, with type and, for a value with a unit,
+    unitOfMeasure; a count of starts comes without a unit (before, the
+    documents were {"id", "value": 21}: the local plant view showed the app's
+    sensors it serves in L without unit and classes). local_scan names the
+    rows of the counts the slow local reads add."""
+    client = ReadClient.counting([], lambda: 10.0)(
+        SimpleNamespace(identity=LOCAL_CONTEXT), None, None
+    )
+    expected = {
+        "/system/sensors/temperatures/outdoor_t1": "C",
+        "/heatSources/hs1/pumpVolumeFlow": "l/h",
+        "/heatSources/hs1/numberOfStarts": None,
+    }
+    for path, unit in expected.items():
+        answer = await client.read(request_for_path(path))
+        document = dict(answer.observation.document)
+        assert document["id"] == path, document
+        assert document.get("type") == "floatValue", document
+        assert document.get("unitOfMeasure") == unit, document
+        assert answer.observation.data.unit == unit, answer.observation.data
+    assert local_scan(("sensor", "000123:heatSources:hs1:numberOfStarts"), set())
+    assert local_scan(("sensor", "000123:heatSources:numberOfStarts"), set())
 
 
 def _local(entry: JournalEntry) -> datetime:
@@ -2418,6 +2443,37 @@ async def test_oa_t1d_s22_a_coordinator_refreshes_on_the_whole_second_of_the_tes
 THREE_HOURS_OF_O: Final = {"/gateway/query": 36, "/recordings": 14}
 
 
+async def test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-T1d-S31 (TL-20 of the matrix, RV-OA-T1d round 7 KL-R7-2): a change
+    checked for its register only (P10, P10a) runs its hour in steps of five
+    minutes (a dozen refreshes of the app cloud instead of about sixty) and
+    lets the local scan go on with each timer at its own test time before
+    the reload, so the reload reads no path first that the live entry had
+    not read (read_later stays empty; with the old hour 57 paths here, 126
+    for T06 with the source off)."""
+    (t,) = [t for t in SOURCE_ON_ROWS if t.row == "T06"]
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=False,
+        restart=("reload",),
+        source_on=True,
+        hour_between=False,
+        register_only=True,
+    )
+    assert evidence.scan_waited >= SCAN_STEP, evidence.scan_waited
+    assert evidence.read_later == frozenset(), sorted(evidence.read_later)[:5]
+    # The step itself: the local requests of the window follow the real time
+    # with the old bridge (alone 25 in steps of five minutes, 73 in steps of
+    # a minute, but 56 under load), so they are no measure of it.
+    assert evidence.window_step == REGISTER_WINDOW_STEP, evidence.window_step
+
+
 @pytest.mark.parametrize("step", [60.0, 10.0])
 async def test_oa_t1d_s21_three_hours_read_the_same_in_any_step(
     hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any, step
@@ -2811,3 +2867,33 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     scheduler._workers["/x"].cancel()
     forever.cancel()
     await asyncio.wait((forever, scheduler._workers["/x"]))
+
+
+def _held_harness_methods() -> list[str]:
+    """Names in loaded modules bound to a method of a ModeHarness."""
+    return [
+        f"{name}.{attribute}"
+        for name, module in list(sys.modules.items())
+        if isinstance(module, ModuleType)
+        for attribute, value in list(vars(module).items())
+        if isinstance(value, MethodType) and isinstance(value.__self__, ModeHarness)
+    ]
+
+
+async def test_oa_t1d_s30_no_module_keeps_a_method_of_a_harness_that_ended(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+) -> None:
+    """OA-T1d-S30: while a harness runs it puts its own methods in place of
+    classes of the integration (the recordings manager, the manager of the
+    local pauses); once it ended no loaded module keeps one of them (the
+    sensor platform of the recordings, loaded first under the patch, kept the
+    first harness of each worker with its Home Assistant)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        assert _held_harness_methods()
+    assert _held_harness_methods() == []

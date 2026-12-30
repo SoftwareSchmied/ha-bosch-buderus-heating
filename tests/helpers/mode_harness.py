@@ -136,8 +136,17 @@ from custom_components.bosch_buderus_heating.local_transport import (
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.session_manager import TokenManager
+
+# recordings.sensor is imported before any harness patches
+# recordings.manager.RecordingsManager: loaded first under the patch (the
+# sensor platform of the first harness of a worker), it bound the harness's
+# method to that name and kept the harness and its Home Assistant until the
+# worker ended (OA-T1d-S30).
 from custom_components.bosch_buderus_heating.recordings import (
     manager as recordings_manager,
+)
+from custom_components.bosch_buderus_heating.recordings import (
+    sensor as recordings_sensor,  # noqa: F401
 )
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
@@ -243,6 +252,16 @@ RESTARTS: Final = ("reload", "restart")
 QUIESCE_SECONDS: Final = 5.0
 WINDOW_SECONDS: Final = 3600.0
 WINDOW_STEP: Final = 60.0
+# A change checked only for its register (P10, P10a: no requests counted)
+# runs the hour after each step in steps of five minutes, then lets the local
+# scan go on with each timer at its own test time until a step of SCAN_STEP
+# reads no new path (at most SCAN_LIMIT), before the reload or new start: the
+# live entry has then read what a new start reads at once (read_later of the
+# reload, RV-OA-T1d round 7 KL-R7-2; with steps of a minute the hour took 4.6
+# to 5.9 s of the 6 to 9 s of such a test, TL-20, OA-T1d-N7).
+REGISTER_WINDOW_STEP: Final = 300.0
+SCAN_STEP: Final = 30.0
+SCAN_LIMIT: Final = 300.0
 # Log lines of every logger that are no finding of a change (P3, P7): the
 # notes Home Assistant writes for any custom integration in a test run.
 NOISE: Final = (
@@ -261,8 +280,11 @@ DEVICE_FACTS: Final = ("model", "model_id", "sw_version", "hw_version", "serial_
 CHECKS_BETWEEN: Final = ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8")
 # Rows the slow local reads add late besides the local single entities and
 # the per-source pairs (local_scan): the heat demand of the local plant view
-# comes about an hour into the view (report OA-MOD4, finding 3).
-SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values",)
+# comes about an hour into the view (report OA-MOD4, finding 3), and so do
+# the counts of starts, since the documents of the test plant carry their
+# type (a count without a unit, as a K40 sends it, OA-T1d-S32): a reload or
+# new start reads them at once.
+SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values", ":numberOfStarts")
 # Rows calculated from local readings, by the end of their unique ID: the
 # paths they follow. A row whose path the local access reads first while a
 # reload or new start settles is no row the reload adds (added_rows), like a
@@ -775,6 +797,11 @@ class ModeHarness:
         # answered, for stand-ins of entities that were real before.
         self.back: dict[str, float] = {}
         self.waited_for_real = 0.0
+        # The test time the last change with register_only let the local scan
+        # go on (complete_local_scan).
+        self.scan_waited = 0.0
+        # The step of the hour of the last window (_window; 0: none ran).
+        self.window_step = 0.0
         self._stack = ExitStack()
 
     # ------------------------------------------------------------ servers
@@ -1294,7 +1321,7 @@ class ModeHarness:
 
         return samples, self.hass.bus.async_listen(EVENT_STATE_CHANGED, changed)
 
-    async def _window(self, *, hour: bool = True) -> Counts:
+    async def _window(self, *, hour: bool = True, step: float = WINDOW_STEP) -> Counts:
         """The requests per server from the step on (less IN_FLIGHT_GRACE)
         while the new mode settles and runs for an hour (RV-OA-T1c K8;
         hour=False: only while it settles). A remaining risk with the bridge
@@ -1304,9 +1331,30 @@ class ModeHarness:
         await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
         mark = self.counts()
         await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
+        self.window_step = 0.0
         if hour:
-            await self.advance(WINDOW_SECONDS, step=WINDOW_STEP)
+            await self.advance(WINDOW_SECONDS, step=step)
+            self.window_step = step
         return self.counts() - mark
+
+    async def complete_local_scan(self) -> float:
+        """Let the local scan go on with each timer at its own test time
+        until a step of SCAN_STEP reads no path not read before, at most
+        SCAN_LIMIT; returns the test time it took (register_only of
+        change)."""
+        ordered = self.bridge.ordered
+        self.bridge.ordered = True
+        waited = 0.0
+        try:
+            while waited < SCAN_LIMIT:
+                seen = _paths(self.local.reads)
+                await self.advance(SCAN_STEP, step=SCAN_STEP)
+                waited += SCAN_STEP
+                if not _paths(self.local.reads) - seen:
+                    break
+        finally:
+            self.bridge.ordered = ordered
+        return waited
 
     async def change(
         self,
@@ -1317,6 +1365,7 @@ class ModeHarness:
         restart: bool | Iterable[str] = True,
         hour_between: bool = True,
         between_only: bool = False,
+        register_only: bool = False,
     ) -> TransitionEvidence:
         """Run the steps of a change and gather its evidence for P1-P11:
         the register before, between two steps and after, the requests per
@@ -1329,8 +1378,13 @@ class ModeHarness:
         not run for an hour, for the checks of the end only; between_only:
         the steps but the last, each with its hour, for the checks of the
         states between two steps only: the evidence holds them in
-        ``between``, its register before stands for the end)."""
+        ``between``, its register before stands for the end); register_only:
+        the change is checked for P10 and P10a only, its hours run in steps
+        of REGISTER_WINDOW_STEP and the local scan is completed after the last
+        one (complete_local_scan, ``scan_waited``)."""
         steps = tuple(steps)
+        window_step = REGISTER_WINDOW_STEP if register_only else WINDOW_STEP
+        self.scan_waited = 0.0
         start = self.current_mode()
         read = len(self.local.reads)
         first = len(caplog.records) if caplog is not None else 0
@@ -1346,7 +1400,9 @@ class ModeHarness:
                     break
                 refreshed = len(self.refreshes)
                 await self.run_step(step)
-                window = await self._window(hour=last or hour_between)
+                window = await self._window(hour=last or hour_between, step=window_step)
+                if last and register_only:
+                    self.scan_waited = await self.complete_local_scan()
                 evidence = self._evidence(
                     before, self.register(), window, samples, caplog, first
                 )
@@ -1355,6 +1411,7 @@ class ModeHarness:
                 evidence.start = start
                 evidence.app_refreshes = len(self.refreshes) - refreshed
                 evidence.app_has_other_bindings = self._app_serves_more()
+                evidence.window_step = self.window_step
                 if index < len(steps) - 1:
                     between.append(evidence)
         finally:
@@ -1368,6 +1425,7 @@ class ModeHarness:
                 between=tuple(between),
             )
         evidence.between = tuple(between)
+        evidence.scan_waited = self.scan_waited
         evidence.read_locally = _paths(self.local.reads[read:])
         evidence.scanned = evidence.read_locally - _paths(self.local.reads[:read])
         evidence.unavailable = frozenset(self._unavailable)
@@ -1881,6 +1939,12 @@ class TransitionEvidence:
     # local reads going on while reload and restart settle (the live entry
     # would have read them at the same time).
     read_later: frozenset[str] = frozenset()
+    # The test time the local scan went on before the reload (register_only
+    # of ModeHarness.change; 0: not run).
+    scan_waited: float = 0.0
+    # The step the hour of the change ran in (REGISTER_WINDOW_STEP for
+    # register_only, else WINDOW_STEP; 0: no hour ran).
+    window_step: float = 0.0
     # Paths the local access read first while the change ran (from its first
     # step to the end of its last window): its slow scan (P1).
     scanned: frozenset[str] = frozenset()
@@ -2289,7 +2353,7 @@ def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
     """A row the slow local reads add: a local single entity, a sensor of
     the local plant with its per-source pair (``:source_local``/``_cloud``)
     or a row of SLOW_LOCAL_ROWS (the heat demand, a list of texts the
-    stub answers typed since OA-T1d)."""
+    stub answers typed since OA-T1d; the counts of starts)."""
     unique_id = key[1]
     return (
         ":local_only:" in unique_id

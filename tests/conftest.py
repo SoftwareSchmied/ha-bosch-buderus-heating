@@ -1,13 +1,20 @@
 """Explicit compatibility fixtures for tests that inject a legacy runtime."""
 
+import functools
 import ipaddress
 import logging
 import os
+import sys
 from collections.abc import Callable, Iterator
-from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, call, patch
+from weakref import WeakKeyDictionary
 
 import aiohttp
 import pytest
+from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers import translation as translation_helper
 from hypothesis import settings as hypothesis_settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 
@@ -141,6 +148,156 @@ async def _no_real_lookup(self, host, port, traces=None):
 def no_real_network():
     with patch.object(aiohttp.TCPConnector, "_resolve_host", _no_real_lookup):
         yield
+
+
+def forget_resolver_calls() -> None:
+    """Clear the calls of the resolver mock of the Home Assistant test plugin.
+
+    Its fixture mock_zeroconf_resolver patches the resolver of Home
+    Assistant's client sessions once per worker; each call keeps its
+    arguments, so the Home Assistant of every test that built a client
+    session stayed alive until the worker ended (a whole runtime per test:
+    workers of 2.4 to 4.8 GB and out-of-memory kills on 29 and 30 Dec 2026).
+    The answer (return_value) stays."""
+    resolver = aiohttp_client._async_make_resolver
+    if isinstance(resolver, Mock):
+        resolver.reset_mock()
+
+
+def forget_translation_calls() -> None:
+    """Clear the calls of the translation mock of the Home Assistant test
+    plugin, keeping what its eviction needs.
+
+    Its module fixture evict_faked_translations wraps the reading of the
+    component strings in a mock and, when the module ends, evicts the
+    strings of every integration of its calls that is not one of Home
+    Assistant's own. Each call keeps its arguments, the Home Assistant of the
+    test and its integrations among them: every test of a module stayed alive
+    until the module ended (test_mode_harness: about 5 MB a test, 1.3 GB in
+    one worker). The calls are replaced by ones that keep only the
+    components and the file path of each integration."""
+    strings = translation_helper._async_get_component_strings
+    if not isinstance(strings, Mock):
+        return
+    kept = [
+        call(
+            None,
+            None,
+            set(entry.args[2]),
+            {
+                domain: SimpleNamespace(file_path=integration.file_path)
+                for domain, integration in entry.args[3].items()
+                if domain in entry.args[2]
+            },
+        )
+        for entry in strings.mock_calls
+        if len(entry.args) >= 4
+    ]
+    strings.reset_mock()
+    strings.mock_calls.extend(kept)
+
+
+def forget_source_ip_calls() -> None:
+    """Clear the calls of the mock of async_get_source_ip the test plugin
+    puts in for the whole run (each keeps the Home Assistant it was asked
+    with); the answer stays."""
+    network = sys.modules.get("homeassistant.components.network.util")
+    source_ip = getattr(network, "async_get_source_ip", None)
+    if isinstance(source_ip, Mock):
+        source_ip.reset_mock()
+
+
+_SINGLETON_CACHES: dict[str, object] = {"modules": -1, "caches": ()}
+
+
+def singleton_caches() -> tuple[functools._lru_cache_wrapper, ...]:
+    """The caches of one entry (lru_cache(maxsize=1)) in the loaded modules
+    of Home Assistant; looked up again when modules were loaded since."""
+    loaded = len(sys.modules)
+    if _SINGLETON_CACHES["modules"] != loaded:
+        found: dict[int, functools._lru_cache_wrapper] = {}
+        for name, module in list(sys.modules.items()):
+            if not name.startswith("homeassistant") or module is None:
+                continue
+            for value in list(vars(module).values()):
+                if (
+                    isinstance(value, functools._lru_cache_wrapper)
+                    and value.cache_parameters()["maxsize"] == 1
+                ):
+                    found[id(value)] = value
+        _SINGLETON_CACHES["modules"] = loaded
+        _SINGLETON_CACHES["caches"] = tuple(found.values())
+    caches = _SINGLETON_CACHES["caches"]
+    assert isinstance(caches, tuple)
+    return caches
+
+
+def forget_singleton_caches() -> None:
+    """Empty the caches of one entry of Home Assistant.
+
+    Its helpers keep the last Home Assistant they were asked with in a cache
+    of one entry (the registries, the translation cache, entity_sources, the
+    notifications, the resolver and others): every cache last used by
+    another test kept that test's Home Assistant with its whole runtime
+    until a test of a later module used it (test_mode_harness: 12 of 20
+    alive). An empty cache only asks hass.data again."""
+    for cache in singleton_caches():
+        cache.cache_clear()
+
+
+_WEAK_REGISTRIES: dict[str, object] = {"modules": -1, "registries": ()}
+
+
+def weak_registries() -> tuple[WeakKeyDictionary, ...]:
+    """The module registries of the integration that hold what they keep
+    per coordinator in a WeakKeyDictionary; looked up again when modules were
+    loaded since."""
+    loaded = len(sys.modules)
+    if _WEAK_REGISTRIES["modules"] != loaded:
+        found: dict[int, WeakKeyDictionary] = {}
+        for name, module in list(sys.modules.items()):
+            if not name.startswith("custom_components.") or module is None:
+                continue
+            for value in list(vars(module).values()):
+                if isinstance(value, WeakKeyDictionary):
+                    found[id(value)] = value
+        _WEAK_REGISTRIES["modules"] = loaded
+        _WEAK_REGISTRIES["registries"] = tuple(found.values())
+    registries = _WEAK_REGISTRIES["registries"]
+    assert isinstance(registries, tuple)
+    return registries
+
+
+def forget_stopped_registries() -> None:
+    """Drop the entries of a stopped Home Assistant from the weak registries
+    of the integration.
+
+    A registry is weak in its coordinator, but what it keeps (a monitor with
+    its store, a tracker) holds the Home Assistant, whose data still hold the
+    coordinator once the test has stopped it: the entry never went, and with
+    it the whole runtime of the test stayed alive until the worker ended
+    (test_mode_harness: one per test, 27 after 66 tests). Entries of a Home
+    Assistant that still runs stay."""
+    for registry in weak_registries():
+        for key in list(registry.keys()):
+            hass = getattr(key, "hass", None)
+            if isinstance(hass, HomeAssistant) and hass.state is CoreState.stopped:
+                registry.pop(key, None)
+
+
+@pytest.fixture(autouse=True)
+def resolver_calls_forgotten() -> Iterator[None]:
+    """After each test: no Home Assistant of it stays in a mock of the test
+    plugin or a cache of Home Assistant that outlives the test
+    (forget_resolver_calls, forget_translation_calls, forget_source_ip_calls,
+    forget_singleton_caches, forget_stopped_registries; OA-T1d-S29,
+    OA-T1d-S34, OA-T1d-S35)."""
+    yield
+    forget_resolver_calls()
+    forget_translation_calls()
+    forget_source_ip_calls()
+    forget_singleton_caches()
+    forget_stopped_registries()
 
 
 @pytest.fixture(autouse=True)

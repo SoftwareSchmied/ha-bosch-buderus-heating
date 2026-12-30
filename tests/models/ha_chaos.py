@@ -332,7 +332,7 @@ _LOST_SCHEMA: Final = r": (unit \S+|state_class \S+|device_class \S+) -> None$"
 _HALVES: Final = r"^(reload|restart): (no object |rows )"
 MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {
     "T02": {"P9": _NO_CALL, "P10": _HALVES},
-    "T05": {"P3": _LOST_SCHEMA, "P10": _HALVES},
+    "T05": {"P10": _HALVES},
     "T06": {
         "P1": _NO_OBJECT,
         "P3": _LOST_CLASS,
@@ -518,29 +518,10 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # and P10 after a reload or new start, P1 after a later cloud change,
     # INV-23): its statistics sensors and local single entities stay (BA-1),
     # a local single entity no source delivers any more is a stand-in at once.
-    Gap(
-        "P3",
-        "OA-T1d",
-        "a reading of the local plant view gets a state class once the app "
-        "serves it: the documents of the test plant carry no type and no "
-        "unitOfMeasure (follow-up OA-T1d-N7; with both the gap is gone)",
-        # The cloud change lets the local plant view serve the readings alone
-        # (they lose the state class, the next gap); the app that joins later
-        # gives it back. After remove_app and a reload or new start the same
-        # finding depends on whether the reading is read again before the
-        # app joins (its object without a source keeps the stored schema).
-        (
-            "AL",
-            (
-                "cloud_change_to_open_web_api",
-                "remove_app",
-                "remove_open_web_api",
-                "add_app",
-            ),
-        ),
-        steps=frozenset({"add_app", "cloud_change_to_app"}),
-        pattern=r"new statistic",
-    ),
+    # P3 "new statistic" (AL: cloud_change_to_open_web_api, remove_app,
+    # remove_open_web_api, add_app: a reading of the local plant view got a
+    # state class once the app served it) holds since the documents of the
+    # test plant carry type and unitOfMeasure (OA-T1d-S32).
     Gap(
         "P3",
         "OA-ON",
