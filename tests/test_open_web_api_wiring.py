@@ -331,7 +331,7 @@ async def test_oa_5a_s16_firmware_and_request_start_the_discovery_anew(
         async_run=AsyncMock(return_value=DiscoveryResult("not_due", shape=None))
     )
     owa.__dict__.update(
-        _discovery=discovery, inventory=inventory, gateway=Gateway(GATEWAY)
+        _discovery=discovery, inventory=inventory, gateway=Gateway(GATEWAY), hass=hass
     )
     assert set(await owa._discover_resources(fresh=True)) == {SETPOINT}
     discovery.async_run.assert_awaited_once_with(fresh=True)

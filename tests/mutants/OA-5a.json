@@ -658,8 +658,8 @@
       "id": "M-OA-5a-57",
       "description": "RV-OA-5a-2 W1 (X2): the cycle no longer follows the plan",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        self._hold_unoffered()\n        self._follow_plan()\n        return data\n",
-      "replace": "        self._hold_unoffered()\n        return data\n",
+      "search": "        self._note_refused(before, data)\n        self._follow_plan()\n        return data\n",
+      "replace": "        self._note_refused(before, data)\n        return data\n",
       "killers": [
         "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
       ]

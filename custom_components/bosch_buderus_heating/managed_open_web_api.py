@@ -206,6 +206,11 @@ ALONG_VALID_SECONDS: Final = 15.0
 # The answers to the probe while unavailable that show the gateway answering
 # although the path refused (a refusal before sending has the status 0).
 PROBE_ANSWERED: Final = frozenset({403, 404, 406})
+# OA-ON-2-S03: per gateway the paths of the app's descriptions the Open Web
+# API refused (PROBE_ANSWERED) before any reading of its own, over new starts
+# of the source; a discovery that finds one takes it back.
+REFUSED: Final[HassKey[dict[str, set[str]]]] = HassKey(f"{DOMAIN}.open_web_api_refused")
+_REFUSALS: Final = frozenset(f"http_{status}" for status in PROBE_ANSWERED)
 
 
 def source_offered() -> bool:
@@ -1423,15 +1428,35 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             raise RequestDeferred("The gate held the discovery back")
         if result.state == "failed":
             raise PointTError(f"The discovery ended early: {result.reason}")
+        refused = self._refused()
+        for path in refused.intersection(result.found):
+            refused.discard(path)
+            self._negative_until.pop(path, None)
         if options.get("rediscovery"):
             return dict(result.found)
-        stored = (
-            self.inventory.resources(self.gateway.gateway_id) if self.inventory else {}
-        )
+        stored = {
+            path: resource
+            for path, resource in (
+                self.inventory.resources(self.gateway.gateway_id)
+                if self.inventory
+                else {}
+            ).items()
+            if path not in refused
+        }
         discovered = {**stored, **self._opted_in_shown(stored), **result.found}
         if result.state == "complete":
             self._plan_after_discovery(discovered, result.shape)
         return discovered
+
+    def _expected_resources(self) -> dict[str, Resource]:
+        """OA-ON-2-S03: a refused path of the app's description is no part the
+        discovery of the Open Web API misses (no search, no warning)."""
+        refused = self._refused()
+        return {
+            path: resource
+            for path, resource in super()._expected_resources().items()
+            if path not in refused
+        }
 
     def _opted_in_shown(self, stored: Mapping[str, Resource]) -> dict[str, Resource]:
         """R-39: the inventory keeps no value of an opt-in diagnostic. Where
@@ -1499,10 +1524,51 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             # K-1: the new source starts at once; its start reads take the
             # place of this cycle (no main reading twice).
             return self.data
+        before = dict(self.data or {})
+        self._hold_refused()
         data = await super()._async_update_data()
         self._hold_unoffered()
+        self._note_refused(before, data)
         self._follow_plan()
         return data
+
+    def _refused(self) -> set[str]:
+        """The paths of the app's descriptions the Open Web API refused."""
+        return self.hass.data.setdefault(REFUSED, {}).setdefault(
+            self.gateway.gateway_id, set()
+        )
+
+    def _note_refused(self, before: Mapping[str, Any], data: Any) -> None:
+        """OA-ON-2-S03: a path of the app's description that this source had
+        not read yet and the Open Web API refused (403/404/406; the gateway's
+        energy collections after a change from the app) is not read again
+        until a discovery of the Open Web API finds it (_hold_refused), also
+        after a new start of the source, and its stored description does not
+        stand for a discovery (it would show the app's old values as a fresh
+        reading, P12). The energy shows in the series of the recordings."""
+        if not isinstance(data, Mapping) or self.inventory is None:
+            return
+        gateway_id = self.gateway.gateway_id
+        refused = self._refused()
+        for path, snapshot in data.items():
+            old = before.get(path)
+            if (
+                old is not None
+                and old.last_error_category == "startup_inventory"
+                and snapshot.last_error_category in _REFUSALS
+                and self.inventory.origin(gateway_id, path) is None
+            ):
+                refused.add(path)
+        self._hold_refused()
+
+    def _hold_refused(self) -> None:
+        """The refused paths wait like a reading refused before (the pause of
+        a 404); a new start of the source keeps them waiting."""
+        now = _plant_clock.monotonic()
+        for path in self._refused() & set(self.resources):
+            if self._negative_until.get(path, 0.0) <= now:
+                pause = self._refusal_pause(path, 404).total_seconds()
+                self._negative_until[path] = now + pause
 
     def _early_reads(
         self,
