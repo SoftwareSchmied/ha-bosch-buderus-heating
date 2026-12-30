@@ -36,8 +36,8 @@
       "id": "M-R5-2",
       "description": "a request the gate held back counts as skipped for the cycle: its readings turn stale",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                deferred = True\n                break\n",
-      "replace": "                deferred = False\n                break\n",
+      "search": "                attempted_paths.difference_update(chunk)\n                deferred = True\n",
+      "replace": "                attempted_paths.difference_update(chunk)\n                deferred = False\n",
       "killers": [
         "tests/test_read_plan.py::test_r5_s04_readings_after_a_request_held_back_keep_their_values"
       ]

@@ -5388,18 +5388,17 @@ class BoschBuderusDataUpdateCoordinator(
             except RequestDeferred:
                 # Not sent: as with the cycle budget, the readings keep their
                 # values (one interval longer) and come first in the next cycle;
-                # no failure counts. An explicit refresh tries its other
-                # requests (RV-OA-5a W5: in level low its settings).
+                # no failure counts. The requests of other purposes still go to
+                # the gate unless it held back the whole cycle (OA-P-19).
                 attempted_paths.difference_update(chunk)
-                if self.read_cycle.explicit:
+                deferred = True
+                if self.read_cycle.goes_on():
                     self.read_cycle.deferred(chunk, attempted_at)
-                    deferred = True
                     continue
                 self.read_cycle.deferred(
                     (path for path in paths if path not in attempted_paths),
                     attempted_at,
                 )
-                deferred = True
                 break
             except AuthenticationError as err:
                 self._record_chunk_failure(
@@ -8141,7 +8140,8 @@ class BoschBuderusDataUpdateCoordinator(
 
         This holds only while the group keeps making progress: once none of
         its paths was read for one period of the group and one wake-up, the
-        group starts over and every path is read again. A group that stays
+        group starts over, forgets what it got (OA-P-19: a later read does not
+        bring it back) and every path is read again. A group that stays
         incomplete (another of its paths keeps failing) therefore never keeps
         a path unread until its value expires, while a group split over
         several budget-limited cycles still reads each path once. One wake-up
@@ -8164,6 +8164,8 @@ class BoschBuderusDataUpdateCoordinator(
         }
         limit = interval + self._tick_seconds
         if not read or now_monotonic - max(read.values()) >= limit:
+            self._budget_progress.pop(group, None)
+            self._spread_progress.pop(group, None)
             return interrupted
         return set(read) | interrupted
 

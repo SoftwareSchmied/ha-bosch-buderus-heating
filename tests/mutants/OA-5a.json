@@ -475,9 +475,9 @@
     {
       "id": "M-OA-5a-45",
       "description": "a held-back request ends an explicit refresh (its settings are not tried, RV-OA-5a W5)",
-      "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "                if self.read_cycle.explicit:\n                    self.read_cycle.deferred(chunk, attempted_at)\n                    deferred = True\n                    continue\n",
-      "replace": "",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if self.explicit or self._held is None:\n            return\n",
+      "replace": "        if self._held is None:\n            return\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
       ]

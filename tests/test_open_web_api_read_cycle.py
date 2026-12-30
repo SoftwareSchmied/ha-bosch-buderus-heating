@@ -52,6 +52,8 @@ from custom_components.bosch_buderus_heating.read_plan import (
     open_web_api_read_plan,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
+    HeldBack,
     Level,
     Purpose,
     RequestGate,
@@ -682,6 +684,66 @@ async def test_oa_i31_every_group_without_a_value_is_read_at_once_after_a_start(
         await _refresh(coordinator)
         assert sent == []  # exhausted: no request
         assert not any(_shown(coordinator, path) for path in wanted)
+        await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("reason", "goes_on"),
+    [
+        ("spacing", True),
+        (HELD_BY_LEVEL, True),
+        ("paused_access", False),
+        ("paused_gateway", False),
+        ("total_cap", False),
+        ("read_cap", False),
+        (None, False),
+    ],
+)
+async def test_oa_ll_s14_a_purpose_held_back_leaves_the_requests_of_the_others(
+    hass: HomeAssistant, reason: str | None, goes_on: bool
+) -> None:
+    """OA-LL-S14 (OA-P-19, RV-OA-LL round 9): the gate holds back the
+    settings of a cycle (the fault list first, spaced by an hour in
+    critical). Held back for their purpose alone (spacing, level) the
+    main readings of the same cycle are still read, and the settings are
+    asked once only (the gate is not asked again for them in this cycle);
+    the readings held back stay valid one interval longer. Held back for
+    the whole cycle (a pause, a cap of the book, a deferral without a
+    reason) nothing more is asked after it, as before."""
+    clock = Clock()
+    with owa_plant(hass, clock) as (coordinator, _cloud, sent):
+        recorded = coordinator.client.get_resources_bulk.side_effect
+        asked: list[Purpose] = []
+        held: set[str] = set()
+
+        async def bulk(gateway: str, paths: Any, subset: Subset = Subset.ALL) -> Any:
+            purpose = current_purpose()
+            asked.append(purpose)
+            if purpose is Purpose.POLL_SETTINGS:
+                held.update(paths)
+                raise HeldBack(reason) if reason else RequestDeferred("held")
+            return await recorded(gateway, paths, subset)
+
+        coordinator.client.get_resources_bulk.side_effect = bulk
+        for group in coordinator._poll_intervals:
+            coordinator._next_update[group] = clock.now
+        await _refresh(coordinator)
+        assert coordinator.last_update_success
+        first = asked.index(Purpose.POLL_SETTINGS)
+        fast = set(_groups(coordinator)[PollGroup.FAST])
+        core = {
+            path for _at, p, paths in sent if p is Purpose.POLL_CORE for path in paths
+        }
+        deferred = coordinator.read_cycle._deferred
+        if goes_on:
+            # A request of the main readings came after the held one.
+            assert Purpose.POLL_CORE in asked[first + 1 :], asked
+            assert fast <= core, sorted(fast - core)
+            assert asked.count(Purpose.POLL_SETTINGS) == 1, asked
+            assert not fast & set(deferred)
+        else:
+            assert asked[first + 1 :] == [], asked
+        assert held <= set(deferred), sorted(held - set(deferred))
         await coordinator.async_shutdown()
 
 

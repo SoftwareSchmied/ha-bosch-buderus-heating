@@ -1227,16 +1227,29 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         cycle and answer it without a second check of their age, so the
         bundling never adds a request, except once when a change during the
         cycle clears the stock (at most one request). What the last cycle
-        left in its stock goes back first (with its read time)."""
+        left in its stock goes back first (with its read time).
+
+        OA-P-19: the paths of the groups with the shortest interval form the
+        first queries (stable otherwise), so the readings deferred from
+        groups of an hour never push the settings of the main interval out
+        of the request of the main readings into one of the settings, which
+        the gate spaces by an hour in critical."""
         for path, entry in self._stock.items():
             self._along.setdefault(path, entry)
         along = self._fresh_along()
         self._stock = {path: along.pop(path) for path in paths if path in along}
+        interval = {
+            path: self._group_interval(group).total_seconds()
+            for group, items in self._paths_by_group.items()
+            for path in items
+        }
+        rest = sorted(
+            (path for path in paths if path not in self._stock),
+            key=lambda path: interval.get(path, 0.0),
+        )
         return (
             *super()._cycle_chunks(list(self._stock), size),
-            *super()._cycle_chunks(
-                [path for path in paths if path not in self._stock], size
-            ),
+            *super()._cycle_chunks(rest, size),
         )
 
     async def _async_read_chunk(

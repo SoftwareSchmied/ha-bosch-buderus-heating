@@ -475,6 +475,26 @@ async def test_budget_progress_counts_for_one_period_only(
         assert SUPPLY in cloud.reads(clock.now - 1, clock.now + 1)
 
 
+async def test_oa_p19_a_group_that_starts_over_forgets_what_it_got(
+    hass: HomeAssistant,
+) -> None:
+    """OA-P-19: once a group made no progress for one period and a wake-up
+    it starts over and forgets the paths it got; a later read of another of
+    its paths does not bring them back (in critical the settings group got
+    its last path with the settings an hour later, and the paths read with
+    the main readings before waited for it until their values expired)."""
+    clock = Clock()
+    coordinator, _cloud = _plant(hass, clock)
+    interval = coordinator._poll_intervals[PollGroup.FAST].total_seconds()
+    old = clock.now - interval - TICK
+    coordinator._budget_progress = {PollGroup.FAST: {SUPPLY: old}}
+    coordinator._spread_progress = {PollGroup.FAST: {ROOM_SETPOINT: old}}
+    assert coordinator._progress(PollGroup.FAST, clock.now) == set()
+    coordinator._budget_progress.setdefault(PollGroup.FAST, {})[DHW_TEMP] = clock.now
+    assert coordinator._progress(PollGroup.FAST, clock.now + TICK) == {DHW_TEMP}
+    assert PollGroup.FAST not in coordinator._spread_progress
+
+
 async def test_an_active_notification_is_read_every_minute(hass) -> None:
     clock = Clock()
     coordinator, cloud = _plant(hass, clock)
