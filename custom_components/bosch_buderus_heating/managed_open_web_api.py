@@ -1467,18 +1467,28 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self, resources: dict[str, Resource], **options: Any
     ) -> None:
         """P12 (RV-OA-LL round 10 point 3): a start from the stored inventory
-        (after a reload or a new start of Home Assistant) takes only paths of
-        the positive list that are not refused, as a discovery does: the
-        app's description of any other path (kept after a cloud change) gave
-        it a resource and derived rows the live view never makes (the
-        calculated supply overshoot). Their entities stay, unavailable."""
+        (after a reload or a new start of Home Assistant) takes no refused
+        path and of the paths outside the positive list only those the plant
+        has an entity for: the app's description of any other path (kept
+        after a cloud change) gave it a resource and derived rows the live
+        view never makes (the calculated supply overshoot). An entity of a
+        path outside the list keeps its object (P10), unavailable: such a
+        path is never asked and its stored description is no find."""
         refused = self._refused()
         offers = self.view_capabilities.gateway.offers
+        registered = set(
+            registered_paths(
+                self.hass,
+                self._config_entry.entry_id,
+                self.gateway.gateway_id,
+                resources,
+            )
+        )
         super().start_from_inventory(
             {
                 path: resource
                 for path, resource in resources.items()
-                if offers(path) and path not in refused
+                if path not in refused and (offers(path) or path in registered)
             },
             **options,
         )

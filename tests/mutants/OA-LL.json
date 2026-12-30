@@ -568,7 +568,7 @@
       "id": "M-OA-LL-50",
       "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: paths outside its positive list become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if offers(path) and path not in refused\n            },\n            **options,\n        )\n",
+      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path not in refused and (offers(path) or path in registered)\n            },\n            **options,\n        )\n",
       "replace": "        super().start_from_inventory(resources, **options)\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
@@ -578,8 +578,18 @@
       "id": "M-OA-LL-51",
       "description": "a start of the Open Web API from the stored inventory takes the refused paths again: the supply temperature the Open Web API refused is a resource after a reload (OA-ON-2-S03, RV-OA-LL round 10 point 3)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "                if offers(path) and path not in refused\n            },\n            **options,",
-      "replace": "                if offers(path)\n            },\n            **options,",
+      "search": "                if path not in refused and (offers(path) or path in registered)\n",
+      "replace": "                if offers(path) or path in registered\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-52",
+      "description": "a start of the Open Web API from the stored inventory takes every path of the app's description that is not refused: paths outside the positive list without an entity become resources (P12, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path not in refused and (offers(path) or path in registered)\n",
+      "replace": "                if path not in refused\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
       ]

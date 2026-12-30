@@ -824,11 +824,12 @@ async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
 ) -> None:
     """OA-ON-4-S18 (P12, RV-OA-LL round 10 point 3): after a change from AL
     to OL the stored inventory keeps the app's paths. A reload and a new
-    start of OL start the Open Web API from it with the paths of its
-    positive list only, without the refused ones, as its discovery does:
-    the app's description of the supply temperature (refused by the Open Web
-    API of the test plant) gave it a resource and the calculated supply
-    overshoot a row the live view never makes."""
+    start of OL start the Open Web API from it without the refused paths and,
+    outside its positive list, only with paths an entity shows (it keeps its
+    object, unavailable; P10): the app's description of the supply
+    temperature (refused by the Open Web API of the test plant) gave it a
+    resource and the calculated supply overshoot a row the live view never
+    makes."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     started: list[tuple[set[str], set[str], Any]] = []
     original = coordinator_module.BoschBuderusDataUpdateCoordinator.start_from_inventory
@@ -847,6 +848,8 @@ async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
     async with harness:
+        assert harness.entry is not None
+        entry_id = harness.entry.entry_id
         await harness.advance(300, step=60)
         await harness.run_step("cloud_change_to_open_web_api")
         assert harness.current_mode() == "OL"
@@ -867,6 +870,10 @@ async def test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths(
         assert len(started) > before
         for resources, refused, coordinator in started[before:]:
             offers = coordinator.view_capabilities.gateway.offers
-            assert {path for path in resources if not offers(path)} == set()
+            outside = {path for path in resources if not offers(path)}
+            shown = managed_open_web_api.registered_paths(
+                hass, entry_id, GATEWAY_ID, outside
+            )
+            assert outside == set(shown), outside - set(shown)
             assert "/heatSources/actualSupplyTemperature" in refused
             assert not resources & refused
