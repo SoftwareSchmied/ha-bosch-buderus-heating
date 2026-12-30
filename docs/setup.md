@@ -868,8 +868,9 @@ requested a pause: wait, then select **Submit**.
 ### Open Web API
 
 A key that is refused, a key that reaches no gateway, values that pause, a
-control that is not changeable through this access or **next change from**
-with a time: the causes and what helps are listed under
+control that is not changeable through this access, an entity that is
+unavailable under the Open Web API or **next change from** with a time: the
+causes and what helps are listed under
 [Common problems](open-web-api.md#common-problems). An expired or revoked key
 shows **Open Web API: new key needed**
 ([Renew the key](open-web-api.md#renew-the-key)).

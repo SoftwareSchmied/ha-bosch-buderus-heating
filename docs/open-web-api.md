@@ -203,15 +203,16 @@ changeable.
 
 A value that the Open Web API does not offer at all is unavailable under the
 Open Web API, for example time programs, holidays, the heating and setback
-temperature, boost and open window detection of a heating circuit, the start
-thresholds, the extra hot water setpoint and thermal disinfection of the hot
-water, season switching, silent mode and the compressor status. The same holds
-for a value that the Open Web API lists but your gateway refuses. These
-entities keep their entity ID and history, and no calculated value is created
-from such values. If the local access of a K40 delivers a value, it keeps
-showing it; with the app account everything is shown as before. The integration
-asks a refused value again once a day; as soon as the gateway delivers it, the
-entity shows it without a restart.
+temperature, the boost and open window detection switches of a heating circuit,
+the start thresholds, the extra hot water setpoint and thermal disinfection of
+the hot water, season switching, the settings of silent mode and the compressor
+status (the state of silent mode, the remaining boost time and the open window
+state stay). The same holds for a value that the Open Web API lists but your
+gateway refuses. These entities keep their entity ID and history, and no
+calculated value is created from such values. If the local access of a K40
+delivers a value, it keeps showing it; with the app account everything is shown
+as before. The integration asks a refused value again once a day; as soon as
+the gateway delivers it, the entity shows it without a restart.
 
 <!-- The list of the entities that are unavailable under the Open Web API
      follows here once its form is decided. -->

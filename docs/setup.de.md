@@ -965,7 +965,8 @@ Cloud um eine Pause gebeten hat: Warte und wähle dann **OK**.
 ### Open Web API
 
 Ein abgelehnter Schlüssel, ein Schlüssel, der kein Gateway erreicht, Werte, die
-pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, oder
+pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, eine
+Entität, die unter der Open Web API nicht verfügbar ist, oder
 **nächste Änderung ab** mit einer Uhrzeit: Ursachen und was hilft, stehen unter
 [Fehlerbilder](open-web-api.de.md#fehlerbilder). Ein abgelaufener oder
 widerrufener Schlüssel zeigt **Open Web API: neuer Schlüssel nötig**

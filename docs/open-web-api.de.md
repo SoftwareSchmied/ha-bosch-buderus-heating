@@ -218,16 +218,17 @@ Solltemperatur wird gezeigt, ist aber nicht änderbar.
 
 Ein Wert, den die Open Web API gar nicht anbietet, ist unter der Open Web API
 nicht verfügbar, zum Beispiel Zeitprogramme, Urlaube, Heiz- und
-Absenktemperatur, Boost und Fenster-offen-Erkennung eines Heizkreises, die
-Startschwellen, die Solltemperatur des Extra-Warmwassers und die thermische
-Desinfektion des Warmwassers, die Saisonumschaltung, der Silent Mode und der
-Status des Kompressors. Dasselbe gilt für einen Wert, den die Open Web API zwar
-nennt, den dein Gateway aber ablehnt. Diese Entitäten behalten Entitäts-ID und
-Verlauf, und aus solchen Werten entsteht kein berechneter Wert. Liefert der
-lokale Zugang eines K40 einen Wert, zeigt er ihn weiter; mit dem App-Konto wird
-alles wie vorher gezeigt. Einen abgelehnten Wert fragt die Integration einmal
-am Tag neu; sobald das Gateway ihn liefert, zeigt die Entität ihn ohne
-Neustart.
+Absenktemperatur, der Boost- und der Fenster-offen-Schalter eines Heizkreises,
+die Startschwellen, die Solltemperatur des Extra-Warmwassers und die thermische
+Desinfektion des Warmwassers, die Saisonumschaltung, die Einstellungen des
+Flüstermodus und der Status des Kompressors (Zustand des Flüstermodus,
+verbleibende Boost-Zeit und Fenster-offen-Zustand bleiben). Dasselbe gilt für
+einen Wert, den die Open Web API zwar nennt, den dein Gateway aber ablehnt.
+Diese Entitäten behalten Entitäts-ID und Verlauf, und aus solchen Werten
+entsteht kein berechneter Wert. Liefert der lokale Zugang eines K40 einen Wert,
+zeigt er ihn weiter; mit dem App-Konto wird alles wie vorher gezeigt. Einen
+abgelehnten Wert fragt die Integration einmal am Tag neu; sobald das Gateway
+ihn liefert, zeigt die Entität ihn ohne Neustart.
 
 <!-- Die Liste der Entitäten, die unter der Open Web API nicht verfügbar sind,
      folgt hier, sobald ihre Form entschieden ist. -->
