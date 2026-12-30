@@ -800,6 +800,8 @@ class ModeHarness:
         # The test time the last change with register_only let the local scan
         # go on (complete_local_scan).
         self.scan_waited = 0.0
+        # The step of the hour of the last window (_window; 0: none ran).
+        self.window_step = 0.0
         self._stack = ExitStack()
 
     # ------------------------------------------------------------ servers
@@ -1329,8 +1331,10 @@ class ModeHarness:
         await self.advance(IN_FLIGHT_GRACE, step=IN_FLIGHT_GRACE)
         mark = self.counts()
         await self.advance(SETTLE_SECONDS - IN_FLIGHT_GRACE, step=60)
+        self.window_step = 0.0
         if hour:
             await self.advance(WINDOW_SECONDS, step=step)
+            self.window_step = step
         return self.counts() - mark
 
     async def complete_local_scan(self) -> float:
@@ -1407,6 +1411,7 @@ class ModeHarness:
                 evidence.start = start
                 evidence.app_refreshes = len(self.refreshes) - refreshed
                 evidence.app_has_other_bindings = self._app_serves_more()
+                evidence.window_step = self.window_step
                 if index < len(steps) - 1:
                     between.append(evidence)
         finally:
@@ -1937,6 +1942,9 @@ class TransitionEvidence:
     # The test time the local scan went on before the reload (register_only
     # of ModeHarness.change; 0: not run).
     scan_waited: float = 0.0
+    # The step the hour of the change ran in (REGISTER_WINDOW_STEP for
+    # register_only, else WINDOW_STEP; 0: no hour ran).
+    window_step: float = 0.0
     # Paths the local access read first while the change ran (from its first
     # step to the end of its last window): its slow scan (P1).
     scanned: frozenset[str] = frozenset()

@@ -668,6 +668,16 @@
       ]
     },
     {
+      "id": "M-OA-T1d-68",
+      "description": "the hour of a register check runs in steps of a minute although the change chose the coarse step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                window = await self._window(hour=last or hour_between, step=window_step)\n",
+      "replace": "                window = await self._window(hour=last or hour_between, step=WINDOW_STEP)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
       "id": "M-OA-T1d-102",
       "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
       "file": "tests/helpers/mode_harness.py",

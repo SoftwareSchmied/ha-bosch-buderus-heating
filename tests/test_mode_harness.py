@@ -74,7 +74,6 @@ from tests.helpers.mode_harness import (
     SETTLE_SECONDS,
     STEPS,
     WAKE_WINDOW,
-    WINDOW_SECONDS,
     Counts,
     GoldenRequests,
     LocalServer,
@@ -2469,10 +2468,10 @@ async def test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead(
     )
     assert evidence.scan_waited >= SCAN_STEP, evidence.scan_waited
     assert evidence.read_later == frozenset(), sorted(evidence.read_later)[:5]
-    # The old bridge reads one or two local paths per step: measured 25
-    # requests in the steps of five minutes, 73 in steps of a minute.
-    steps = (WINDOW_SECONDS + SETTLE_SECONDS) / REGISTER_WINDOW_STEP
-    assert evidence.window.local <= 3 * steps, evidence.window
+    # The step itself: the local requests of the window follow the real time
+    # with the old bridge (alone 25 in steps of five minutes, 73 in steps of
+    # a minute, but 56 under load), so they are no measure of it.
+    assert evidence.window_step == REGISTER_WINDOW_STEP, evidence.window_step
 
 
 @pytest.mark.parametrize("step", [60.0, 10.0])
