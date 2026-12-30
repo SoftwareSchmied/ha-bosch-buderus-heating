@@ -35,6 +35,7 @@ import weakref
 from collections import Counter, deque
 from collections.abc import Callable, Coroutine, Iterable, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
@@ -45,6 +46,7 @@ import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import event as ha_event
 from homeassistant.helpers import storage
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -1072,6 +1074,24 @@ def budget_hint(harness: ModeHarness) -> str | None:
 HINT_SHARE = 0.7
 
 
+def couple_clocks(harness: ModeHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+    """couple_ha_time, and the timers of Home Assistant follow the test clock
+    too: they compute their moment with time.time, so with the time of Home
+    Assistant alone a timer would fire late (OA-P-19)."""
+    couple_ha_time(harness, monkeypatch)
+    bridge = harness.bridge
+
+    def utcnow() -> datetime:
+        return bridge.start + timedelta(seconds=bridge.elapsed)
+
+    def stamp() -> float:
+        return utcnow().timestamp()
+
+    monkeypatch.setattr(ha_event, "time", types.SimpleNamespace(time=stamp))
+    monkeypatch.setattr(ha_event, "time_tracker_timestamp", stamp)
+    monkeypatch.setattr(ha_event, "time_tracker_utcnow", utcnow)
+
+
 @pytest.mark.parametrize(
     ("share", "burst"),
     [
@@ -1104,15 +1124,16 @@ async def test_oa_p19_heavy_foreign_use_for_three_days(
     apart there (less half a wake-up, plan 3.7) and at most 3 main intervals
     and a wake-up, shorter than their validity: the settings, spaced by an
     hour in critical and read first, do not hold them back (RV-OA-LL round
-    9). The time of Home Assistant follows the test clock (couple_ha_time),
-    so a value whose validity ends does become unavailable."""
+    9). The time of Home Assistant and its timers follow the test clock
+    (couple_clocks), so a value whose validity ends does become unavailable
+    and no timer fires late."""
     async with long_run(
         hass,
         "O",
         hass_storage=hass_storage,
         tmp_path=tmp_path,
         monkeypatch=monkeypatch,
-        prepare=lambda harness: couple_ha_time(harness, monkeypatch),
+        prepare=lambda harness: couple_clocks(harness, monkeypatch),
     ) as (harness, book):
         assert harness.entry is not None
         levels: list[tuple[float, str]] = []
@@ -1257,11 +1278,15 @@ def forget_store_writes() -> None:
             patched.reset_mock()
 
 
-def held_managers(hass: HomeAssistant) -> tuple[int, list[str]]:
+def held_managers(
+    hass: HomeAssistant,
+) -> tuple[int, list[str], list[tuple[bool, bool]]]:
     """The recordings managers alive after a collection and, if one of them
-    no longer serves the gateway, the path to it from the loaded modules
-    (RV-OA-LL round 9 B: a run holds one; another holds a run before). Only
-    weak references outlive this call, so the test holds none of them."""
+    no longer serves the gateway, the path to it from the loaded modules and
+    for each such one whether it is stopped and belongs to the Home
+    Assistant of this test (RV-OA-LL round 9 B: a run holds one;
+    another holds a run before). Only weak references outlive this call, so
+    the test holds none of them."""
     gc.collect()
     alive = [
         weakref.ref(held)
@@ -1272,7 +1297,8 @@ def held_managers(hass: HomeAssistant) -> tuple[int, list[str]]:
     older = [ref() for ref in alive]
     held_on = [held for held in older if held is not None and held is not serving]
     del older, serving
-    return len(alive), (path_from_modules(held_on[0]) if held_on else [])
+    path = path_from_modules(held_on[0]) if held_on else []
+    return len(alive), path, [(held.stopped, held.hass is hass) for held in held_on]
 
 
 def path_from_modules(target: object) -> list[str]:
@@ -1435,6 +1461,7 @@ async def test_oa_p21_a_week_holds_its_memory(
     sizes: list[dict[str, int]] = []
     managers: list[int] = []
     manager_paths: list[list[str]] = []
+    managers_stopped: list[list[tuple[bool, bool]]] = []
     snapshots: list[tracemalloc.Snapshot] = []
     purposes: Counter[str] = Counter()
     recorded: dict[str, int] = {}
@@ -1480,8 +1507,9 @@ async def test_oa_p21_a_week_holds_its_memory(
                     totals.append(held)
                     samples.append(product_memory(snapshot))
                     sizes.append(held_sizes(harness))
-                    count, path = held_managers(hass)
+                    count, path, stopped = held_managers(hass)
                     managers.append(count)
+                    managers_stopped.append(stopped)
                     if path:
                         manager_paths.append(path)
                     # The first and the last are compared.
@@ -1513,6 +1541,7 @@ async def test_oa_p21_a_week_holds_its_memory(
         sizes=sizes,
         managers=managers,
         manager_paths=manager_paths,
+        managers_stopped=managers_stopped,
         grown=[
             (stat.size_diff, stat.count_diff, [str(frame) for frame in stat.traceback])
             for stat in grown[:12]
