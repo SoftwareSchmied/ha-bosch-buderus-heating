@@ -136,8 +136,17 @@ from custom_components.bosch_buderus_heating.local_transport import (
 )
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.session_manager import TokenManager
+
+# recordings.sensor is imported before any harness patches
+# recordings.manager.RecordingsManager: loaded first under the patch (the
+# sensor platform of the first harness of a worker), it bound the harness's
+# method to that name and kept the harness and its Home Assistant until the
+# worker ended (OA-T1d-S30).
 from custom_components.bosch_buderus_heating.recordings import (
     manager as recordings_manager,
+)
+from custom_components.bosch_buderus_heating.recordings import (
+    sensor as recordings_sensor,  # noqa: F401
 )
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry

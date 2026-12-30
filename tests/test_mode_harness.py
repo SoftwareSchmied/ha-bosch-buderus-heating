@@ -18,12 +18,13 @@ import asyncio
 import itertools
 import logging
 import re
+import sys
 import threading
 import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, time, timedelta
-from types import SimpleNamespace
+from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
 from unittest.mock import patch
 
@@ -2811,3 +2812,33 @@ async def test_the_local_scheduler_waits_on_the_test_clock(
     scheduler._workers["/x"].cancel()
     forever.cancel()
     await asyncio.wait((forever, scheduler._workers["/x"]))
+
+
+def _held_harness_methods() -> list[str]:
+    """Names in loaded modules bound to a method of a ModeHarness."""
+    return [
+        f"{name}.{attribute}"
+        for name, module in list(sys.modules.items())
+        if isinstance(module, ModuleType)
+        for attribute, value in list(vars(module).items())
+        if isinstance(value, MethodType) and isinstance(value.__self__, ModeHarness)
+    ]
+
+
+async def test_oa_t1d_s30_no_module_keeps_a_method_of_a_harness_that_ended(
+    hass: Any,
+    enable_custom_integrations: Any,
+    hass_storage: Any,
+    tmp_path: Any,
+) -> None:
+    """OA-T1d-S30: while a harness runs it puts its own methods in place of
+    classes of the integration (the recordings manager, the manager of the
+    local pauses); once it ended no loaded module keeps one of them (the
+    sensor platform of the recordings, loaded first under the patch, kept the
+    first harness of each worker with its Home Assistant)."""
+    async with mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(300, step=60)
+        assert _held_harness_methods()
+    assert _held_harness_methods() == []

@@ -1,6 +1,6 @@
 {
   "package": "OA-T1d",
-  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 and 40 a row the local access of the end mode feeds (its path read) keeps its value when the last cloud goes (OA-T1d-N2, N3); 41 and 42 the kinds of a lost value cover their entity only; 43 a pair with the local source stays with the local access of the end mode, 44 a repeated wake at once waits on the test clock (OA-T1d-N4); 45 a loop parked for wakes at once in clock states in a row fails the test, 46 a real wait starts that count anew, 47 the count of wakes at once starts anew once the clock moved (OA-T1d-N5); 48 a clock state without parking starts the count of the spin guard anew, 49 a loop that asks for too little time in its last waits fails the test, 50 a parked wake at once ends within its step, 51 and 52 the units of the local test plant, 53 settle with each timer at its test time, 54 P10a with the rows calculated from paths read later (OA-T1d-N6). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 and 40 a row the local access of the end mode feeds (its path read) keeps its value when the last cloud goes (OA-T1d-N2, N3); 41 and 42 the kinds of a lost value cover their entity only; 43 a pair with the local source stays with the local access of the end mode, 44 a repeated wake at once waits on the test clock (OA-T1d-N4); 45 a loop parked for wakes at once in clock states in a row fails the test, 46 a real wait starts that count anew, 47 the count of wakes at once starts anew once the clock moved (OA-T1d-N5); 48 a clock state without parking starts the count of the spin guard anew, 49 a loop that asks for too little time in its last waits fails the test, 50 a parked wake at once ends within its step, 51 and 52 the units of the local test plant, 53 settle with each timer at its test time, 54 P10a with the rows calculated from paths read later (OA-T1d-N6); 55 the resolver mock of the test plugin keeps the Home Assistant of each test, 56 recordings.sensor keeps the first harness of a worker (OA-T1d-N7). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
   "mutants": [
     {
       "id": "M-OA-T1d-1",
@@ -534,6 +534,26 @@
       "killers": [
         "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
         "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-55",
+      "description": "the calls of the resolver mock of the test plugin are kept after a test again (each keeps the Home Assistant of its test until the worker ends)",
+      "file": "tests/conftest.py",
+      "search": "        resolver.reset_mock()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s29_a_test_leaves_no_home_assistant_behind"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-56",
+      "description": "recordings.sensor is no longer imported before the harness patches the recordings manager (the module keeps the first harness of a worker)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    sensor as recordings_sensor,  # noqa: F401\n",
+      "replace": "    manager as recordings_sensor,  # noqa: F401\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s30_no_module_keeps_a_method_of_a_harness_that_ended"
       ]
     },
     {

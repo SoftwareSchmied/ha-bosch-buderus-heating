@@ -4,10 +4,11 @@ import ipaddress
 import logging
 import os
 from collections.abc import Callable, Iterator
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
+from homeassistant.helpers import aiohttp_client
 from hypothesis import settings as hypothesis_settings
 from hypothesis.database import DirectoryBasedExampleDatabase
 
@@ -141,6 +142,28 @@ async def _no_real_lookup(self, host, port, traces=None):
 def no_real_network():
     with patch.object(aiohttp.TCPConnector, "_resolve_host", _no_real_lookup):
         yield
+
+
+def forget_resolver_calls() -> None:
+    """Clear the calls of the resolver mock of the Home Assistant test plugin.
+
+    Its fixture mock_zeroconf_resolver patches the resolver of Home
+    Assistant's client sessions once per worker; each call keeps its
+    arguments, so the Home Assistant of every test that built a client
+    session stayed alive until the worker ended (a whole runtime per test:
+    workers of 2.4 to 4.8 GB and out-of-memory kills on 29 and 30 Dec 2026).
+    The answer (return_value) stays."""
+    resolver = aiohttp_client._async_make_resolver
+    if isinstance(resolver, Mock):
+        resolver.reset_mock()
+
+
+@pytest.fixture(autouse=True)
+def resolver_calls_forgotten() -> Iterator[None]:
+    """After each test: no Home Assistant of it stays in the resolver mock of
+    the test plugin (forget_resolver_calls; OA-T1d-S29)."""
+    yield
+    forget_resolver_calls()
 
 
 @pytest.fixture(autouse=True)
