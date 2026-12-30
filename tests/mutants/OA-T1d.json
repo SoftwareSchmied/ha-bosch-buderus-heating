@@ -557,6 +557,26 @@
       ]
     },
     {
+      "id": "M-OA-T1d-57",
+      "description": "a register check no longer lets the local scan go on before the reload (read_later of the old bridge stays full; KL-R7-2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if last and register_only:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-58",
+      "description": "a register check runs its hour in steps of a minute again (the coarse window of TL-20 is gone)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        window_step = REGISTER_WINDOW_STEP if register_only else WINDOW_STEP\n",
+      "replace": "        window_step = WINDOW_STEP\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
       "id": "M-OA-T1d-102",
       "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
       "file": "tests/helpers/mode_harness.py",

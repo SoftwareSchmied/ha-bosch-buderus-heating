@@ -66,12 +66,15 @@ from tests.helpers.mode_harness import (
     CLOUD_OF,
     GATEWAY_ID,
     MODES,
+    REGISTER_WINDOW_STEP,
     RESTART_LIMIT,
     RESTART_STEP,
     RESTARTS,
+    SCAN_STEP,
     SETTLE_SECONDS,
     STEPS,
     WAKE_WINDOW,
+    WINDOW_SECONDS,
     Counts,
     GoldenRequests,
     LocalServer,
@@ -797,6 +800,7 @@ async def _run_row(
     hour_between: bool = True,
     between_only: bool = False,
     ordered: bool = False,
+    register_only: bool = False,
 ) -> TransitionEvidence:
     harness = mode_harness(
         hass,
@@ -816,6 +820,7 @@ async def _run_row(
             restart=restart,
             hour_between=hour_between,
             between_only=between_only,
+            register_only=register_only,
         )
     if not between_only:
         assert evidence.mode == t.end
@@ -880,7 +885,9 @@ async def test_every_change_of_the_table_keeps_its_register_on_reload_and_restar
     calls of P9) a reload of the entry or a new start keeps the register and
     adds no row, once the servers of the mode were asked again; the checks a
     row fails today are left to OA-T1c-S21."""
-    evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=(half,))
+    evidence = await _run_row(
+        hass, hass_storage, tmp_path, caplog, t, restart=(half,), register_only=True
+    )
     found = _found(t)
     failed = {
         name: texts
@@ -926,6 +933,7 @@ async def test_the_checks_found_today_still_fail(
         t,
         write=check == "P9",
         restart=(half,) if half else False,
+        register_only=check in RESTART_CHECKS,
     )
     checks = [check] if check in CHECKS else []
     failed = {
@@ -1222,6 +1230,7 @@ async def test_every_change_keeps_its_register_with_the_source_on(
         restart=(half,),
         source_on=True,
         hour_between=False,
+        register_only=True,
     )
     failed = {
         name: texts
@@ -1280,6 +1289,7 @@ async def test_the_checks_found_with_the_source_on_still_fail(
         restart=(half,) if half else False,
         source_on=True,
         hour_between=t.row in _HOUR_BETWEEN,
+        register_only=half is not None,
     )
     texts: dict[str, list[str]] = {}
     for name, found_texts in transition_failures(evidence, t.named, checks).items():
@@ -1674,6 +1684,7 @@ async def _oa_t_22(
             ("cloud_change_to_open_web_api", "cloud_change_to_app"),
             caplog=caplog,
             restart=restart,
+            register_only=bool(restart),
         )
     assert evidence.mode == "AL" and evidence.start == "AL"
     return evidence
@@ -2417,6 +2428,37 @@ async def test_oa_t1d_s22_a_coordinator_refreshes_on_the_whole_second_of_the_tes
 # query every 900 s and the recordings (14 of the start). Six hours took 15 to
 # 17 s and read the same per hour (72 bulk queries; TL-20, OA-T1d-N6).
 THREE_HOURS_OF_O: Final = {"/gateway/query": 36, "/recordings": 14}
+
+
+async def test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-T1d-S31 (TL-20 of the matrix, RV-OA-T1d round 7 KL-R7-2): a change
+    checked for its register only (P10, P10a) runs its hour in steps of five
+    minutes (a dozen refreshes of the app cloud instead of about sixty) and
+    lets the local scan go on with each timer at its own test time before
+    the reload, so the reload reads no path first that the live entry had
+    not read (read_later stays empty; with the old hour 57 paths here, 126
+    for T06 with the source off)."""
+    (t,) = [t for t in SOURCE_ON_ROWS if t.row == "T06"]
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        write=False,
+        restart=("reload",),
+        source_on=True,
+        hour_between=False,
+        register_only=True,
+    )
+    assert evidence.scan_waited >= SCAN_STEP, evidence.scan_waited
+    assert evidence.read_later == frozenset(), sorted(evidence.read_later)[:5]
+    # The old bridge reads one or two local paths per step: measured 25
+    # requests in the steps of five minutes, 73 in steps of a minute.
+    steps = (WINDOW_SECONDS + SETTLE_SECONDS) / REGISTER_WINDOW_STEP
+    assert evidence.window.local <= 3 * steps, evidence.window
 
 
 @pytest.mark.parametrize("step", [60.0, 10.0])
