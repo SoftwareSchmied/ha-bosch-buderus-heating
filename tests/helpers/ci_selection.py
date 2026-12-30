@@ -90,15 +90,19 @@ def split(
     return [sorted(part) for part in parts]
 
 
-def _names_documentation(node: ast.AST) -> bool:
-    """A string in the code (a docstring too) that names a documentation file."""
-    return any(
+def _names_file(item: ast.AST) -> bool:
+    """A string constant that names a documentation file (no web address)."""
+    return (
         isinstance(item, ast.Constant)
         and isinstance(item.value, str)
         and "://" not in item.value
         and any(_DOCS.search(word) for word in item.value.split())
-        for item in ast.walk(node)
     )
+
+
+def _names_documentation(node: ast.AST) -> bool:
+    """A string in the code (a docstring too) that names a documentation file."""
+    return any(_names_file(item) for item in ast.walk(node))
 
 
 def names_documentation(path: Path) -> bool:
@@ -149,65 +153,72 @@ class _Module:
                             self.defined[item.id] = statement
 
 
-def _uses(
-    node: ast.AST, module: _Module, reading: dict[str, set[str]], own: str
-) -> bool:
-    """The node uses a name that reads documentation: one of its own module
-    ``own``, an imported one, or an attribute of an imported module."""
+def _scan(
+    node: ast.AST, module: _Module, own: str
+) -> tuple[bool, set[tuple[str, str]]]:
+    """One walk through a top-level statement: whether a string in it names a
+    documentation file (_names_file), and the names it uses as
+    (module, name): one of its own module ``own``, an imported one, or an
+    attribute of an imported module."""
+    names = False
+    found: set[tuple[str, str]] = set()
     for item in ast.walk(node):
-        if isinstance(item, ast.Name):
-            source = module.imported.get(item.id, (own, item.id))
-            if source[1] is not None and source[1] in reading[source[0]]:
-                return True
+        if isinstance(item, ast.Constant):
+            names = names or _names_file(item)
+        elif isinstance(item, ast.Name):
+            module_name, name = module.imported.get(item.id, (own, item.id))
+            if name is not None:
+                found.add((module_name, name))
         elif isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name):
             source = module.imported.get(item.value.id)
-            if (
-                source is not None
-                and source[1] is None
-                and (item.attr in reading[source[0]])
-            ):
-                return True
-    return False
+            if source is not None and source[1] is None:
+                found.add((source[0], item.attr))
+    return names, found
 
 
 def documentation_tests(root: Path, files: Iterable[str]) -> set[str]:
     """The test files that read documentation: a string in the file names a
     documentation file, or a test uses a function, class or value of a
     helper, a script or another test file that does (through any number of
-    them)."""
+    them). Each file is parsed and each of its statements walked once."""
     paths = {
         path.relative_to(root).as_posix(): path
         for folder in ("tests", "scripts")
         for path in (root / folder).rglob("*.py")
         if "__pycache__" not in path.parts
     }
-    modules = {
-        name: _Module(ast.parse(path.read_bytes()), paths.keys())
-        for name, path in paths.items()
-    }
-    # Per module, its top-level names that read documentation.
-    reading: dict[str, set[str]] = {
-        name: {
-            local
-            for local, statement in module.defined.items()
-            if _names_documentation(statement)
+    trees = {name: ast.parse(path.read_bytes()) for name, path in paths.items()}
+    modules = {name: _Module(tree, paths.keys()) for name, tree in trees.items()}
+    named: set[str] = set()
+    # Per module, its top-level names that read documentation, and what the
+    # others use.
+    reading: dict[str, set[str]] = {}
+    uses: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    for name, tree in trees.items():
+        module = modules[name]
+        scanned = {
+            id(statement): _scan(statement, module, name) for statement in tree.body
         }
-        for name, module in modules.items()
-    }
+        if any(names for names, _ in scanned.values()):
+            named.add(name)
+        reading[name] = set()
+        for local, statement in module.defined.items():
+            names, used = scanned[id(statement)]
+            if names:
+                reading[name].add(local)
+            else:
+                uses[name, local] = used
     changed = True
     while changed:
         changed = False
-        for name, module in modules.items():
-            for local, statement in module.defined.items():
-                if local not in reading[name] and _uses(
-                    statement, module, reading, name
-                ):
-                    reading[name].add(local)
-                    changed = True
+        for (name, local), used in uses.items():
+            if local not in reading[name] and any(
+                item in reading.get(source, ()) for source, item in used
+            ):
+                reading[name].add(local)
+                changed = True
     return {
-        name
-        for name in files
-        if name in modules and (names_documentation(paths[name]) or reading[name])
+        name for name in files if name in modules and (name in named or reading[name])
     }
 
 
