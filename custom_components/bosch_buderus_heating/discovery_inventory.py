@@ -422,6 +422,23 @@ class DiscoveryInventory:
             if item.seen >= cutoff
         }
 
+    def expected(self, gateway_id: str, origin: str | None) -> dict[str, Resource]:
+        """The resources a discovery of ``origin`` is expected to find again
+        (the reference of the search for missing parts, P46). The app cloud
+        (None) expects only its own descriptions: a path only the Open Web
+        API described is no part the app ever gave (OA-ON-1: after a cloud
+        change back to the app it was searched in vain, with requests to the
+        app account). Another origin expects every description; its view
+        keeps the paths it offers."""
+        found = self.resources(gateway_id)
+        if origin is not None:
+            return found
+        return {
+            path: resource
+            for path, resource in found.items()
+            if self.origin(gateway_id, path) is None
+        }
+
     def templates(self, gateway_id: str) -> dict[str, Resource]:
         """Descriptions (no values) of every resource seen for this gateway,
         also beyond the age limit. Never a sign that a resource exists."""

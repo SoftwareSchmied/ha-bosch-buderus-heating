@@ -69,8 +69,8 @@
       "id": "M-R8-5",
       "description": "the expected parts of the inventory are not filtered by offers()",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "        return self.view_capabilities.gateway.offered(\n            self.inventory.resources(self.gateway.gateway_id)\n        )\n",
-      "replace": "        return dict(self.inventory.resources(self.gateway.gateway_id))\n",
+      "search": "        return self.view_capabilities.gateway.offered(\n            self.inventory.expected(self.gateway.gateway_id, self.inventory_origin)\n        )\n",
+      "replace": "        return dict(\n            self.inventory.expected(self.gateway.gateway_id, self.inventory_origin)\n        )\n",
       "killers": [
         "tests/test_capabilities.py::test_r8_s05_the_expected_parts_are_those_the_access_offers"
       ]

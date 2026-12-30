@@ -269,7 +269,7 @@ def test_r8_s05_the_expected_parts_are_those_the_access_offers() -> None:
     view = object.__new__(coordinator.BoschBuderusDataUpdateCoordinator)
     view.gateway = Gateway("gateway-1")
     stored = {MODE: "mode", CONTROL_TYPE: "type"}
-    view.inventory = SimpleNamespace(resources=lambda gateway_id: dict(stored))
+    view.inventory = SimpleNamespace(expected=lambda gateway_id, origin: dict(stored))
     assert view._expected_resources() == stored
     view.view_capabilities = _only(MODE)
     assert view._expected_resources() == {MODE: "mode"}

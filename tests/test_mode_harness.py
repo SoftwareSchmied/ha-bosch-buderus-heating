@@ -970,24 +970,8 @@ _ROWS_OF_A_CLOUD: Final = (
     r"(?![^']*:source_(cloud|local)')[^']*'\)$"
 )
 # OA-ON: what the Open Web API with its source still lacks (the table of
-# OA-ON) or logs.
-FAULT_DISCOVERY: Final = Found(
-    "OA-ON",
-    "the fault-resource discovery asks the Open Web API for a path only the app has",
-    r"^warning: Optional PointT fault-resource discovery failed; ",
-)
-FIRMWARE_LIST: Final = Found(
-    "OA-ON",
-    "the firmware update list asks the client of the Open Web API for a path "
-    "only the app has (AttributeError)",
-    r"^warning: The firmware update list could not be read \(AttributeError\); ",
-)
-MISSING_RESOURCES: Final = Found(
-    "OA-ON",
-    "after the cloud change back to the app 16 resources of the Open Web API "
-    "are missing",
-    r"^warning: 16 previously known PointT resources are missing after discovery \(",
-)
+# OA-ON). The fault-resource discovery, the firmware update list and the
+# parts missing after the change back to the app no longer log (OA-ON-1).
 APP_CONTROLS: Final = Found(
     "OA-ON",
     "the app's own controls (boost, boost duration) go unavailable without a "
@@ -1067,20 +1051,17 @@ LOCAL_SCHEMA_LOST: Final = Found(
     "(the documents of the test plant carry no type and no unitOfMeasure)",
     r"^sensor\.\w+: (unit \S+|state_class \S+|device_class \S+) -> None$",
 )
-_LOGGED: Final = (FAULT_DISCOVERY, FIRMWARE_LIST)
 SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T02": {"P1": (HEAT_DEMAND_LOST,), "P7": _LOGGED},
-    "T04": {"P1": (HEAT_DEMAND_LOST,), "P7": _LOGGED},
+    "T02": {"P1": (HEAT_DEMAND_LOST,)},
+    "T04": {"P1": (HEAT_DEMAND_LOST,)},
     "T06": {
         "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
         "P5": (APP_CONTROLS,),
-        "P7": _LOGGED,
     },
     "T08": {
         "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, RECORDINGS_NEW),
         "P5": (APP_CONTROLS,),
-        "P7": _LOGGED,
     },
     "T09": {
         "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
@@ -1092,36 +1073,29 @@ FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
     },
     "T10": {
         "P1": (APP_ROWS, SOURCE_PAIRS),
-        "P7": (MISSING_RESOURCES,),
     },
     "T11": {
         "P1": (APP_ROWS, SOURCE_PAIRS, LOCAL_SINGLE_NEW),
-        "P7": (MISSING_RESOURCES,),
     },
     "T12": {
         "P1": (RECORDINGS_NEW,),
-        "P7": _LOGGED,
     },
     "T13": {
         "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE),
         "P5": (APP_CONTROLS,),
-        "P7": _LOGGED,
     },
     "T14": {
         "P1": (APP_ROWS,),
-        "P7": (MISSING_RESOURCES,),
     },
-    "T17": {"P5": (APP_CONTROLS,), "P7": _LOGGED},
-    "T18": {"P7": _LOGGED},
-    "T18b": {"P7": _LOGGED},
-    "T19": {"P1": (ADDED_LOCAL_LOST,), "P7": (*_LOGGED, MISSING_RESOURCES)},
-    "T20": {"P7": _LOGGED},
+    "T17": {"P5": (APP_CONTROLS,)},
+    "T19": {"P1": (ADDED_LOCAL_LOST,)},
 }
 # The kinds a row shows only after the hour of its state between two steps
-# (the firmware update list is asked for in that hour; the local single
-# entities of T11 exist only in its state between): their strict xfail runs
-# the change with that hour (OA-T1d-S03).
-_HOUR_BETWEEN: Final = frozenset({"T11", "T18", "T18b", "T19"})
+# (the local single entities of T11 exist only in its state between; T19
+# keeps the hour it was measured with): their strict xfail runs the change
+# with that hour (OA-T1d-S03). T18 and T18b needed it for the firmware
+# update list only, which the Open Web API no longer asks (OA-ON-1).
+_HOUR_BETWEEN: Final = frozenset({"T11", "T19"})
 
 
 def _unknown_on(t, failed: Mapping[str, list[str]]) -> dict[str, list[str]]:
@@ -1443,7 +1417,10 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         ],
         "P1": ["new: ('sensor', '000123:recordings:x')"],
     }
+    # The warning of the fault-resource discovery is no kind any more
+    # (OA-ON-1): a finding again.
     assert _unknown_on(t, failed) == {
+        "P7": ["warning: Optional PointT fault-resource discovery failed; x"],
         "P5 (between, step 1)": ["climate.heating_heating_circuit_1: unavailable"],
         "P1": ["new: ('sensor', '000123:recordings:x')"],
     }

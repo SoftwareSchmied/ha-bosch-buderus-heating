@@ -46,6 +46,7 @@ from .device import device_info_for_resource
 from .firmware_updates import (
     READ_INTERVAL,
     FirmwareUpdateTracker,
+    firmware_list_offered,
     firmware_update_tracker,
 )
 from .held_readings import cloud_usable
@@ -117,7 +118,10 @@ def track_firmware_controls(
     platform: Platform,
 ) -> None:
     """Add the control of ``platform`` once the list allows it (or at once
-    if it exists from before); it keeps the list read while it is shown."""
+    if it exists from before); it keeps the list read while it is shown.
+    None for a view whose cloud account lacks the list (OA-ON-1)."""
+    if not firmware_list_offered(coordinator):
+        return
     tracker = firmware_update_tracker(coordinator)
     entry.async_on_unload(tracker.attach())
     switch = platform is Platform.SWITCH

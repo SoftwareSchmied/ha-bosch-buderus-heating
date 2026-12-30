@@ -35,7 +35,11 @@ from . import BoschBuderusConfigEntry
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
-from .firmware_updates import FirmwareUpdateTracker, firmware_update_tracker
+from .firmware_updates import (
+    FirmwareUpdateTracker,
+    firmware_list_offered,
+    firmware_update_tracker,
+)
 from .firmware_watch import firmware_values
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt.firmware_updates import (
@@ -72,7 +76,10 @@ def _track_firmware_update(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Read the list while the gateway is shown; add the entity once the
-    first usable answer arrives, or at once if it exists from before."""
+    first usable answer arrives, or at once if it exists from before; none
+    for a view whose cloud account lacks the list (OA-ON-1)."""
+    if not firmware_list_offered(coordinator):
+        return
     tracker = firmware_update_tracker(coordinator)
     entry.async_on_unload(tracker.attach())
     if (
