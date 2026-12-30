@@ -1,6 +1,6 @@
 {
   "package": "OA-LL",
-  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle), M-OA-LL-24 and -25 the hint on the profile cloud_friendly (never shown, shown with a full bucket), M-OA-LL-29 the memory of the integration over a week (4 KB kept in each cycle); M-OA-LL-2 to -8, -12, -15 to -17, -21 to -23 and -26 to -28 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle), M-OA-LL-24 and -25 the hint on the profile cloud_friendly (never shown, shown with a full bucket), M-OA-LL-29 the memory of the integration over a week (4 KB kept in each cycle); M-OA-LL-2 to -8, -12, -15 to -17, -21 to -23, -26 to -28 and -30 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
   "mutants": [
     {
       "id": "M-04-1",
@@ -138,8 +138,8 @@
       "id": "M-OA-LL-8",
       "description": "tool: a callback that runs others inline is charged with their time as well",
       "file": "tests/helpers/oa_ll_runs.py",
-      "search": "            computed = max(0.0, used - nested_cpu - collected)\n",
-      "replace": "            computed = max(0.0, used - collected)\n",
+      "search": "            computed = max(0.0, used - nested_cpu)\n",
+      "replace": "            computed = max(0.0, used)\n",
       "killers": [
         "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
       ]
@@ -318,22 +318,22 @@
     },
     {
       "id": "M-OA-LL-26",
-      "description": "tool: a collection of the garbage collector is charged to the callback it ran in (RV-OA-LL round 7 W-1)",
+      "description": "tool: frozen_heap freezes nothing, so a collection in a measure of the loop scans every object of the process again (RV-OA-LL round 7 W-1)",
       "file": "tests/helpers/oa_ll_runs.py",
-      "search": "            computed = max(0.0, used - nested_cpu - collected)\n",
-      "replace": "            computed = max(0.0, used - nested_cpu)\n",
+      "search": "    gc.collect()\n    gc.freeze()\n",
+      "replace": "    gc.collect()\n",
       "killers": [
-        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_a_collection_of_the_garbage_collector_is_no_blockade"
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
       ]
     },
     {
       "id": "M-OA-LL-27",
-      "description": "tool: the time of a collection runs from the first collection on, so a callback that computes and then collects is charged nothing (RV-OA-LL round 7 W-1)",
+      "description": "tool: the collections of the garbage collector are not counted (RV-OA-LL round 8 W-1)",
       "file": "tests/helpers/oa_ll_runs.py",
-      "search": "            took = time.thread_time() - started_at.pop()\n",
-      "replace": "            took = time.thread_time() - started_at[0]\n",
+      "search": "            slow.collections += 1\n",
+      "replace": "            slow.collections += 0\n",
       "killers": [
-        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_a_collection_of_the_garbage_collector_is_no_blockade"
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
       ]
     },
     {
@@ -354,6 +354,16 @@
       "replace": "    async def _async_update_data(self) -> Any:\n        globals().setdefault(\"_KEPT\", []).append(bytearray(4096))\n        if self._look_now():\n",
       "killers": [
         "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
+      ]
+    },
+    {
+      "id": "M-OA-LL-30",
+      "description": "tool: the collections of the garbage collector are taken off the own time of the callback they ran in, so a callback that allocates many objects hides its blockade (RV-OA-LL round 8 W-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            computed = max(0.0, used - nested_cpu)\n",
+      "replace": "            computed = max(0.0, used - nested_cpu - collected)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
       ]
     }
   ]

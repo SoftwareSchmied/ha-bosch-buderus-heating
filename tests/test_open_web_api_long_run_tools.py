@@ -33,6 +33,7 @@ from tests.helpers.oa_ll_runs import (
     ServedLog,
     blockades,
     freshness_gaps,
+    frozen_heap,
     known_gap,
     large_plant,
     long_run_harness,
@@ -391,44 +392,67 @@ async def test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step(
     assert ended == [pytest.approx(10.0, abs=0.01)]
 
 
-# OA-LL-S13: lists of one item each (tracked by the garbage collector, about
-# 64 bytes): a full collection over them takes about 40 ms of CPU time on
-# an idle machine, twice the limit of the test.
-COLLECTED_HEAP = 600_000
+# OA-LL-S13: the limit of the test, the CPU time an unfrozen collection over
+# the heap of the test takes at least (three times the limit; the heap is
+# sized from a measure of the machine, at most HEAP_MOST lists of one item,
+# about 64 bytes each).
 COLLECTION_LIMIT = 0.02
+UNFROZEN_COLLECTION = 3 * COLLECTION_LIMIT
+HEAP_MOST = 1_500_000
 
 
-async def test_oa_ll_s13_a_collection_of_the_garbage_collector_is_no_blockade() -> None:
-    """OA-LL-S13 (RV-OA-LL round 7 W-1): a collection of the garbage
-    collector over a large heap in a callback is measured apart (its count,
-    its CPU time, the longest one) and not charged to the callback: that one
-    is no blockade; a callback that computes 150 ms and then collects stays
-    one, with its computation as its own time."""
+def collection_time() -> float:
+    """The CPU time of a full collection of the garbage collector now."""
+    began = time.thread_time()
+    gc.collect()
+    return time.thread_time() - began
+
+
+def calibrated_heap() -> list[list[None]]:
+    """Objects tracked by the garbage collector, as many as an unfrozen
+    collection needs to take UNFROZEN_COLLECTION of CPU time on this
+    machine (doubled until it does, at most HEAP_MOST)."""
+    heap: list[list[None]] = []
+    step = 100_000
+    while len(heap) < HEAP_MOST and collection_time() < UNFROZEN_COLLECTION:
+        heap.extend([None] for _ in range(min(step, HEAP_MOST - len(heap))))
+        step *= 2
+    return heap
+
+
+async def test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned() -> None:
+    """OA-LL-S13 (RV-OA-LL round 7 W-1, round 8 W-1): the collections of the
+    garbage collector in the thread of the loop are counted (their number,
+    CPU time and the longest) and stay part of the callback they run in.
+    With the heap frozen (frozen_heap) a collection does not scan it: a
+    callback that collects over a heap an unfrozen collection takes three
+    times the limit for is no blockade. A callback that allocates objects
+    (reference cycles, freed only by the garbage collector) for 0.2 s of CPU
+    time is one, its collections included in its own time."""
     loop = asyncio.get_running_loop()
-    heap = [[None] for _ in range(COLLECTED_HEAP)]
+    heap = calibrated_heap()
 
     def collects() -> None:
         gc.collect()
 
-    def computes() -> None:
-        end = time.thread_time() + 0.15
+    def allocates() -> None:
+        end = time.thread_time() + 0.2
         while time.thread_time() < end:
-            pass
-        gc.collect()
+            cycle: list[Any] = []
+            cycle.append(cycle)
 
     try:
-        with slow_callbacks(COLLECTION_LIMIT) as slow:
+        assert collection_time() >= UNFROZEN_COLLECTION, len(heap)
+        with frozen_heap(), slow_callbacks(COLLECTION_LIMIT) as slow:
             loop.call_soon(collects)
             await asyncio.sleep(0)
-            loop.call_soon(computes)
+            loop.call_soon(allocates)
             await asyncio.sleep(0)
     finally:
         del heap
     assert slow.collections >= 2, slow.collections
-    assert slow.longest_collection > COLLECTION_LIMIT, slow.longest_collection
-    assert slow.collected >= 2 * COLLECTION_LIMIT, slow.collected
-    assert [entry.name.rsplit(".", 1)[-1] for entry in slow] == ["computes"], slow
-    (computed,) = slow
-    assert 0.15 <= computed.computed < 0.15 + COLLECTION_LIMIT, computed
-    assert computed.collected > COLLECTION_LIMIT, computed
-    assert blockades(slow, COLLECTION_LIMIT) == [computed]
+    assert [entry.name.rsplit(".", 1)[-1] for entry in slow] == ["allocates"], slow
+    (allocated,) = slow
+    assert allocated.collected > 0, allocated
+    assert allocated.own >= 0.2 and allocated.computed >= 0.2, allocated
+    assert blockades(slow, COLLECTION_LIMIT) == [allocated]

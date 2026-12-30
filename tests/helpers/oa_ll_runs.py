@@ -894,7 +894,7 @@ class SlowCallback:
     a wait for I/O; never the wait for a free CPU), how much slower the
     reference work ran right after it than at the start, its name without
     an address, its handle and the collections of the garbage collector
-    that ran inside it (s of CPU time; not part of its own time)."""
+    that ran inside it (s of CPU time; part of its own time, a diagnosis)."""
 
     own: float
     computed: float
@@ -940,18 +940,18 @@ def slow_callbacks(
 ) -> Iterator[SlowCallbacks]:
     """Every callback of the event loop that held it longer than ``limit``
     seconds of its own time: the time it ran less the time its thread waited
-    for a free CPU meanwhile (FIX-TH, as TL-20), less the callbacks it ran
-    inline and less the collections of the garbage collector inside it; the
-    steps of the calling task (the test and its time changes) do not count.
-    Each one comes with the slowdown of the reference work measured right
-    after it (review W-1: a loaded machine computes slower,
+    for a free CPU meanwhile (FIX-TH, as TL-20) and less the callbacks it ran
+    inline; the steps of the calling task (the test and its time changes) do
+    not count. Each one comes with the slowdown of the reference work
+    measured right after it (review W-1: a loaded machine computes slower,
     SlowCallback.normalized).
 
-    A collection runs in whichever callback allocates when a threshold of
-    the garbage collector is reached, and it scans every object of the
-    process (in a worker of pytest-xdist also what earlier tests left): its
-    time is measured in the thread of the loop (gc.callbacks) and reported
-    apart, never charged to the callback (RV-OA-LL round 7 W-1)."""
+    The collections of the garbage collector in the thread of the loop
+    (gc.callbacks) are counted and reported, also per callback, but they
+    stay part of its own time: a callback that allocates many objects pays
+    for the collections it causes, on a running system as well (RV-OA-LL
+    round 8 W-1). What earlier tests of a worker left is kept out of them
+    by frozen_heap (round 7 W-1)."""
     slow = SlowCallbacks()
     original = asyncio.events.Handle._run
     caller = asyncio.current_task()
@@ -991,7 +991,7 @@ def slow_callbacks(
             took = time.perf_counter() - began - (cpu_waited() - waited)
             blocked = max(0.0, took - used)
             collected = max(0.0, spent[0] - collected_before - nested_collected)
-            computed = max(0.0, used - nested_cpu - collected)
+            computed = max(0.0, used - nested_cpu)
             held = max(0.0, blocked - nested_blocked)
             if computed + held > limit and not _steps_of(handle, caller):
                 started, cpu_started = time.perf_counter(), time.thread_time()
@@ -1029,3 +1029,18 @@ def slow_callbacks(
     finally:
         gc.callbacks.remove(collection)
         asyncio.events.Handle._run = original  # type: ignore[method-assign]
+
+
+@contextmanager
+def frozen_heap() -> Iterator[None]:
+    """Freeze every object of the process (gc.freeze) for a measure of the
+    loop: its collections then scan only what was allocated since, not what
+    earlier tests of a worker of pytest-xdist left (a collection over that
+    heap took up to 73 ms; RV-OA-LL round 7 W-1). The objects are unfrozen
+    at the end, also after a failure."""
+    gc.collect()
+    gc.freeze()
+    try:
+        yield
+    finally:
+        gc.unfreeze()

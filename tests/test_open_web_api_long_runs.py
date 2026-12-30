@@ -36,11 +36,13 @@ from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
+from unittest.mock import NonCallableMock
 
 import pytest
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import storage
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -89,6 +91,7 @@ from tests.helpers.oa_ll_runs import (
     blockades,
     fresh_home_assistant,
     freshness_gaps,
+    frozen_heap,
     gate,
     intervals_of,
     known_gap,
@@ -1206,6 +1209,26 @@ TEST_FRAMES = tuple(
 # Snapshots at each measure; the smallest counts (objects that live only
 # briefly are gone in one of them).
 MEMORY_SNAPSHOTS = 2
+# OA-P-21 (RV-OA-LL round 8 KL-1): the integration grows by at most this
+# many bytes from the end of the warm-up to the end of day 7 (measured: 32
+# to 95 KB, two new starts with 14 series each; 5 % of the memory of the
+# integration traced in a run alone).
+GROWTH_BYTES = 256 * 1024
+
+
+def forget_store_writes() -> None:
+    """Empty the record of the store writes of the test plugin, if it keeps
+    one: the plugin of Home Assistant 2026.5 patches Store._async_write_data
+    with a mock (autospec) whose list of calls holds every payload written,
+    a copy of each state of the stores the integration builds, so the
+    traced memory of the integration would grow by each write of the week
+    (RV-OA-LL round 8 W-2; the plugin of 2026.12 writes without a mock).
+    Only the long run of the memory empties it, once a day."""
+    written: Any = storage.Store._async_write_data
+    if isinstance(written, NonCallableMock) or isinstance(
+        getattr(written, "mock", None), NonCallableMock
+    ):
+        written.reset_mock()
 
 
 def held_memory(snapshot: tracemalloc.Snapshot) -> int:
@@ -1290,8 +1313,9 @@ async def test_oa_p21_a_week_holds_its_memory(
     3 new starts of Home Assistant: the book of the gateway keeps at most 97
     slots, and after the warm-up (the end of day 3, a whole day after the
     first new start) to the end of day 7 the part of the traced memory with
-    one of its 4 innermost frames in the integration grows by at most 5 %
-    (review W-4), and all traced memory without a frame in the tests, in
+    one of its 4 innermost frames in the integration grows by at most
+    256 KB (review W-4; RV-OA-LL round 8 KL-1: a share would depend on the
+    worker as well), and all traced memory without a frame in the tests, in
     unittest.mock, traceback or logging by at most 1 MB (RV-OA-LL round 7
     W-2: a share would depend on what the worker loaded before); measured
     after a collection before a new start, the smaller of two snapshots.
@@ -1344,6 +1368,7 @@ async def test_oa_p21_a_week_holds_its_memory(
                 book.rows.clear()
                 harness.simulator.journal.clear()
                 caplog.clear()
+                forget_store_writes()
                 if day >= WARM_UP_DAYS - 1:
                     # Measured before a new start: right after one the
                     # buffers of the new run are still empty.
@@ -1368,7 +1393,7 @@ async def test_oa_p21_a_week_holds_its_memory(
     finally:
         tracemalloc.stop()
     total_drift = totals[-1] - totals[0]
-    growth = (samples[-1] - samples[0]) / samples[0]
+    growth = samples[-1] - samples[0]
     product = [tracemalloc.Filter(True, PRODUCT_FILES, all_frames=True)]
     grown = (
         snapshots[-1]
@@ -1384,6 +1409,7 @@ async def test_oa_p21_a_week_holds_its_memory(
         total_drift=total_drift,
         memory=samples,
         growth=growth,
+        growth_share=round(growth / samples[0], 4),
         slots=slots,
         sizes=sizes,
         grown=[
@@ -1412,8 +1438,8 @@ async def test_oa_p21_a_week_holds_its_memory(
         f" the end of day {WARM_UP_DAYS} to the end of day 7"
         f" ({totals[0]} -> {totals[-1]} bytes)"
     )
-    assert growth <= 0.05, (
-        f"the integration holds {growth:.1%} more at the end of day 7 than at"
+    assert growth <= GROWTH_BYTES, (
+        f"the integration holds {growth} bytes more at the end of day 7 than at"
         f" the end of day {WARM_UP_DAYS} ({samples[0]} -> {samples[-1]} bytes)"
     )
 
@@ -1690,9 +1716,9 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     by a reference work measured right after it (a loaded machine computes
     slower; a sleep or a wait for I/O counts in full), and none does so
     over 50 ms twice (RV-OA-LL round 5 W-1, round 6 KL-3); the collections
-    of the garbage collector are reported apart and not charged to the
-    callback they ran in, and the objects of earlier tests of the worker are
-    frozen out of them (round 7 W-1); no note of asyncio reports one over
+    of the garbage collector count as part of the callback they ran in and
+    are reported apart (round 8 W-1), the objects of earlier tests of the
+    worker are frozen out of them (round 7 W-1); no note of asyncio reports one over
     1 s of wall time, and the web catalogs load only in the import
     executor, never in the loop. The one exception is
     the refresh of the performance history (finding B7, outside OA): up to
@@ -1716,9 +1742,7 @@ async def test_oa_p20_no_callback_blocks_the_loop(
     try:
         # What earlier tests of the worker left is kept out of the
         # collections of this run (RV-OA-LL round 7 W-1).
-        gc.collect()
-        gc.freeze()
-        with slow_callbacks(BLOCKADE) as slow:
+        with frozen_heap(), slow_callbacks(BLOCKADE) as slow:
             async with long_run(
                 hass,
                 "O",
@@ -1738,7 +1762,6 @@ async def test_oa_p20_no_callback_blocks_the_loop(
                 await run_for(harness, 4 * HOUR)
                 assert book.by_purpose()[str(Purpose.DISCOVERY)] > 0
     finally:
-        gc.unfreeze()
         loop.set_debug(debug)
         loop.slow_callback_duration = slow_after
     noted = [
