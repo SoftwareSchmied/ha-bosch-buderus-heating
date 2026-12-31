@@ -975,6 +975,17 @@
       ]
     },
     {
+      "id": "M-OA-LL-88-1",
+      "description": "TOR-Z3 (INV-36, P93, 0f Nr. 42): the search for a setpoint after a change of the mode asks again as the new check after a refusal (probe_recovery, its own spacing of 30 minutes in critical) instead of as a reading of the settings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "SETPOINT_SEARCH: Final = Purpose.POLL_SETTINGS\n",
+      "replace": "SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure"
+      ]
+    },
+    {
       "id": "M-OA-LL-89",
       "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",

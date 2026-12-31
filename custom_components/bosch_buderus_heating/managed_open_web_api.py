@@ -223,8 +223,9 @@ _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
 # long after its last refusal.
 REFUSAL_RETRY: Final = timedelta(hours=24)
 # INV-36: the purpose of the search for a setpoint after a change of the mode
-# (P93): the new check after a refusal; one line to change it.
-SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY
+# (P93): a reading of the settings (0f Nr. 42, P7: at most hourly in critical),
+# so the spacing of probe_recovery stays for the probes after an outage.
+SETPOINT_SEARCH: Final = Purpose.POLL_SETTINGS
 # RV-OA-LL round 13: snapshots that are no answer of the Open Web API in a
 # cycle: a stored description standing for a find (the discovery reports its
 # real finds, _discovery_answered) and a reading of the local access.
@@ -1600,7 +1601,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self, mode_path: str, setpoint_path: str
     ) -> None:
         """INV-36: the search for a setpoint after a change of the mode (P93)
-        asks again for what the other mode refused (``SETPOINT_SEARCH``)."""
+        asks again, as a reading of the settings, for what the other mode
+        refused (``SETPOINT_SEARCH``)."""
         with request_purpose(SETPOINT_SEARCH):
             await super()._async_recover_manual_setpoint(mode_path, setpoint_path)
 
