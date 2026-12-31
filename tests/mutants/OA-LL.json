@@ -576,7 +576,7 @@
     },
     {
       "id": "M-OA-LL-51",
-      "description": "a start of the Open Web API from the stored inventory takes the refused paths without an entity again: the supply temperature the Open Web API refused is a resource after a reload (OA-ON-2-S03, RV-OA-LL round 10 point 3, round 12)",
+      "description": "a start of the Open Web API from the stored inventory takes the refused paths without an entity again: a path the Open Web API refused is a resource after a reload although no entity shows it (OA-ON-2-S03, RV-OA-LL round 10 point 3, round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "                if path in registered or (offers(path) and path not in refused)\n",
       "replace": "                if path in registered or offers(path)\n",
@@ -646,7 +646,7 @@
     },
     {
       "id": "M-OA-LL-58",
-      "description": "a start of the Open Web API from the stored inventory leaves out the refused paths with an entity: the current heat demand has no entity object after a reload or a new start (P10, decision 1c, RV-OA-LL round 12)",
+      "description": "a start of the Open Web API from the stored inventory leaves out the refused paths with an entity: the supply temperature has no entity object after a reload or a new start (P10, decision 1c, RV-OA-LL round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "                if path in registered or (offers(path) and path not in refused)\n",
       "replace": "                if path not in refused and (offers(path) or path in registered)\n",
