@@ -99,6 +99,15 @@ async def _step(harness: ChaosHarness, step: str, caplog: Any) -> Any:
     return await harness.observe(act, caplog=caplog)
 
 
+def _age(harness: ChaosHarness, entity: Any) -> float:
+    """Seconds since the local reading the entity shows was received."""
+    reading, source = entity._sourced_reading()
+    received = reading.timing.received_monotonic if reading is not None else None
+    if source != "local" or received is None:
+        return float("inf")
+    return harness.clock.monotonic() - received
+
+
 def _single(hass: Any) -> Any:
     for platform in entity_platform.async_get_platforms(hass, DOMAIN):
         if (entity := platform.entities.get(SINGLE)) is not None:
@@ -152,12 +161,15 @@ async def test_oa_on_2_s32_a_current_local_reading_keeps_its_value_through_the_c
             await _step(harness, step, caplog)
         for _ in range(120):
             entity = _single(hass)
-            if entity is not None and entity.available:
+            if entity is not None and entity.available and _age(harness, entity) <= 60:
                 break
             await harness.advance(60, step=60)
         await harness.due_local_pass()
         entity = _single(hass)
         assert entity is not None and entity.available
+        # A reading of the last minute: it stays current over the minute after
+        # the change; an older one expires after three intervals (no. 26).
+        assert _age(harness, entity) <= 60
         value = hass.states.get(SINGLE).state
         assert value not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
         await harness.run_step(CHANGE)

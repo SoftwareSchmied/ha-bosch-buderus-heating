@@ -40,7 +40,7 @@ from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMet
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.mode_harness import _placeholders, _stood_in, mode_harness
 from tests.models.ha_chaos import _LONG_LOCAL_VIEW, ChaosHarness
-from tests.test_local_only import COMPRESSOR, coordinator_with, number, track
+from tests.test_local_only import COMPRESSOR, FLOW, coordinator_with, number, track
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -338,19 +338,22 @@ async def test_oa_on_2_s41_a_local_single_entity_keeps_its_unit_when_the_app_joi
         assert (entry_unit, state_unit) == ("%", "%"), holder
 
 
-async def _registering(hass: Any, reading: Any) -> tuple[Any, Any]:
-    """A local single entity of the compressor power with the unit W stored
-    with its last reading, as Home Assistant asks it while it registers the
-    entity again: its registry entry exists, the entity has none yet."""
+async def _registering(
+    hass: Any, reading: Any, path: str = COMPRESSOR, stored: str = "W"
+) -> tuple[Any, Any]:
+    """A local single entity (by default of the compressor power) with a unit
+    (W) stored with its last reading, as Home Assistant asks it while it
+    registers the entity again: its registry entry exists, the entity has
+    none yet."""
     coordinator = coordinator_with(hass, [reading])
     registry = er.async_get(hass)
     entity_id = registry.async_get_or_create(
         "sensor",
         DOMAIN,
-        local_only_unique_id("gateway-one", COMPRESSOR),
+        local_only_unique_id("gateway-one", path),
         config_entry=coordinator.config_entry,
     ).entity_id
-    registry.async_update_entity_options(entity_id, DOMAIN, {"native_unit": "W"})
+    registry.async_update_entity_options(entity_id, DOMAIN, {"native_unit": stored})
     (entity,) = track(coordinator)
     entity.hass = hass
     assert entity.registry_entry is None
@@ -383,4 +386,43 @@ async def test_oa_on_2_s42_the_stored_unit_counts_before_the_entity_has_its_entr
     if source == "cloud":
         assert entity.native_value == 800.0
         assert entity.device_class == SensorDeviceClass.POWER
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("case", ["foreign", "flow", "flow_cloud"])
+async def test_oa_on_2_s43_a_stored_unit_counts_only_where_it_fits(hass, case) -> None:
+    """OA-ON-2-S43 (ON-2-T8, H-1, 8C-c): the unit stored with the last
+    reading counts only where it fits the entity's quantity: a temperature
+    unit stored for the compressor power shows none (``foreign``); the
+    flow unit, stored as Home Assistant shows it ("L/h", reported "l/h"),
+    counts without a reading (``flow``) and for a cloud reading without a
+    unit (``flow_cloud``, OA-U-24)."""
+    if case == "foreign":
+        coordinator, entity = await _registering(
+            hass, number(COMPRESSOR, 810.0, unit="W"), stored="°C"
+        )
+    else:
+        coordinator, entity = await _registering(
+            hass,
+            number(FLOW, 1180, unit="l/h", kind="integerValue"),
+            path=FLOW,
+            stored="L/h",
+        )
+    coordinator.local_selection._runtime.observations.clear()
+    if case == "flow_cloud":
+        resource = Resource(
+            FLOW,
+            value=1100,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="integerValue"),
+        )
+        coordinator.resources[FLOW] = resource
+        coordinator.data[FLOW] = ResourceSnapshot(resource, True, dt_util.utcnow())
+    if case == "foreign":
+        assert entity.native_unit_of_measurement is None
+    else:
+        assert entity.native_unit_of_measurement == "L/h"
+    if case == "flow_cloud":
+        assert entity.native_value == 1100
+        assert entity.device_class == SensorDeviceClass.VOLUME_FLOW_RATE
     await coordinator.async_shutdown()

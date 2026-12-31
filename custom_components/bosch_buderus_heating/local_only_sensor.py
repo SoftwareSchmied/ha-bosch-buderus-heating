@@ -66,6 +66,7 @@ from .local_only import (
     state_class,
     state_options,
     static_unit,
+    stored_unit_and_class,
     unit_and_class,
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
@@ -288,7 +289,7 @@ class BoschBuderusLocalOnlySensor(
         unit = stored.get(NATIVE_UNIT) if stored is not None else None
         if not isinstance(unit, str):
             return None
-        mapped = unit_and_class(self._definition, unit)
+        mapped = stored_unit_and_class(self._definition, unit)
         return mapped if mapped is not None and mapped[0] is not None else None
 
     @property
@@ -380,11 +381,10 @@ class BoschBuderusLocalOnlySensor(
             # LOE-2: a current reading without a (known) unit shows none; the
             # last unit is kept only while there is no reading (O30).
             return None
-        if self._held_unit is None and (entry := self._registry_row()) is not None:
-            # The unit stored with the last reading before a restart (8C-c).
-            stored = entry.options.get(OPTIONS_KEY)
-            unit = stored.get(NATIVE_UNIT) if stored is not None else None
-            self._held_unit = unit if isinstance(unit, str) else None
+        if self._held_unit is None and (stored := self._stored_shape()) is not None:
+            # The unit stored with the last reading before a restart (8C-c),
+            # only where it fits this entity's quantity.
+            self._held_unit = stored[0]
         return self._held_unit
 
     @property
