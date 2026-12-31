@@ -950,36 +950,15 @@ class Found:
 # plant; OA-ON-4-S18) settled INVENTORY_OF_THE_PREVIOUS_CLOUD (T06, T17
 # P10a: the calculated supply overshoot of the stored inventory after a
 # reload or new start of OL; 4 XPASS after the merge of N11).
-# OA-T1d (limit of the old bridge, ordered=False): a local access added to a
-# plant of the Open Web API (O -> OL) reads about one path per step, because
-# the short waits of its scheduler end only with the next step; in T19 it
-# does not read the hot gas temperature before the Open Web API leaves. With
-# ``bridge.ordered`` it reads as in OL and takes the value over (OA-11b-S21;
-# RV-OA-11b round 2, W-R2-1). The waits due at once end within their step
-# since FIX-LP (ShortWaitBridge); the longer ones (BUSY_WAIT, the start wait
-# of a budget) still end with the next step. T19 itself stays on the old
-# bridge (TL-20; measured in OA-T1d-N6, 12.3): ordered, its change took 208
-# to 236 s beside two other runs without the hour between, and 473 s alone
-# with it. That run had no finding of this kind, but the loop's self-pipe
-# overflowed then ("Fail to write a null byte into the self-pipe socket", P7).
-# So no deep stage of it either: the kind stays, owner OA-T1d.
-ADDED_LOCAL_STALLS: Final = (
-    "limit of the old bridge: a local access added to a plant of the Open Web "
-    "API (O -> OL) reads about one path per step, so it does not read the hot "
-    "gas temperature the Open Web API fed before the Open Web API leaves; "
-    "with bridge.ordered it reads as in OL and takes the value over"
-)
-ADDED_LOCAL_LOST: Final = Found(
-    "OA-T1d",
-    ADDED_LOCAL_STALLS,
-    r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
-)
+# ON-N3 settled ADDED_LOCAL_LOST (OA-T1d, T19 P1: the hot gas temperature a
+# local access added to O did not read before the Open Web API left, taken for
+# the limit of the old bridge): a registered local single entity of a fixed
+# form is its object at once while a local access is configured, unavailable
+# until its reading, not a stand-in without a source.
 # P3 of T09 and T09b (a local reading without a unit lost the unit and
 # classes of its cloud) holds since the documents of the test plant carry
 # type and unitOfMeasure (OA-T1d-S32).
-FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T19": {"P1": (ADDED_LOCAL_LOST,)},
-}
+FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {}
 # The kinds a row shows only after the hour of its state between two steps
 # (the local single entities of T11 exist only in its state between; T19
 # keeps the hour it was measured with): their strict xfail runs the change
@@ -1315,24 +1294,6 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
     # sensors are none since OA-ON (no_source and named_added of the table):
     # findings again.
     assert _unknown_on(t, failed) == failed
-    # The kinds of a lost value cover their entity in their rows only
-    # (RV-OA-T1d round 3): another entity in their row and their entity in
-    # another row stay findings.
-    other = "lost its value: sensor.heating_room_device_1_room_temperature"
-    for kind, own in (
-        (
-            ADDED_LOCAL_LOST,
-            "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
-        ),
-    ):
-        mine = {
-            r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())
-        }
-        assert mine, kind
-        for row in sorted(mine | {"T06"}):
-            failed = {"P1": [own, other]}
-            known = [] if row in mine else [own]
-            assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
 
 
 # ------------------------------------------------- OA-ON-3: with the source on
