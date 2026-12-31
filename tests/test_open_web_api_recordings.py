@@ -36,6 +36,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestDeferred,
+    ResourceNotFound,
 )
 from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
@@ -77,6 +78,7 @@ CATALOG = load_web_catalog(K40_WEB)
 OWA_PLAN = replace(APP_READ_PLAN, recordings=OPEN_WEB_API_RECORDINGS)
 ELECTRICITY = "/recordings/heatSources/emon/total/electricity"
 COMPRESSOR = "total_compressor"
+HEATER = "/recordings/heatSources/emon/total/eheater"
 
 
 @pytest.fixture
@@ -557,6 +559,63 @@ async def test_oa_t31_no_history_after_a_full_one(
     assert [dict(e.query)["sampleRate"] for e in mine] == ["PT1H"]
     others = [e for e in recordings_asked(sim) if e.resource != series.path]
     assert "P1D" in {dict(e.query)["sampleRate"] for e in others}
+    release()
+
+
+class NoAppRecordings:
+    """The app's resource client of a plant without recordings (as the app's
+    test plant of the harness): 404 for each recording."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    async def get_recording(self, gateway_id: str, path: str, interval: str) -> Any:
+        self.asked.append(path)
+        raise ResourceNotFound(path, 404)
+
+
+async def test_oa_on_n2_a_to_o_asks_the_series_the_app_refused(
+    hass: HomeAssistant, open_web_api, session
+) -> None:
+    """OA-ON-N2 (0f Nr. 27, cloud change without a gap): the app answered
+    404 for every recording; after A→O and a new start the Open Web API's
+    first run due asks the series its folders list at once, not only a day
+    after the app's 404 (RECHECK_MISSING), and keeps them. Back on the app,
+    what the Open Web API read stays, and a series the Open Web API refused
+    is asked of the app at once."""
+    sim = open_web_api
+    gateway_id = sim.gateway.gateway_id
+    rec = await plant(hass, sim, session)
+    coordinator = rec._test_coordinator  # type: ignore[attr-defined]
+    web_client, app_client = coordinator.client, NoAppRecordings()
+    coordinator.read_plan, coordinator.client = APP_READ_PLAN, app_client
+    release = recordings_view(hass, gateway_id).acquire()
+    await rec.async_run("start")
+    assert app_client.asked and rec.available() == ()
+    release()
+    await rec.async_close()
+    # The cloud change and a new start: the stored state goes on.
+    coordinator.read_plan, coordinator.client = OWA_PLAN, web_client
+    web = RecordingsManager(hass, rec.entry, gateway_id, now=sim.clock.now)
+    web.attach(coordinator)
+    hass.data.setdefault(_MANAGERS, {})[(rec.entry.entry_id, gateway_id)] = web
+    await web.async_start(schedule=False)
+    release = recordings_view(hass, gateway_id).acquire()
+    sim.journal.clear()
+    # One series the Open Web API refuses in turn.
+    sim.gateway.fail(HEATER, 404, None)
+    await web.async_run("hourly")
+    asked = {entry.resource for entry in recordings_asked(sim)}
+    assert HEATER in asked and len(asked) > 1
+    assert COMPRESSOR in web.available() and web.ledgers[COMPRESSOR].first_day()
+    # O→A: what the Open Web API read stays; the app is asked at once for
+    # the series the Open Web API refused.
+    app_client.asked.clear()
+    coordinator.read_plan, coordinator.client = APP_READ_PLAN, app_client
+    sim.clock.advance(3600)
+    await web.async_run("hourly")
+    assert HEATER in app_client.asked
+    assert COMPRESSOR in web.available()
     release()
 
 
