@@ -1509,7 +1509,7 @@ async def test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input(
     itself: otherwise the calculated sensor has no input resource after the
     reload and is a stand-in, although the local access reads both inputs
     (managed_open_web_api.registered_paths counts the keys of the calculated
-    sensors made from a path, CALCULATED_FROM)."""
+    sensors made from a path, as each sensor names them: MADE_FROM)."""
     from custom_components.bosch_buderus_heating import managed_open_web_api
 
     entry = MockConfigEntry(domain=DOMAIN)
@@ -1535,3 +1535,78 @@ async def test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input(
     if with_sensor != (WITHHELD,):
         raise RuntimeError(f"the sensor of the path no longer keeps it: {with_sensor}")
     assert kept == (WITHHELD,)
+
+
+# The supply setpoint of the first circuit (a signal of the local access).
+SETPOINT_HC1: Final = "/signals/SC.HC1.FlowTempSetp"
+
+
+async def test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """OA-LL-S37 (RV-OA-LL round 18, 0f Nr. 33, P10): one source for the
+    paths a calculated sensor is made from: each sensor names them itself
+    (``MADE_FROM``, the dew point in ``derived.DEW_POINT_MADE_FROM``), and
+    a registered one keeps them over a start from the inventory
+    (managed_open_web_api._path_keys). Every calculated sensor of a plant
+    (those its readings give, and one of each kind made from a group) is
+    kept by one of the stored paths it reads; one of a path itself starts
+    its unique ID with the key of the path."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api, sensor
+    from custom_components.bosch_buderus_heating.derived_air_solar import (
+        SolarStateSensor,
+    )
+    from custom_components.bosch_buderus_heating.derived_sensors import (
+        CircuitActivitySensor,
+        _candidates,
+    )
+
+    plant = _withholding(hass, freezer)
+    del plant.coordinator.withholds  # type: ignore[attr-defined]
+    coordinator = plant.coordinator
+    made = [create() for _key, create in _candidates(coordinator)]
+    made += [
+        CircuitActivitySensor(coordinator, ROOT),
+        RunTimePerStartSensor(coordinator, "/heatSources/hs1"),
+        SupplyOvershootSensor(
+            coordinator,
+            ROOT + "/actualSupplyTemp",
+            "/signals/SC.HC1.FlowTempSetp",
+            ROOT,
+        ),
+        SolarStateSensor(coordinator, "/solarCircuits/sc1"),
+    ]
+    assert {type(entity).__name__ for entity in made} >= {
+        "CircuitActivitySensor",
+        "NetHeatCounterSensor",
+        "RunTimePerStartSensor",
+        "SolarStateSensor",
+        "SupplyOvershootSensor",
+    }
+    prefix = f"{coordinator.gateway.gateway_id}:"
+    for entity in made:
+        key = str(entity.unique_id).removeprefix(prefix)
+        paths = {entity.resource_path, *entity.extra_resource_paths}
+        # A sensor of a stored path itself (the net heat): the key of the path.
+        own = managed_open_web_api.semantic_key(entity.resource_path, None)
+        assert (
+            entity.resource_path in entity.extra_resource_paths and key.startswith(own)
+        ) or any(key in managed_open_web_api._path_keys(path) for path in paths), (
+            key,
+            sorted(paths),
+        )
+    stored = {
+        path: Resource(
+            path=path,
+            value=21.5,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="floatValue", unit=unit),
+        )
+        for path, unit in (
+            (ROOT + "/roomtemperature", "°C"),
+            (ROOT + "/actualHumidity", "%"),
+        )
+    }
+    (dew_point,) = sensor._dew_point_descriptions(stored)
+    for path in stored:
+        assert dew_point.unique_key in managed_open_web_api._path_keys(path), path

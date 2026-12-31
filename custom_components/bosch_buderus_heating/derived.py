@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -11,6 +12,25 @@ from .unit_contracts import POWER_UNITS
 
 MAGNUS_A = 17.62
 MAGNUS_B_CELSIUS = 243.12
+
+# The dew point of a heating circuit: from its room temperature and the
+# humidity beside it (sensor._dew_point_descriptions), its unique ID
+# ``<gateway>:heatingCircuits:<circuit>:calculated_dew_point``.
+DEW_POINT_KEY = "calculated_dew_point"
+DEW_POINT_HUMIDITY_LEAF = "actualHumidity"
+DEW_POINT_TEMPERATURE = re.compile(
+    r"^(/heatingCircuits/(?P<circuit>[^/]+))/roomtemperature$"
+)
+# RV-OA-LL round 18 (0f Nr. 33, P10): the stored paths it is made from, its
+# circuit in the first match (the form of derived_sensors.made_from; both
+# are read by managed_open_web_api._made_from).
+DEW_POINT_MADE_FROM = (
+    (DEW_POINT_TEMPERATURE, DEW_POINT_KEY),
+    (
+        re.compile(rf"^(/heatingCircuits/[^/]+)/{DEW_POINT_HUMIDITY_LEAF}$"),
+        DEW_POINT_KEY,
+    ),
+)
 
 _MIN_ROOM_TEMPERATURE_CELSIUS = -45.0
 _MAX_ROOM_TEMPERATURE_CELSIUS = 60.0

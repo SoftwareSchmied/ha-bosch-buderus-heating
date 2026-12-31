@@ -17,7 +17,9 @@ gateway reads
    the series the plant has (a heat pump lists no ``electricity``), so no
    series is guessed.
 
-Every request carries the purpose ``discovery`` and goes through the provider
+Every request carries the purpose ``discovery`` (the parts a wave left open,
+asked again by the search of missing parts: ``probe_recovery``, X150) and
+goes through the provider
 and its request gate, which keeps the discovery within its share: a request
 the gate holds back (``RequestDeferred``) ends the run without a failure, and
 the next run goes on. What is done is kept per pair (access, gateway) in the
@@ -66,6 +68,13 @@ IDS_PREFIX: Final = "ids:"
 ID_PREFIX: Final = "id:"
 PART_PREFIX: Final = "part:"
 COMPLETE_PREFIX: Final = "complete:"
+# X150 (RV-OA-LL round 18 F-2): a folder or a part refused in a wave (the
+# answers judged like a cycle's request, ``judged_refusals``) stays open: the
+# search of missing parts asks it again (``open_paths``), with the purpose of
+# a recovery probe. Each run that met a wave is counted; in the MAX_WAVE_RUNS-th
+# the refusals count (a wave that does not end).
+WAVE_RUNS_PREFIX: Final = "waves:"
+MAX_WAVE_RUNS: Final = 4
 # A finished discovery is repeated after this long (D-22).
 REDISCOVERY_SECONDS: Final = 7 * 86400
 # After a restart the source starts from an inventory up to this old.
@@ -321,6 +330,8 @@ class OpenWebApiDiscovery:
         on_found: Callable[[Mapping[str, Resource]], None] | None = None,
         note_search: Callable[[bool], None] | None = None,
         wall_clock: Callable[[], float] = time.time,
+        held: Callable[[], Collection[str]] = tuple,
+        refused: Callable[[], Collection[str]] = tuple,
     ) -> None:
         self._reader = reader
         self._catalog = catalog
@@ -331,6 +342,13 @@ class OpenWebApiDiscovery:
         self._on_found = on_found
         self._note_search = note_search
         self._wall = wall_clock
+        # The paths with a description standing for them (X150, the same
+        # judgement as ``judged_refusals``).
+        self._held = held
+        # The paths the source refused: a continuation leaves them out, the
+        # first run and the weekly one ask them (a find takes the refusal
+        # back), the source asks them again after its retry time.
+        self._refused = refused
 
     def __repr__(self) -> str:
         return "<OpenWebApiDiscovery>"
@@ -357,6 +375,37 @@ class OpenWebApiDiscovery:
             return True
         finished = self.completed_at()
         return finished is None or self._wall() - finished >= REDISCOVERY_SECONDS
+
+    def open_paths(self) -> tuple[str, ...]:
+        """The folders and leaves a finished run left open after a wave (X150):
+        the search of missing parts asks them again (not the refused ones)."""
+        done = set(self._done())
+        if self.completed_at() is None or not any(
+            item.startswith(WAVE_RUNS_PREFIX) for item in done
+        ):
+            return ()
+        ids, refused = self.ids(), self._refused()
+        return (
+            *itertools.chain.from_iterable(self._ready(ids).values()),
+            *(
+                path
+                for part, path in self.plan(ids)
+                if f"{PART_PREFIX}{part}" not in done and path not in refused
+            ),
+        )
+
+    def _ready(self, ids: Mapping[str, Sequence[str]]) -> dict[str, list[str]]:
+        """The folders of each path parameter not resolved yet whose own
+        parameters are known."""
+        ready: dict[str, list[str]] = {}
+        for name, (template, _options) in sorted(self._layout.folders.items()):
+            if name in ids:
+                continue
+            inner = [item.split("}", 1)[0] for item in template.split("{")[1:]]
+            if any(item not in ids for item in inner):
+                continue
+            ready[name] = _expand(template, {key: ids[key] for key in inner})
+        return ready
 
     def ids(self) -> dict[str, tuple[str, ...]]:
         """The IDs found so far, per path parameter."""
@@ -390,13 +439,16 @@ class OpenWebApiDiscovery:
         if fresh or (
             finished is not None and self._wall() - finished >= REDISCOVERY_SECONDS
         ):
-            done = []
+            done, finished = [], None
             self._progress.save(done)
-        elif finished is not None:
+        elif finished is not None and not self.open_paths():
             return DiscoveryResult("not_due", shape=self.shape())
         result = DiscoveryResult("complete")
+        # The parts a wave left open are a search of missing parts, not a
+        # discovery (its share stays for the weekly one).
+        purpose = Purpose.DISCOVERY if finished is None else Purpose.PROBE_RECOVERY
         try:
-            await self._run(done, result)
+            await self._run(done, result, purpose)
         except RequestDeferred:
             # Not sent (plan 3.12): no failure; the next run goes on.
             result.state, result.reason = "deferred", "deferred"
@@ -410,15 +462,27 @@ class OpenWebApiDiscovery:
         result.shape = self.shape()
         return result
 
-    async def _run(self, done: list[str], result: DiscoveryResult) -> None:
+    async def _run(
+        self, done: list[str], result: DiscoveryResult, purpose: Purpose
+    ) -> None:
         if BASIC not in done:
             await self._basic(result)
             self._mark(done, BASIC)
-        ids = await self._resolve(done, result)
-        answered = await self._leaves(done, ids, result)
+        # X150: whether refusals in a wave still leave their folder or part
+        # open in this run (the MAX_WAVE_RUNS-th run in a wave takes them).
+        runs = sum(item.startswith(WAVE_RUNS_PREFIX) for item in done) + 1
+        waves = _Waves(self._held(), runs < MAX_WAVE_RUNS)
+        try:
+            ids = await self._resolve(done, result, purpose, waves)
+            answered = await self._leaves(done, ids, result, purpose, waves)
+        finally:
+            if waves.met:
+                self._mark(done, f"{WAVE_RUNS_PREFIX}{runs}")
         if SERIES not in done:
             await self._series(result)
             self._mark(done, SERIES)
+        if purpose is Purpose.PROBE_RECOVERY:
+            return  # open parts of a finished run: no new search (F-59)
         self._mark(done, f"{COMPLETE_PREFIX}{int(self._wall())}")
         if self._note_search is not None and answered is not None:
             self._note_search(answered == 0)
@@ -451,10 +515,15 @@ class OpenWebApiDiscovery:
         self._found(result, {BASIC_INFO_PATH: resource})
 
     async def _query(
-        self, paths: Sequence[str], result: DiscoveryResult, *, subset: Subset
+        self,
+        paths: Sequence[str],
+        result: DiscoveryResult,
+        *,
+        subset: Subset,
+        purpose: Purpose,
     ) -> tuple[BatchItemResult, ...]:
         answered = await self._reader.query(
-            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY, subset=subset
+            self._gateway_id, list(paths), purpose=purpose, subset=subset
         )
         result.sent += 1
         self._found(
@@ -468,42 +537,55 @@ class OpenWebApiDiscovery:
         return answered
 
     async def _resolve(
-        self, done: list[str], result: DiscoveryResult
+        self,
+        done: list[str],
+        result: DiscoveryResult,
+        purpose: Purpose,
+        waves: _Waves,
     ) -> dict[str, tuple[str, ...]]:
         """The IDs of every path parameter from their folders, folders of one
-        level in bulk queries of up to ten."""
+        level in bulk queries of up to ten; a folder refused in a wave stays
+        open (``open_paths``)."""
         ids = self.ids()
         folders = self._layout.folders
+        opened: set[str] = set()
         while True:
-            ready: dict[str, list[str]] = {}
-            for name, (template, _options) in sorted(folders.items()):
-                if name in ids:
-                    continue
-                inner = [item.split("}", 1)[0] for item in template.split("{")[1:]]
-                if any(item not in ids for item in inner):
-                    continue
-                ready[name] = _expand(template, {key: ids[key] for key in inner})
+            ready = {
+                name: paths
+                for name, paths in self._ready(ids).items()
+                if name not in opened
+            }
             if not ready:
                 break
             wanted = list(dict.fromkeys(itertools.chain(*ready.values())))
             listed: dict[str, list[str]] = {}
             pending: set[str] = set()
+            answers = []
             for start in range(0, len(wanted), MAX_QUERY_PATHS):
                 # The ID folders belong to the core parts.
-                for item in await self._query(
-                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.CORE
-                ):
+                answered = await self._query(
+                    wanted[start : start + MAX_QUERY_PATHS],
+                    result,
+                    subset=Subset.CORE,
+                    purpose=purpose,
+                )
+                answers.append(answered)
+                for item in answered:
                     if not _final(item):
                         pending.add(item.path)
                     if item.resource is not None:
                         listed[item.path] = [
                             reference.path for reference in item.resource.references
                         ]
+            waved = waves.refused(answers)
             incomplete = False
             for name, paths in ready.items():
                 if pending.intersection(paths):
                     # A folder without a final answer: no IDs taken from it.
                     incomplete = True
+                    continue
+                if waved.intersection(paths):
+                    opened.add(name)  # no IDs taken from a wave
                     continue
                 allowed = folders[name][1]
                 values = tuple(
@@ -556,14 +638,18 @@ class OpenWebApiDiscovery:
         done: list[str],
         ids: Mapping[str, Sequence[str]],
         result: DiscoveryResult,
+        purpose: Purpose,
+        waves: _Waves,
     ) -> int | None:
         """The leaves in bulk queries of up to ten; a part is done once each
-        of its leaves answered for good (``_final``). Returns how many
-        leaves this run found (None when every part was done before)."""
+        of its leaves answered for good (``_final``), and not refused in a
+        wave (``_open_after_wave``). Returns how many leaves this run found
+        (None when every part was done before)."""
+        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()
         pending = [
             (part, path)
             for part, path in self.plan(ids)
-            if f"{PART_PREFIX}{part}" not in done
+            if f"{PART_PREFIX}{part}" not in done and path not in refused
         ]
         if not pending:
             return None
@@ -584,7 +670,7 @@ class OpenWebApiDiscovery:
         ]
         for chunk, subset in chunks:
             answered = await self._query(
-                [path for _part, path in chunk], result, subset=subset
+                [path for _part, path in chunk], result, subset=subset, purpose=purpose
             )
             found += sum(item.resource is not None for item in answered)
             result.leaf_answers.append(answered)
@@ -596,10 +682,26 @@ class OpenWebApiDiscovery:
                 if left[part] == 0 and part not in unfinished:
                     done.append(f"{PART_PREFIX}{part}")
             self._progress.save(done)
+        self._open_after_wave(done, pending, result, waves)
         if unfinished:
             # The other parts are done; these are asked again next run.
             raise _Incomplete
         return found
+
+    def _open_after_wave(
+        self,
+        done: list[str],
+        pending: Sequence[tuple[str, str]],
+        result: DiscoveryResult,
+        waves: _Waves,
+    ) -> None:
+        """X150: a part with a leaf refused in a wave stays open (its mark
+        goes, ``open_paths``)."""
+        refused = waves.refused(result.leaf_answers)
+        parts = {f"{PART_PREFIX}{part}" for part, path in pending if path in refused}
+        if parts:
+            done[:] = [item for item in done if item not in parts]
+            self._progress.save(done)
 
     async def _series(self, result: DiscoveryResult) -> None:
         """The folders under /recordings, one request each, down only to the
@@ -635,6 +737,29 @@ class OpenWebApiDiscovery:
         except LocalResourceError:
             return False
         return _FOLDER in request.definition.response_schemas
+
+
+@dataclass(slots=True)
+class _Waves:
+    """X150 in one run: the paths with a description standing for them, and
+    whether a refusal in a wave still leaves its folder or part open."""
+
+    held: Collection[str]
+    open: bool
+    met: bool = False
+
+    def refused(self, answers: Sequence[tuple[BatchItemResult, ...]]) -> set[str]:
+        """The paths refused in a wave among these answers (the folders of one
+        level, the leaves of a run): only when all of them together are a
+        wave, as ``judged_refusals`` judges a whole run. A query without data
+        among answering ones leaves nothing open (its refusals wait in doubt,
+        round 15): the run as a whole answered. None once the refusals count."""
+        every = tuple(item for answered in answers for item in answered)
+        if _wave(every, self.held) is None:
+            return set()
+        refused = {item.path for item in every if _refusal(item)}
+        self.met = self.met or bool(refused)
+        return refused if self.open else set()
 
 
 class _Incomplete(Exception):

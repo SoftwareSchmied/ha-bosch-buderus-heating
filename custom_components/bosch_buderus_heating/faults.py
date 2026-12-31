@@ -8,6 +8,7 @@ import re
 import time
 from collections import Counter
 from collections.abc import Callable, Container, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -884,6 +885,9 @@ class FaultTracker:
         # entries or an ended source end it at once.
         self._confirmed_at: datetime | None = None
         self._hold = False
+        # 0f Nr. 27 (K-4 for the faults): the confirmation a hand-over passes
+        # to the next source of the gateway with the baseline (async_hand_over).
+        self._handed_confirmation: datetime | None = None
         self.state_limit: Callable[[datetime], timedelta | None] | None = None
         self._resource_results: dict[str, str] = {}
         self._last_successful_update: datetime | None = None
@@ -1003,8 +1007,10 @@ class FaultTracker:
 
     @property
     def has_supported_source(self) -> bool:
-        """Return whether at least one current-fault resource is supported."""
-        return bool(self._supported_active_paths())
+        """Return whether at least one current-fault resource is supported;
+        a held state was confirmed by such a resource (also one a hand-over
+        passed on, before this source read the resources itself)."""
+        return bool(self._supported_active_paths()) or self.held
 
     @property
     def has_known_state(self) -> bool:
@@ -1171,6 +1177,15 @@ class FaultTracker:
             }
             self._locally_known = set(self._local_faults)
             self._local_result = "restored"
+        confirmed = data.get("handed_confirmation")
+        if isinstance(confirmed, str):
+            # 0f Nr. 27 (K-4): the state of the source that handed over is
+            # held within its validity (``held``) until this source's own
+            # read decides; an explicit answer ends it as usual.
+            with suppress(ValueError):
+                at = datetime.fromisoformat(confirmed)
+                if at.tzinfo is not None:
+                    self._confirmed_at, self._hold = at, True
         self._initialized = True
 
     def async_add_listener(
@@ -1211,6 +1226,13 @@ class FaultTracker:
         if self._handed_over:
             return
         if self._initialized:
+            # 0f Nr. 27 (K-4): the state this view shows goes with the
+            # baseline; the next source holds it within its validity until
+            # its own read decides (the fault entities are added anew for it
+            # and had no state until its first read of the faults).
+            self._handed_confirmation = (
+                self._confirmed_at if self._has_valid_state or self.held else None
+            )
             await self.async_flush()
         self._handed_over = True
         self._handed_over_at = self._clock()
@@ -2097,6 +2119,8 @@ class FaultTracker:
             data["local_faults"] = sorted(set(self._local_faults) & set(self._active))
         if self.room_controller:
             data["room_controller"] = True  # SYSTEM-08
+        if self._handed_confirmation is not None:
+            data["handed_confirmation"] = self._handed_confirmation.isoformat()
         return data
 
 

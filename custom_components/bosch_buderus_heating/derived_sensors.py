@@ -32,9 +32,9 @@ import re
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from decimal import Decimal
-from functools import partial
+from functools import cache, partial
 from math import isfinite
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -53,7 +53,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import derived_defrost
-from .circuit_supply import circuit_supply_path
+from .circuit_supply import SUPPLY_ALIAS_LEAF, SUPPLY_LEAF, circuit_supply_path
 from .const import DOMAIN
 from .counter_drop import DropHold
 from .derived_activity import (
@@ -97,6 +97,11 @@ if TYPE_CHECKING:
 
 _MODE_PATH: Final = re.compile(r"^(/heatingCircuits/hc\d+)/operationMode$")
 _HEAT_SOURCE: Final = re.compile(r"^(/heatSources/hs\d+)/workingTime$")
+_HEAT_SOURCE_STARTS: Final = re.compile(r"^(/heatSources/hs\d+)/numberOfStarts$")
+# P22.1: the supply temperature of a circuit under either name.
+_CIRCUIT_SUPPLY: Final = re.compile(
+    rf"^(/heatingCircuits/hc\d+)/(?:{SUPPLY_LEAF}|{SUPPLY_ALIAS_LEAF})$"
+)
 NET_COLLECTIONS: Final = {
     "/heatSources/emon/totalConsumption": "total",
     "/heatSources/emon/chConsumption": "ch",
@@ -110,10 +115,36 @@ RESET_DROP_KWH: Final = 10.0
 RETURN_FRACTION: Final = 0.9
 SUPPLY: Final = "/heatSources/actualSupplyTemperature"
 SUPPLY_SETPOINT: Final = "/heatSources/currentSupplySetpoint"
+_SUPPLY: Final = re.compile(f"^(/heatSources)/{SUPPLY.rsplit('/', 1)[1]}$")
 
 
 def _key(path: str) -> str:
     return path.strip("/").replace("/", ":")
+
+
+@cache
+def made_from() -> tuple[tuple[re.Pattern[str], str], ...]:
+    """RV-OA-LL round 12 P3 (0f Nr. 33, P10), round 18: the stored paths each
+    calculated sensor is made from, as (pattern, name in its unique ID) by
+    what the sensor names (``MADE_FROM``); the first match of a pattern is
+    the group whose key starts the unique ID."""
+    return tuple(
+        (pattern, sensor.KEY)
+        for sensor in _calculated_sensors()
+        for pattern in sensor.MADE_FROM
+    )
+
+
+def _calculated_sensors() -> list[type[_CalculatedSensor]]:
+    """Every calculated sensor, also those of ``derived_air_solar``."""
+    from . import derived_air_solar  # noqa: F401  (its sensors)
+
+    found: list[type[_CalculatedSensor]] = []
+    queue = [_CalculatedSensor]
+    while queue:
+        found.extend(subclasses := queue.pop().__subclasses__())
+        queue.extend(subclasses)
+    return found
 
 
 class _CalculatedSensor(
@@ -122,6 +153,13 @@ class _CalculatedSensor(
     """A calculated value of one coordinator; ``_derive`` works it out."""
 
     _attr_has_entity_name = True
+    # The name in its unique ID ``<gateway>:<key of its group>:<KEY>``, and
+    # the stored paths it is made from, its group in the first match
+    # (RV-OA-LL round 12 P3, round 18: ``made_from``). A sensor of a
+    # path itself (the net heat, the air quality) starts its unique ID with
+    # the path's key and needs none.
+    KEY: ClassVar[str] = ""
+    MADE_FROM: ClassVar[tuple[re.Pattern[str], ...]] = ()
 
     def __init__(
         self,
@@ -178,6 +216,8 @@ class _CalculatedSensor(
 class CircuitActivitySensor(_CalculatedSensor):
     """What the heating circuit does: heating, cooling, defrosting, idle, off."""
 
+    KEY = "calculated_activity"
+    MADE_FROM = (_MODE_PATH,)
     _attr_device_class = SensorDeviceClass.ENUM
 
     def __init__(
@@ -186,7 +226,7 @@ class CircuitActivitySensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             root,
-            "calculated_activity",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Aktivität (berechnet)",
@@ -216,6 +256,8 @@ class CircuitActivitySensor(_CalculatedSensor):
 class RunTimePerStartSensor(_CalculatedSensor):
     """Heating operating hours of a heat source per heating start."""
 
+    KEY = "calculated_run_time_per_start_heating"
+    MADE_FROM = (_HEAT_SOURCE, _HEAT_SOURCE_STARTS)
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
@@ -230,7 +272,7 @@ class RunTimePerStartSensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             source,
-            "calculated_run_time_per_start_heating",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Mittlere Laufzeit je Start Heizen (berechnet)",
@@ -259,6 +301,8 @@ class RunTimePerStartSensor(_CalculatedSensor):
 class SupplyOvershootSensor(_CalculatedSensor):
     """Supply temperature minus its setpoint while heating."""
 
+    KEY = "calculated_supply_overshoot"
+    MADE_FROM = (_SUPPLY, _CIRCUIT_SUPPLY)
     _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
@@ -287,7 +331,7 @@ class SupplyOvershootSensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             root or "/heatSources",
-            "calculated_supply_overshoot",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Vorlauf über Sollwert (berechnet)",

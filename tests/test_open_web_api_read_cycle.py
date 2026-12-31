@@ -1200,7 +1200,7 @@ async def test_oa_ll_s17_a_refused_path_comes_back_only_when_found(
     async def run(fresh: bool = False) -> DiscoveryResult:
         return DiscoveryResult("complete", found={found: Resource(path=found)})
 
-    coordinator._discovery = SimpleNamespace(async_run=run)
+    coordinator._discovery = SimpleNamespace(async_run=run, open_paths=tuple)
     discovered = await coordinator._discover_resources(rediscovery=rediscovery)
     assert coordinator._refused() == {APP_ONLY}
     assert coordinator._negative_until == {APP_ONLY: 5000.0}
@@ -1240,8 +1240,10 @@ async def test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find
     of a circuit) is no find: it was merged as a fresh reading with the app's
     last value, and its control showed the old value and had every change
     refused. A path of the positive list stands as before; a discovery that
-    finds a path takes it in."""
+    finds a path takes it in (each run here finds the mode of the circuit: a
+    run without a find counts nothing, RV-OA-LL round 18)."""
     offered = "/heatingCircuits/hc1/manualRoomSetpoint"
+    mode = "/heatingCircuits/hc1/operationMode"
     outside = "/heatingCircuits/hc1/temperatureLevels/comfort2"
     coordinator = _refusing_coordinator({offered: None, outside: None})
     coordinator.view_capabilities = _offering({offered})
@@ -1249,14 +1251,16 @@ async def test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find
     coordinator._plan_after_discovery = lambda resources, _shape: planned.append(
         set(resources)
     )
-    found = {outside: Resource(path=outside)} if found_unoffered else {}
+    found = {mode: Resource(path=mode)}
+    if found_unoffered:
+        found[outside] = Resource(path=outside)
 
     async def run(fresh: bool = False) -> DiscoveryResult:
         return DiscoveryResult("complete", found=dict(found))
 
-    coordinator._discovery = SimpleNamespace(async_run=run)
+    coordinator._discovery = SimpleNamespace(async_run=run, open_paths=tuple)
     discovered = await coordinator._discover_resources()
-    expected = {offered, outside} if found_unoffered else {offered}
+    expected = {offered, mode, outside} if found_unoffered else {offered, mode}
     assert set(discovered) == expected
     assert planned == [expected]
     if found_unoffered:
@@ -1590,7 +1594,7 @@ def _refusing_discovery(
             )
         return DiscoveryResult("complete", found=dict(finds), leaf_answers=queries)
 
-    coordinator._discovery = SimpleNamespace(async_run=run)
+    coordinator._discovery = SimpleNamespace(async_run=run, open_paths=tuple)
     return planned
 
 
@@ -1718,7 +1722,7 @@ async def test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing(
             "complete", found={FOUND: Resource(path=FOUND)}, leaf_answers=[answered]
         )
 
-    coordinator._discovery = SimpleNamespace(async_run=run)
+    coordinator._discovery = SimpleNamespace(async_run=run, open_paths=tuple)
     await coordinator._discover_resources()
     assert coordinator._refused() == set(wave[:3])
 
@@ -1748,7 +1752,7 @@ async def test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing(
             "complete", found={folder: Resource(path=folder)}, leaf_answers=queries
         )
 
-    coordinator._discovery = SimpleNamespace(async_run=run)
+    coordinator._discovery = SimpleNamespace(async_run=run, open_paths=tuple)
     discovered = await coordinator._discover_resources()
     assert coordinator._refused() == set()
     assert refusals.kept == {}
@@ -1786,6 +1790,7 @@ class _OwaPlantCoordinator(OpenWebApiCoordinator):
         self._answered_at = {}
         self._doubtful: dict[str, Any] = {}
         self._cloud_answered: set[str] = set()
+        self._discovery = None
         BoschBuderusDataUpdateCoordinator.__init__(self, *args)
         runtime = SimpleNamespace(connection_phase=lambda _connection: None)
         self.source = SimpleNamespace(

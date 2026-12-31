@@ -52,6 +52,11 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     discovery_inventory as inventory_of,
 )
+from custom_components.bosch_buderus_heating.open_web_api.discovery import (
+    MAX_WAVE_RUNS,
+    OpenWebApiDiscovery,
+)
+from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
 )
@@ -1298,10 +1303,11 @@ async def test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap(
     the binding takes the carried values of the first on. None of the
     entities that showed a value before the change goes unavailable in the
     90 minutes after it (before round 17's fix none of WAVE_HELD showed one
-    for 18 to 63 minutes). The fault entities, which blink for one cycle at
-    the start of a source also without a wave, and the readings of the Open
-    Web API alone, which the wave hides from the first discovery, are not
-    part of WAVE_HELD."""
+    for 18 to 63 minutes). Not part of WAVE_HELD: the fault entities (in
+    the wave the read of the faults answers 404 and ends the state they
+    hold; at the start of a source without a wave: S25) and the readings
+    of the Open Web API alone (the wave hides them from the first
+    discovery until the search of missing parts finds them: S24)."""
     harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1389,3 +1395,151 @@ async def test_oa_on_4_s23_a_carried_value_ends_with_the_first_refusal(
                 assert path in refused[GATEWAY_ID], path
                 shown = source.display_snapshot(path)
                 assert shown is None or not shown.available, (path, shown)
+
+
+# The leaves of the heat source the Open Web API of the harness offers: a wave
+# in the first discovery hid them (RV-OA-LL round 18 F-2) until the weekly
+# discovery.
+HEAT_SOURCE_LEAVES: Final = (
+    "/heatSources/hs1/refrigerant/hotGasTemp",
+    "/heatSources/hs1/pumpVolumeFlow",
+)
+
+
+@pytest.mark.parametrize(("start", "wave"), [("A", True), ("AL", True), ("AL", False)])
+async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    start: str,
+    wave: bool,
+) -> None:
+    """OA-ON-4-S24 (RV-OA-LL round 18 F-2, X150, P46): the wave of S22 in the
+    first discovery after a cloud change from A to O and from AL to OL. The
+    folders and parts it refused stay open: the bounded search of missing
+    parts asks them again (purpose ``probe_recovery``, five minutes after
+    the discovery, then on its schedule) and finds the heat source and its
+    leaves without a new start of Home Assistant; their entity shows a
+    value, and the read plan counts them (a new start of the source after
+    the find). Without a wave the plan is computed anew once: a run of the
+    search that finds nothing counts nothing (no new start after new
+    start)."""
+    asked: list[tuple[int, Purpose]] = []
+    minute = 0
+    original = OpenWebApiDiscovery._query
+
+    async def counted(
+        self: OpenWebApiDiscovery, *args: Any, purpose: Purpose, **kw: Any
+    ) -> Any:
+        asked.append((minute, purpose))
+        return await original(self, *args, purpose=purpose, **kw)
+
+    monkeypatch.setattr(OpenWebApiDiscovery, "_query", counted)
+    harness = mode_harness(
+        hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    binding = f"binding_open_web_api_{GATEWAY_ID}"
+    async with harness:
+        await harness.advance(300, step=60)
+        gateway = harness.simulator.gateway
+        saved = set(gateway.missing)
+        if wave:
+            gateway.missing |= {
+                path
+                for path in gateway.documents
+                if not path.startswith("/recordings") and path != "/system/basicInfo"
+            }
+        await harness.run_step("cloud_change_to_open_web_api")
+        source = harness.sources()[binding]
+        starts: list[int] = []
+        back: int | None = None
+        for minute in range(1, 91):
+            await harness.advance(60, step=60)
+            if minute == 5:
+                gateway.missing = saved
+            current = harness.sources().get(binding)
+            if current is not None and current is not source:
+                source = current
+                starts.append(minute)
+            if back is None and set(HEAT_SOURCE_LEAVES) <= source.resources.keys():
+                back = minute
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "sensor",
+            DOMAIN,
+            f"{GATEWAY_ID}:local_only:heatSources:hs1:refrigerant:hotGasTemp",
+        )
+        state = hass.states.get(entity_id or "")
+        assert state is not None and state.state != STATE_UNAVAILABLE, state
+    assert back is not None
+    # The first discovery runs in the first cycle after the change.
+    first = asked[0][0]
+    assert {purpose for at, purpose in asked if at == first} == {Purpose.DISCOVERY}
+    later = [purpose for at, purpose in asked if at > first]
+    if not wave:
+        # The leaves come with the first discovery (its minute hangs on the
+        # load of the test machine).
+        assert back == first and len(starts) <= 2, (back, first, starts)
+        assert set(later) <= {Purpose.PROBE_RECOVERY}
+        return
+    assert 5 <= back <= 10, back
+    assert [at for at in starts if at > back], (back, starts)
+    assert later and set(later) == {Purpose.PROBE_RECOVERY}
+    # At most MAX_WAVE_RUNS - 1 runs of the search, each with the leaves of
+    # one run at most.
+    assert len({at for at, _ in asked if at > first}) <= MAX_WAVE_RUNS - 1, asked
+    assert len(later) <= (MAX_WAVE_RUNS - 1) * sum(1 for at, _ in asked if at == first)
+
+
+# The entities of the faults (FaultTracker: the state of the faults and the
+# events of their changes).
+FAULT_ENTITIES: Final = (
+    "binary_sensor.heating_system_fault",
+    "event.heating_system_notifications",
+    "sensor.heating_active_faults",
+)
+
+
+@pytest.mark.parametrize("start", ["A", "AL"])
+async def test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    start: str,
+) -> None:
+    """OA-ON-4-S25 (0f Nr. 27, K-4; RV-OA-LL round 18 F-1): at a cloud change
+    from A to O and from AL to OL (and at the new start of the source after
+    the first discovery) the fault entities are added anew for the new
+    source. They show the state the old source confirmed (handed over with
+    the baseline of the faults, held within its validity) until the new
+    source reads the faults itself: after each second of the first half
+    minute and each half minute up to two minutes none of them is
+    unavailable (before, they were from their new start to the first read
+    of the faults of the new source, about four seconds, also without a
+    wave). The states Home Assistant writes in the instant it adds an entity
+    anew (every entity of the plant, not only the fault entities) are not
+    part of this."""
+    harness = mode_harness(
+        hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        await harness.advance(300, step=60)
+        faults = sorted(
+            state.entity_id
+            for state in hass.states.async_all(("binary_sensor", "event", "sensor"))
+            if state.entity_id in FAULT_ENTITIES and state.state != STATE_UNAVAILABLE
+        )
+        assert faults == sorted(FAULT_ENTITIES), faults
+        await harness.run_step("cloud_change_to_open_web_api")
+        gaps: dict[str, list[int]] = {}
+        for second in [*range(1, 31), *range(60, 121, 30)]:
+            await harness.advance(
+                1 if second <= 30 else 30, step=1 if second <= 30 else 30
+            )
+            for entity_id in faults:
+                state = hass.states.get(entity_id)
+                if state is None or state.state == STATE_UNAVAILABLE:
+                    gaps.setdefault(entity_id, []).append(second)
+        assert not gaps, gaps

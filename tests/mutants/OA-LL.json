@@ -506,8 +506,8 @@
       "id": "M-OA-LL-44",
       "description": "a refused path of the app's description counts as a part the discovery of the Open Web API misses: every change from the app starts a search series and warns of the missing parts (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            if path not in refused\n        }\n\n    def start_from_inventory(",
-      "replace": "        }\n\n    def start_from_inventory(",
+      "search": "            path: resource for path, resource in expected.items() if path not in refused\n",
+      "replace": "            path: resource for path, resource in expected.items()\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found",
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
@@ -1107,12 +1107,13 @@
     },
     {
       "id": "M-OA-LL-101",
-      "description": "OA-ON-3 finding R12(a) (0f Nr. 32, 33): a registered calculated sensor does not keep the input path of the Open Web API it is made from: it loses its object after a reload once the sensor of the path is deleted",
-      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        re.compile(r\"(/heatSources)/actualSupplyTemperature\"),\n",
-      "replace": "        re.compile(r\"(/heatSources)/actualSupplyTemperatureNone\"),\n",
+      "description": "OA-ON-3 finding R12(a) (0f Nr. 32, 33): the overshoot of the heat sources does not name the supply temperature it is made from: a registered one loses its object after a reload once the sensor of the path is deleted",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    MADE_FROM = (_SUPPLY, _CIRCUIT_SUPPLY)\n",
+      "replace": "    MADE_FROM = (_CIRCUIT_SUPPLY,)\n",
       "killers": [
-        "tests/test_derived_values.py::test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input"
+        "tests/test_derived_values.py::test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input",
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
       ]
     },
     {
@@ -1123,6 +1124,222 @@
       "replace": "                pass\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s35_the_next_source_takes_the_carried_values_on"
+      ]
+    },
+    {
+      "id": "M-OA-LL-103",
+      "description": "RV-OA-LL round 18 F-1 (0f Nr. 27, K-4): a hand-over passes no confirmation of the faults on: the fault entities of the next source are unavailable until its first read of the faults",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "            self._handed_confirmation = (\n                self._confirmed_at if self._has_valid_state or self.held else None\n            )\n",
+      "replace": "            self._handed_confirmation = None\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-104",
+      "description": "RV-OA-LL round 18 F-1: the next source does not hold the confirmation a hand-over passed on",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "                    self._confirmed_at, self._hold = at, True\n",
+      "replace": "                    pass\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-105",
+      "description": "RV-OA-LL round 18 F-1: a held state of the faults does not count as a supported source: the event of the notifications is unavailable until the first read of the faults",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        return bool(self._supported_active_paths()) or self.held\n",
+      "replace": "        return bool(self._supported_active_paths())\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-106",
+      "description": "RV-OA-LL round 18 F-2 (X150): a wave in the first discovery leaves nothing open: its folders and parts stay hidden until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if self.completed_at() is None or not any(\n            item.startswith(WAVE_RUNS_PREFIX) for item in done\n        ):\n            return ()\n",
+      "replace": "        if True:\n            return ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-107",
+      "description": "RV-OA-LL round 18 F-2: the parts a wave left open are asked with the purpose of a discovery (its share), not of a search of missing parts",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        purpose = Purpose.DISCOVERY if finished is None else Purpose.PROBE_RECOVERY\n",
+      "replace": "        purpose = Purpose.DISCOVERY\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-108",
+      "description": "RV-OA-LL round 18 F-2: a wave that does not end leaves its parts open in every run (no bound)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        waves = _Waves(self._held(), runs < MAX_WAVE_RUNS)\n",
+      "replace": "        waves = _Waves(self._held(), True)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-109",
+      "description": "RV-OA-LL round 18 F-2: a folder of IDs refused in a wave counts as empty: the circuits and heat sources behind it stay hidden until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                if waved.intersection(paths):\n                    opened.add(name)  # no IDs taken from a wave\n                    continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-110",
+      "description": "RV-OA-LL round 18 F-2: a part with a leaf refused in a wave is marked as done",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if parts:\n            done[:] = [item for item in done if item not in parts]\n",
+      "replace": "        if False:\n            done[:] = [item for item in done if item not in parts]\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-111",
+      "description": "RV-OA-LL round 18 F-2: a run of the search of missing parts marks the discovery complete anew (its week starts again)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if purpose is Purpose.PROBE_RECOVERY:\n            return  # open parts of a finished run: no new search (F-59)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-112",
+      "description": "RV-OA-LL round 18 F-2: the source does not expect the paths a wave left open: no search of missing parts asks them",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            **{path: Resource(path=path) for path in opened},\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-113",
+      "description": "RV-OA-LL round 18 F-2: a run of the search of missing parts does not count the plan again: the plan stays without the heat source it found",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._note_discovery_refusals(result)\n        offers = self.view_capabilities.gateway.offers\n",
+      "replace": "        self._note_discovery_refusals(result)\n        if options.get(\"rediscovery\"):\n            return dict(result.found)\n        offers = self.view_capabilities.gateway.offers\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-114",
+      "description": "RV-OA-LL round 18 F-2: a run without a find counts the plan again: a new start of the source after every new start while parts are open",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.state == \"complete\" and result.found:\n",
+      "replace": "        if result.state == \"complete\":\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-115",
+      "description": "RV-OA-LL round 18 F-2: the discovery of the Open Web API gets no described paths: it sees no wave and its refusals hide the paths until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            held=lambda: inventory.resources(gateway_id),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week",
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-LL-116",
+      "description": "RV-OA-LL round 18 (one source): the paths the dew point is made from are not read: a registered dew point loses its object after a reload once the sensors of its paths are deleted",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    return (*made_from(), *DEW_POINT_MADE_FROM)\n",
+      "replace": "    return made_from()\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-117",
+      "description": "RV-OA-LL round 18 (one source): the solar state names no path it is made from",
+      "file": "custom_components/bosch_buderus_heating/derived_air_solar.py",
+      "search": "    MADE_FROM = (SOLAR_CIRCUIT,)\n",
+      "replace": "    MADE_FROM = ()\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-118",
+      "description": "RV-OA-LL round 18 (one source): the run time per start names no path it is made from",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    MADE_FROM = (_HEAT_SOURCE, _HEAT_SOURCE_STARTS)\n",
+      "replace": "    MADE_FROM = ()\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-119",
+      "description": "RV-OA-LL round 18 F-2 (REFUSAL_RETRY): a search of missing parts asks the paths the source refused again (three more series of 404 within the hour)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()\n",
+      "replace": "        refused = ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-120",
+      "description": "RV-OA-LL round 18 F-2: the first run leaves the refused paths out as well: a find no longer takes a refusal back",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()\n",
+      "replace": "        refused = self._refused()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-121",
+      "description": "RV-OA-LL round 18 F-2: the open paths name refused leaves: the source expects them and searches them again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        ids, refused = self.ids(), self._refused()\n",
+      "replace": "        ids, refused = self.ids(), ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-123",
+      "description": "RV-OA-LL round 18 F-2: the discovery does not know the refused paths: its search of missing parts asks them again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            refused=lambda: inventory.refused(gateway_id).keys(),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-124",
+      "description": "RV-OA-LL round 18 F-2: a single query without data in a run that answered keeps its part open: every change of a plant with such a part searches it again and warns of missing parts",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if _wave(every, self.held) is None:\n            return set()\n",
+      "replace": "        if not any(_wave(answered, self.held) for answered in answers):\n            return set()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s39_a_query_without_data_in_an_answering_run_leaves_nothing_open"
       ]
     }
   ]

@@ -78,6 +78,8 @@ from .coordinator import (
     IdleAfterFailure,
     SnapshotSource,
 )
+from .derived import DEW_POINT_MADE_FROM
+from .derived_sensors import made_from
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
@@ -225,28 +227,6 @@ _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
 # RV-OA-LL round 12 (0f Nr. 33): a refused path is asked again once this
 # long after its last refusal.
 REFUSAL_RETRY: Final = timedelta(hours=24)
-# RV-OA-LL round 12 P3 (0f Nr. 33, P10): the stored paths a calculated sensor
-# is made from (derived_sensors._found, derived_air_solar.candidates), with
-# the name in its unique ID ``<gateway>:<key of the first group>:<name>``: a
-# registered one keeps them over a start from the inventory like an entity of
-# the path itself. A calculated sensor of a path itself (the net heat, the
-# air quality) starts its unique ID with the path's key anyway.
-CALCULATED_FROM: Final = (
-    (
-        re.compile(r"(/heatSources)/actualSupplyTemperature"),
-        "calculated_supply_overshoot",
-    ),
-    (
-        re.compile(r"(/heatingCircuits/hc\d+)/actualSupplyTemp(?:erature)?"),
-        "calculated_supply_overshoot",
-    ),
-    (re.compile(r"(/heatingCircuits/hc\d+)/operationMode"), "calculated_activity"),
-    (
-        re.compile(r"(/heatSources/hs\d+)/(?:workingTime|numberOfStarts)"),
-        "calculated_run_time_per_start_heating",
-    ),
-    (re.compile(r"(/solarCircuits/[^/]+)/pumpModulation"), "calculated_solar_state"),
-)
 # INV-36: the purpose of the search for a setpoint after a change of the mode
 # (P93): the new check after a refusal; one line to change it.
 SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY
@@ -580,6 +560,8 @@ class OpenWebApiConnection:
             series_paths=[series.path for series in ALL_SERIES],
             on_found=found,
             note_search=searched,
+            held=lambda: inventory.resources(gateway_id),
+            refused=lambda: inventory.refused(gateway_id).keys(),
         )
 
     @callback
@@ -975,7 +957,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self.local_selection.paired_reads = self._plan.paired_reads
         self._wire_writes(source.connection.catalog(gateway), client)
         self._discovery: OpenWebApiDiscovery | None = None
-        self._plan_rebuilt = False
         self._held_at: float | None = None
         # RV-OA-5a W5: why the plan is computed anew, since when q differs
         # from the plan's, and whether the new start was asked for.
@@ -1438,8 +1419,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if taken_back and self.inventory is not None:
             self.inventory.release_refused(self.gateway.gateway_id, taken_back)
         self._note_discovery_refusals(result)
-        if options.get("rediscovery"):
-            return dict(result.found)
         offers = self.view_capabilities.gateway.offers
         stored = {
             path: resource
@@ -1451,9 +1430,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             if path not in refused and offers(path)
         }
         discovered = {**stored, **self._opted_in_shown(stored), **result.found}
-        if result.state == "complete":
+        if result.state == "complete" and result.found:
             self._plan_after_discovery(discovered, result.shape)
-        return discovered
+        return dict(result.found) if options.get("rediscovery") else discovered
 
     def _note_discovery_refusals(self, result: DiscoveryResult) -> None:
         """RV-OA-LL round 14 (H-2, 0f Nr. 31, 33, P12): a path of the app's
@@ -1582,12 +1561,18 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
 
     def _expected_resources(self) -> dict[str, Resource]:
         """OA-ON-2-S03: a refused path of the app's description is no part the
-        discovery of the Open Web API misses (no search, no warning)."""
+        discovery of the Open Web API misses (no search, no warning).
+        RV-OA-LL round 18 F-2 (X150): the leaves a wave left open in the
+        discovery are parts it misses: the bounded search of missing parts
+        asks them again (``OpenWebApiDiscovery.open_paths``)."""
         refused = self._refused()
+        opened = self._discovery.open_paths() if self._discovery is not None else ()
+        expected = {
+            **{path: Resource(path=path) for path in opened},
+            **super()._expected_resources(),
+        }
         return {
-            path: resource
-            for path, resource in super()._expected_resources().items()
-            if path not in refused
+            path: resource for path, resource in expected.items() if path not in refused
         }
 
     def start_from_inventory(
@@ -1715,15 +1700,20 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _plan_after_discovery(
         self, resources: Mapping[str, Resource], shape: PlantShape | None
     ) -> None:
-        """RV-OA-5b K4: once, after the first complete discovery, the plan is
-        computed again with the real paths per group (and circuits), counted
-        as the source counts them; it follows with a new start of the source
-        after this cycle (RV-OA-5a W5)."""
-        if self._plan_rebuilt:
+        """RV-OA-5b K4: after a complete discovery that found paths, the plan
+        is computed again with the real paths per group (and circuits),
+        counted as the source counts them; a different count is followed by
+        a new start of the source after this cycle (RV-OA-5a W5), once per
+        source. X150 (RV-OA-LL round 18 F-2): this holds for every complete
+        run that found paths, also for a run of the search of missing parts
+        that asks the parts a wave left open; a run without a find (the start
+        of the new source, a part still refused) counts nothing (its counts
+        stand on another stock than the source's: no new start after new
+        start)."""
+        if self._rebuild_reason is not None:
             return
         counts = self._owa_source.plan_counts(self.gateway, resources)
         built = shape if self._built_counts and shape is not None else ASSUMED_SHAPE
-        self._plan_rebuilt = True
         if needs_rebuild(built, shape, built_counts=self._built_counts, counts=counts):
             self._rebuild_reason = REBUILD_DISCOVERY
 
@@ -2108,7 +2098,10 @@ def _shows_value(resource: Resource) -> bool:
 
 def _path_keys(path: str) -> set[str]:
     """The keys an entity of the path can start its unique ID with, and the
-    keys of the calculated sensors made from it (``CALCULATED_FROM``)."""
+    keys of the calculated sensors made from it (RV-OA-LL round 12 P3, round
+    18: as the modules of the calculated sensors name them, ``_made_from``):
+    a registered one keeps the path over a start from the inventory like an
+    entity of the path itself."""
     return {
         semantic_key(path, None),
         semantic_key(canonical_supply_path(path), None),
@@ -2119,10 +2112,16 @@ def _path_keys(path: str) -> set[str]:
         ),
         *(
             f"{semantic_key(match[1], None)}:{name}"
-            for pattern, name in CALCULATED_FROM
+            for pattern, name in _made_from()
             if (match := pattern.fullmatch(path)) is not None
         ),
     }
+
+
+def _made_from() -> tuple[tuple[re.Pattern[str], str], ...]:
+    """The stored paths the calculated sensors are made from (pattern, name
+    in the unique ID; the group of the unique ID in the first match)."""
+    return (*made_from(), *DEW_POINT_MADE_FROM)
 
 
 def gate_allowed(catalogs: dict[GatewayKind, WebCatalog]) -> Callable[[str, str], bool]:

@@ -180,11 +180,13 @@ async def test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts(
 
 
 def test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths() -> None:
-    """OA-5a-S14 (RV-OA-5b K4, RV-OA-5a W5): after the first complete
-    discovery the plan is computed again when the paths per group (counted
-    by the source, as for a start) or the circuits differ from those it was
-    built with: the source starts anew after the cycle, once. Later
-    discoveries change nothing; equal counts change nothing."""
+    """OA-5a-S14 (RV-OA-5b K4, RV-OA-5a W5): after a complete discovery the
+    plan is computed again when the paths per group (counted by the source,
+    as for a start) or the circuits differ from those it was built with: the
+    source starts anew after the cycle, once. Later discoveries of the same
+    source change nothing then; equal counts change nothing, but a later run
+    with other counts (RV-OA-LL round 18 F-2: the parts a wave left open,
+    found by the search of missing parts) starts the source anew."""
     built = Counter({PollGroup.FAST: 20, PollGroup.CONTROL: 10})
     assert needs_rebuild(ASSUMED_SHAPE, None, built_counts=built, counts=built + built)
     assert not needs_rebuild(
@@ -212,6 +214,9 @@ def test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths() -> None:
     source.plan_counts.return_value = Counter({PollGroup.FAST: 1})
     same._plan_after_discovery(resources, PlantShape(1, 0))
     assert same._follow_plan(now=0.0) is None
+    source.plan_counts.return_value = Counter({PollGroup.FAST: 1, PollGroup.SLOW: 2})
+    same._plan_after_discovery(resources, PlantShape(1, 0))
+    assert same._follow_plan(now=1.0) == REBUILD_DISCOVERY
 
 
 def _follower(quota: int) -> tuple[OpenWebApiCoordinator, Any]:
@@ -229,7 +234,6 @@ def _follower(quota: int) -> tuple[OpenWebApiCoordinator, Any]:
         _local_since=None,
         _local_pending=False,
         _local_known_since=None,
-        _plan_rebuilt=False,
         _built_counts=Counter(),
         _owa_source=source,
         _plan=O_PLAN,
@@ -496,7 +500,9 @@ def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
     positive list of its type, its progress in the store of the request gate
     per key epoch, what it finds stored with the origin of the Open Web API
     and the end of a search handed to the provider; without catalogs (not
-    connected) there is none."""
+    connected) there is none. RV-OA-LL round 18 F-2: it judges a wave by the
+    stored descriptions and leaves the refused paths out of a search of
+    missing parts."""
     hass = Mock()
     connection = _connection(_runtime(), hass)
     gateway = Gateway(GATEWAY, device_type="k40")
@@ -521,6 +527,14 @@ def test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway() -> None:
     discovery._note_search(True)
     provider.note_search.assert_called_once_with(GATEWAY, all_not_found=True)
     assert discovery._series_paths >= SERIES_PATHS
+    refused = "/heatSources/returnTemperature"
+    inventory.resources.return_value = {
+        SETPOINT: described(SETPOINT, "C"),
+        refused: described(refused, "C"),
+    }
+    inventory.refused.return_value = {refused: None}
+    assert set(discovery._held()) == {SETPOINT, refused}
+    assert set(discovery._refused()) == {refused}
 
 
 async def test_oa_5a_s26_a_waiter_that_goes_leaves_no_error_of_the_loop() -> None:
