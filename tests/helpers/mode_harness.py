@@ -806,6 +806,8 @@ class ModeHarness:
         self.mode = mode
         self.clock = clock or SteadyClock()
         self.gate_clock = _CountingClock(self.clock)
+        # The request gates of the Open Web API the entry built (INV-36).
+        self.gates: list[Any] = []
         self.tmp_path = tmp_path
         self.local = LocalServer()
         self.app: RrcCloud | None = None
@@ -1035,7 +1037,15 @@ class ModeHarness:
         pass in test time, never in real time (the system clock of the gate
         slept for real, RealWaitError in a test with a catalog ID); they are
         counted (``gate_waited``)."""
-        return _OPEN_WEB_API_GATE(*args, **{**kwargs, "clock": self.gate_clock})
+        gate = _OPEN_WEB_API_GATE(*args, **{**kwargs, "clock": self.gate_clock})
+        self.gates.append(gate)
+        return gate
+
+    def unclassified(self) -> int:
+        """The requests of the Open Web API asked for without a purpose since
+        the start of the harness (INV-36, OA-TOR-Z2: every producer sets one,
+        so this stays 0 in every row with the Open Web API)."""
+        return sum(gate.unclassified for gate in self.gates)
 
     @property
     def gate_waited(self) -> float:
@@ -1590,6 +1600,7 @@ class ModeHarness:
             before=before,
             after=after,
             window=window,
+            unclassified=self.unclassified(),
             samples={key: tuple(values) for key, values in samples.items()},
             # Every logger (Home Assistant's recorder, entity platform and
             # blocking-call notes included), less the named noise.
@@ -2054,6 +2065,9 @@ class TransitionEvidence:
     # unavailable (T09: the room temperature of a room device; ordered it is
     # shown throughout, measured ON-3).
     local_on_time: bool = True
+    # INV-36: the requests of the Open Web API asked for without a purpose
+    # since the start of the harness (ModeHarness.unclassified; P6).
+    unclassified: int = 0
     # Paths the local access read first while the change ran (from its first
     # step to the end of its last window): its slow scan (P1).
     scanned: frozenset[str] = frozenset()
@@ -2575,7 +2589,8 @@ def p5(e: TransitionEvidence, named: Named) -> list[str]:
 
 def p6(e: TransitionEvidence, named: Named) -> list[str]:
     """At most the cloud of the new mode is asked; the replaced one 0 times;
-    a token refresh of the app only while its account serves other plants."""
+    a token refresh of the app only while its account serves other plants;
+    no request of the Open Web API without a purpose (INV-36)."""
     expected = {CLOUD_OF[e.mode]} - {None} if e.mode in CLOUD_OF else set()
     found = [
         f"{name}: {e.window.of(name)} requests"
@@ -2587,6 +2602,8 @@ def p6(e: TransitionEvidence, named: Named) -> list[str]:
             found.append("app token refresh: not measured")  # never silent
     elif e.app_refreshes and not e.app_has_other_bindings:
         found.append(f"app token refreshed {e.app_refreshes} times")
+    if e.unclassified:  # INV-36: every request of the Open Web API names its purpose
+        found.append(f"open_web_api: {e.unclassified} requests without a purpose")
     return found
 
 
@@ -2624,8 +2641,7 @@ def p9(e: TransitionEvidence, named: Named) -> list[str]:
         for entity_id, server in sorted(e.writes.items())
         if server != expected
         and not (
-            server is None
-            and not e.write_errors.get(entity_id, ":").endswith(":")
+            server is None and not e.write_errors.get(entity_id, ":").endswith(":")
         )
     ]
     if expected is not None and not e.writes:
@@ -2881,7 +2897,11 @@ def _reasons(
     by its name in "lists" of the table: entity ID -> reason."""
     if name is None:
         return ()
-    return tuple(sorted((entity_id, LOST_REASONS[code]) for entity_id, code in lists[name].items()))
+    return tuple(
+        sorted(
+            (entity_id, LOST_REASONS[code]) for entity_id, code in lists[name].items()
+        )
+    )
 
 
 def transition_table(path: Path = TABLE) -> tuple[Transition, ...]:

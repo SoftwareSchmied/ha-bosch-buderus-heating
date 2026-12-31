@@ -166,8 +166,10 @@ async def test_every_mode_runs_with_all_three_servers_and_one_cloud(
         await harness.advance(3600, step=600)
         # Each wait of the gate moves the clock at most by its own length
         # beyond the step it falls in (most end within it).
-        assert start + 3600 <= harness.clock.monotonic() <= (
-            start + 3600 + harness.gate_waited
+        assert (
+            start + 3600
+            <= harness.clock.monotonic()
+            <= (start + 3600 + harness.gate_waited)
         )
         assert (harness.gate_waited > 0) <= ("O" in mode)
         found = harness.assert_one_cloud()
@@ -1424,9 +1426,7 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     value = {"state": "21.5", "restored": False, "sourceless": False}
     gone = {"state": STATE_UNAVAILABLE, "restored": False, "sourceless": False}
     before = Register(rows, {**before.states, control: value}, {})
-    after = Register(
-        rows, {lost: gone, other: gone, shown: value, control: gone}, {}
-    )
+    after = Register(rows, {lost: gone, other: gone, shown: value, control: gone}, {})
     named = Named(
         lost=((control, "c"), (lost, "a"), (shown, "b")),
         lost_in="O",
@@ -1486,9 +1486,12 @@ def test_oa_on_3_s03_the_lists_of_the_table_name_a_reason_each() -> None:
     assert set(to_o.values()) <= set(LOST_REASONS.values())
     paths = default_gateway(gateway_id=GATEWAY_ID).documents
     assert not set(APP_VALUES_KEPT.values()) & set(paths)
-    assert {
-        row for row, t in rows.items() if t.named.lost
-    } == {"T06", "T08", "T13", "T17"}
+    assert {row for row, t in rows.items() if t.named.lost} == {
+        "T06",
+        "T08",
+        "T13",
+        "T17",
+    }
     kinds = {pattern for pattern, _why in NAMED_KINDS.values()}
     assert all(set(t.named.added) <= kinds for t in rows.values())
     assert all(why for _pattern, why in NAMED_KINDS.values())
@@ -1515,6 +1518,43 @@ def test_oa_on_3_s04_app_names_only_controls_no_source_has() -> None:
     assert p5(replace(evidence, read_locally=frozenset({path})), named) == found
     # Only when the app leaves: from O the token exempts nothing.
     assert p5(replace(evidence, start="O"), named) == found
+
+
+def test_oa_on_3_s07_p6_finds_a_request_without_a_purpose() -> None:
+    """OA-ON-3-S07 (INV-36, OA-TOR-Z2): P6 fails when a request of the Open
+    Web API was asked for without a purpose (the request gates of the
+    harness count them)."""
+    e = _clean("OL")
+    e.window = Counts()
+    assert transition_failures(e, checks=("P6",)) == {}
+    e.unclassified = 2
+    assert transition_failures(e, checks=("P6",)) == {
+        "P6": ["open_web_api: 2 requests without a purpose"]
+    }
+
+
+@pytest.mark.parametrize("mode", ["O", "OL"])
+async def test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose(
+    hass, enable_custom_integrations, hass_storage, tmp_path, mode
+) -> None:
+    """OA-ON-3-S08 (INV-36, OA-TOR-Z2): in O and OL over an hour (the
+    discovery, the probe of the fault sources, the main and slow readings)
+    the request gate of the Open Web API admitted requests, none of them
+    without a purpose; the rows of the table check the same in P6."""
+    async with mode_harness(
+        hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(3600, step=60)
+        assert harness.gates, "no request gate of the Open Web API"
+        booked = sum(
+            amount
+            for gate in harness.gates
+            for scope in gate.diagnostics()["scopes"]
+            for amount in scope["own_24h"].values()
+        )
+        unclassified = harness.unclassified()
+    assert booked > 0, "the gate admitted nothing"
+    assert unclassified == 0, unclassified
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)

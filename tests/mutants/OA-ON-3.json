@@ -142,6 +142,36 @@
       "killers": [
         "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
       ]
+    },
+    {
+      "id": "M-ON3-15",
+      "description": "INV-36: P6 no longer counts the requests of the Open Web API without a purpose",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if e.unclassified:  # INV-36: every request of the Open Web API names its purpose\n        found.append(f\"open_web_api: {e.unclassified} requests without a purpose\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s07_p6_finds_a_request_without_a_purpose"
+      ]
+    },
+    {
+      "id": "M-ON3-16",
+      "description": "INV-36 (OA-TOR-Z2 undone): the probe of the fault sources after the discovery asks without a purpose",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            data = await super()._async_discover_data(**options)\n",
+      "replace": "        if True:\n            data = await super()._async_discover_data(**options)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
+      ]
+    },
+    {
+      "id": "M-ON3-17",
+      "description": "INV-36: the harness counts no request gate of the Open Web API (the check of P6 sees nothing)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.gates.append(gate)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
+      ]
     }
   ]
 }

@@ -112,9 +112,11 @@ from tests.helpers.mode_harness import (
     Named,
     Register,
     TransitionEvidence,
+    _only_local,
     _paths,
     _placeholders,
     local_scan,
+    lost_values,
     transition_failures,
     transition_table,
     transition_variants,
@@ -482,6 +484,99 @@ _DEEP_4: Final = (
 # bridge were OA-T1d; the clean-up of the sensors of a removed access and the
 # hand-over of local single entities in a long sequence were OA-11b.
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
+    # ON-3 (O and OL in the starts): findings with the source of the Open Web
+    # API on, named strictly and reported (not settled in ON-3).
+    # (1) After an outage of the Open Web API of 15 min (900 s down, then the
+    # 7 min of the down step) its controls are unavailable while it is down
+    # and stay so 7 min after its return: the protection pause after gateway
+    # errors holds its reads (measured: back 1 min after a 10 min outage, 7
+    # min after 15, 14 min after 22). The controls of the app keep their
+    # value through the same outage.
+    Gap(
+        check="P5",
+        owner="OA-ON (ON-3 finding B1)",
+        why="the controls of the Open Web API stay unavailable during the"
+        " protection pause after its outage",
+        witness=("O", ("outage_open_web_api",)),
+        starts=frozenset({"O", "OL"}),
+        steps=frozenset({"outage_open_web_api"}),
+        pattern=r": unavailable$",
+    ),
+    # The same pause: the service call on such a control after the return
+    # is refused or finds no control with a value (P9).
+    Gap(
+        check="P9",
+        owner="OA-ON (ON-3 finding B1)",
+        why="no service call reaches the Open Web API during the protection"
+        " pause after its outage",
+        witness=("O", ("outage_open_web_api",)),
+        starts=frozenset({"O", "OL"}),
+        steps=frozenset({"outage_open_web_api"}),
+        pattern=r"(reached None, expected open_web_api"
+        r"|no service call checked for open_web_api)$",
+    ),
+    # (2) A row an outage of the cloud adds beside the local access (OL after
+    # a new start, AL): the entity of the setpoint of circuit 3 (a path the
+    # local access reads, 0f no. 26) is made only at the return of the cloud
+    # (P1 "new").
+    Gap(
+        check="P1",
+        owner="OA-ON (ON-3 finding B2)",
+        why="the outage of the Open Web API adds the entity of a reading the"
+        " local access gives after a new start of OL",
+        witness=(
+            "AL",
+            (
+                "cloud_change_to_open_web_api",
+                "remove_local",
+                "add_local",
+                "restart",
+                "outage_open_web_api",
+            ),
+        ),
+        starts=frozenset({"OL", "AL"}),
+        steps=frozenset({"outage_open_web_api", "outage_app"}),
+        pattern=r"^new: \('sensor', '\d+:heatingCircuits:hc\d+:currentRoomSetpoint'\)$",
+    ),
+    # (3a) The same limit after an outage of the local access in OL: the
+    # readings only it gives (0f no. 26) are read again one path per step,
+    # so 7 min after its return they are still without a value (measured
+    # ON-3: old bridge back after 13 min and gone again, ordered after 2 min
+    # and shown throughout).
+    Gap(
+        check="P1",
+        owner="OA-T1d",
+        why="limit of the old bridge: the readings only the local access gives"
+        " come back late after its outage",
+        witness=("OL", ("outage_local",)),
+        starts=frozenset({"OL"}),
+        steps=frozenset({"outage_local"}),
+        pattern=r"^lost its value: sensor\.\w+_(current_modulation"
+        r"|system_supply_temperature|pool_current_temperature)$",
+    ),
+    # (3) The limit of the old bridge of ADDED_LOCAL_STALLS (owner OA-T1d,
+    # tests/test_mode_harness.py, T19): a local access added to a plant of
+    # the Open Web API (O -> OL) does not read the hot gas temperature before
+    # the cloud changes to the app, so it has no value 7 min after the change.
+    Gap(
+        check="P1",
+        owner="OA-T1d",
+        why="limit of the old bridge: the local access added to O reads the"
+        " hot gas temperature too late",
+        witness=(
+            "OL",
+            (
+                "restart",
+                "remove_local",
+                "outage_open_web_api",
+                "add_local",
+                "cloud_change_to_app",
+            ),
+        ),
+        starts=frozenset({"OL"}),
+        steps=frozenset({"cloud_change_to_app"}),
+        pattern=r"^lost its value: sensor\.\w+_hot_gas_temperature_tr6$",
+    ),
     # OA-11b settled the gaps of the clean-up of a removed local access (P1
     # and P10 after a reload or new start, P1 after a later cloud change,
     # INV-23): its statistics sensors and local single entities stay (BA-1),
@@ -1320,9 +1415,23 @@ class HaChaos(ModelMachine):
 
         named = Named(warnings=OUTAGE_WARNINGS[server])
         down = self._run(lambda: harness.observe(fail, caplog=caplog, write=False))
+        down_named = named
+        if server == "local":
+            # While the local access is down a reading only it gives has no
+            # source (a stand-in, plan 3.16; OL: the gap fill of 0f no. 26
+            # ends with the validity of its last reading); it is back at the
+            # return, which CHANGE_CHECKS judge (ON-3).
+            down_named = replace(
+                named,
+                lost=tuple(
+                    (entity_id, "no source while the local access is down")
+                    for entity_id in lost_values(down)
+                    if _only_local(down, entity_id)
+                ),
+            )
         earliest = harness.outage_began + OUTAGE_ERROR_AFTER
         down, left = outage_line(down, 1, earliest)
-        self.verify(state.mode, f"{step} (down)", down, named, DOWN_CHECKS)
+        self.verify(state.mode, f"{step} (down)", down, down_named, DOWN_CHECKS)
 
         async def back() -> None:
             harness.outage(server, False)
