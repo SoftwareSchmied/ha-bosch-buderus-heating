@@ -763,7 +763,7 @@ def test_a_gap_bound_to_releases_is_strict_only_on_them() -> None:
     assert elsewhere.covers("L", "add_app", "AL", "P3", [text])
     assert replace(gap, releases=None).strict_here
     (marks,) = [
-        param.marks for param in _gap_params(deep=True) if param.values[0] is gap
+        param.marks for param in _gap_params(deep=gap.deep) if param.values[0] is gap
     ]
     (mark,) = marks
     assert mark.kwargs["strict"] is (ha_chaos.HA_RELEASE in gap.releases), mark

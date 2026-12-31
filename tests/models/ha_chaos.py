@@ -537,41 +537,33 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=_LOST_SCHEMA,
     ),
     Gap(
-        "P1",
-        "OA-T1d",
-        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
-        "when the app joins after the local plant view ran with reloads, the "
-        "live average room temperature of zone 1 (current for 3 x 60 s) was "
-        "last read about 600 s before the step, since the old bridge reads one "
-        "path per 60 s step there; which live reading is current at that "
-        "moment hangs on the read order after a start (AENDERUNGEN 0f no. 4, "
-        "OA-11c; the base without it is green)",
-        _LONG_LOCAL_VIEW,
-        starts=frozenset({"L"}),
-        steps=frozenset({"add_app"}),
-        ends=frozenset({"AL"}),
-        pattern=r"^lost its value: sensor\.heating_zone_1_average_room_temperature$",
-    ),
-    Gap(
         "P3",
         "OA-T1d",
         "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
-        "in the same step the live humidity of heating circuit 1 (current for "
+        "when the app joins after the local plant view ran with reloads, the "
+        "live humidity of heating circuit 1 (current for "
         "3 x 60 s) is no longer current, so the app's view, which lacks it, "
         "leaves it without its unit; the base without the read order after a "
         "start is green. Whether the reading is still current depends on the "
         "pace of the bridge under the Home Assistant release (on 2026.12 in "
         "every run, on 2026.5 and 2026.9 now and then): a gap of the "
-        "long sequence of deep[4], at its fifth step, strict on 2026.12 only",
-        _DEEP_4,
+        "long local view (also the fifth step of deep[4]), strict on 2026.12 "
+        "only. Until ON-2-T6 the finding of P1 at the same step (below) hid it "
+        "in the stage ci, so it was known in the long sequences only",
+        _LONG_LOCAL_VIEW,
         starts=frozenset({"L"}),
         steps=frozenset({"add_app"}),
         ends=frozenset({"AL"}),
         pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
-        at=5,
-        deep=True,
         releases=frozenset({"2026.12"}),
     ),
+    # ON-2-T6 settled the gap of P1 at the same step (OA-T1d, pace of the old
+    # test bridge: "lost its value" of the live average room temperature of
+    # zone 1): its reading had expired and the trailing pass of local readings
+    # (P71, at most LOCAL_PASS_SPACING) that withdraws it was due, but the old
+    # bridge fires it only with its next step; the register of the step showed
+    # the withdrawn value. ChaosHarness.observe runs a due pass before it takes
+    # the register (due_local_pass, the clock stays), as on a running system.
     # OA-11b settled the gaps of the hand-over when the app joins after a long
     # run of the local plant view with reloads (OL, reload, off_open_web_api,
     # reload, remove_open_web_api, add_app): the local
@@ -763,6 +755,31 @@ class ChaosHarness(ModeHarness):
         else:
             self.simulator.status_next = [503] * 100_000 if down else []
 
+    async def due_local_pass(self) -> None:
+        """P71: a trailing update pass of local readings runs at most
+        LOCAL_PASS_SPACING after the publication it follows; the bridge fires
+        its timer only with its next step. Before the register of a step is
+        taken, a due pass runs now, as on a running system: else the register
+        shows a state the integration already withdrew (ON-2-T6, deep[4] of
+        MOD-04: a local single entity whose reading had gone still showed it,
+        and the next step counted its stand-in as a lost value). The clock
+        stays: the reads of the bridge keep their times."""
+        fired = False
+        for view in self._views():
+            if _pass_due(view):
+                _fire_due_pass(view._local_passes)
+                fired = True
+        if fired:
+            await self.quiesce()
+
+    def _views(self) -> list[Any]:
+        """The coordinators the entry shows: of each binding and of each
+        plant shown from its local readings alone."""
+        assert self.entry is not None
+        runtime = self.entry.runtime_data.connections
+        views = [runtime.display_data(key) for key in runtime.snapshot.bindings]
+        return [*views, *runtime.target_views().values()]
+
     async def observe(
         self,
         action: Callable[[], Awaitable[None]],
@@ -779,6 +796,8 @@ class ChaosHarness(ModeHarness):
         (P9)."""
         start = self.current_mode()
         first = len(caplog.records)
+        await self.due_local_pass()
+        read = len(self.local.reads)
         before = self.register()
         start_control = self.control_write() if write else None
         samples, stop = self._sampling(before)
@@ -794,6 +813,17 @@ class ChaosHarness(ModeHarness):
             window = self.counts() - mark
             evidence = self._evidence(
                 before, self.register(), window, samples, caplog, first
+            )
+            # As ModeHarness.change (ON-2, 0f no. 26): the paths the test
+            # clouds of the end offer and those the local access first read
+            # in the step; P1 takes the cloud entity of a reading only the
+            # local access has, made once it read the path, as a row of the
+            # slow local reads (local_gap), and its loss without the local
+            # access as no lost value only for a path no cloud offers
+            # (ON-2-T6; without them every value of the local access passed).
+            evidence.cloud_paths = self.cloud_paths()
+            evidence.gap_reads = _paths(self.local.reads[read:]) - _paths(
+                self.local.reads[:read]
             )
         finally:
             stop()
@@ -878,6 +908,22 @@ async def run_in_thread(runner: LoopRunner, run: Callable[[], None]) -> None:
 
 
 # ------------------------------------------------------------ evidence
+def _pass_due(view: Any) -> bool:
+    """Whether the trailing update pass of local readings of a view is due
+    (P71, ``LocalPassPacer.waiting``)."""
+    pacer = getattr(view, "_local_passes", None)
+    return getattr(pacer, "waiting", False) is True
+
+
+def _fire_due_pass(pacer: Any) -> None:
+    """The due trailing pass of a pacer (LocalPassPacer) now, not at its
+    timer: the timer is cancelled and the pass runs with the gathered paths."""
+    cancel = pacer._timer
+    pacer._timer = None
+    cancel()
+    pacer._due()
+
+
 def _strip(register: Register | None, entity_ids: set[str]) -> Register | None:
     if register is None:
         return None
@@ -889,6 +935,8 @@ def _strip(register: Register | None, entity_ids: set[str]) -> Register | None:
         },
         {key: row for key, row in register.states.items() if key not in entity_ids},
         register.devices,
+        {key: path for key, path in register.paths.items() if key not in entity_ids},
+        {key: kind for key, kind in register.sources.items() if key not in entity_ids},
     )
 
 
@@ -1181,7 +1229,7 @@ class HaChaos(ModelMachine):
         states = dict(before.states)
         for entity_id in late & self.last_objects.keys():
             states[entity_id] = self.last_objects[entity_id]
-        return Register(before.entities, states, before.devices)
+        return replace(before, states=states)
 
     def _remember(self, evidence: TransitionEvidence) -> None:
         """Note the real objects of the registers of a step."""
