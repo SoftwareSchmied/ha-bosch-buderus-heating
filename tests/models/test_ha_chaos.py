@@ -687,6 +687,37 @@ async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
         _clear()
 
 
+async def test_oa_on_n1_s03_a_change_to_the_open_web_api_ends_the_app_values(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-ON-N1-S03 (B3 of ON-3): a plant that had the local access alone
+    gets the app and changes to the Open Web API after a reload; the values
+    the gateway of the test plant does not offer (H-1, 0f no. 31) are
+    unavailable in the end mode (P1 checks the list by unique ID: after
+    L -> A the entities are named after the heat generator), none keeps the
+    app's value (N18: the first refusal ends it). Before N18 the current
+    modulation and the operating status of the hot water showed it (P1
+    "still shown"); by entity ID the check looked for IDs this plant lacks
+    and counted them as shown."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay(
+                "OL",
+                (
+                    "remove_open_web_api",
+                    "add_app",
+                    "remove_local",
+                    "reload",
+                    "cloud_change_to_open_web_api",
+                ),
+            ),
+        )
+    finally:
+        _clear()
+
+
 def _gap_id(gap: Gap) -> str:
     start, steps = gap.witness
     return f"{gap.check}-{start}-{'-'.join(steps)}"

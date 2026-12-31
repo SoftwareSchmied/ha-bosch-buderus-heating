@@ -94,6 +94,7 @@ from tests.helpers.mode_harness import (
     base_case,
     clocked_service_wait,
     derive_entry,
+    list_names,
     local_scan,
     lost_values,
     may_lose_source,
@@ -1348,11 +1349,9 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
 # its own time, bridge.ordered, in each run). Since OA-LL-N15/N16 the 404 of
 # the first discovery refuses such a path of the app at once.
 APP_VALUES_KEPT: Final = {
-    "sensor.heating_heat_pump_current_modulation": "/heatSources/actualModulation",
-    "sensor.heating_heat_pump_system_supply_temperature_t0": (
-        "/heatSources/actualSupplyTemperature"
-    ),
-    "sensor.heating_heating_circuit_1_target_temperature": (
+    "sensor:gateway:modulation": "/heatSources/actualModulation",
+    "sensor:gateway:supply_temperature": "/heatSources/actualSupplyTemperature",
+    "sensor:heatingCircuits:hc1:currentRoomSetpoint": (
         "/heatingCircuits/hc1/currentRoomSetpoint"
     ),
 }
@@ -1427,8 +1426,9 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     gone = {"state": STATE_UNAVAILABLE, "restored": False, "sourceless": False}
     before = Register(rows, {**before.states, control: value}, {})
     after = Register(rows, {lost: gone, other: gone, shown: value, control: gone}, {})
+    names = list_names(before)
     named = Named(
-        lost=((control, "c"), (lost, "a"), (shown, "b")),
+        lost=((names[control], "c"), (names[lost], "a"), (names[shown], "b")),
         lost_in="O",
     )
     evidence = TransitionEvidence(
@@ -1437,6 +1437,43 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     assert p1(evidence, named) == [
         f"unavailable: {other}",
         f"still shown: {shown} (b)",
+    ]
+    # ON-N1 (B3): the list names an entity by its unique ID, not by its
+    # entity ID; one under another entity ID (the device was named after the
+    # heat generator) is still found and judged ...
+    renamed = "sensor.heating_generator_shown"
+    moved = Register(
+        {
+            **rows,
+            ("sensor", shown): {"entity_id": renamed, "disabled_by": None},
+        },
+        {**{k: v for k, v in after.states.items() if k != shown}, renamed: value},
+        {},
+    )
+    assert p1(replace(evidence, after=moved), named) == [
+        f"unavailable: {other}",
+        f"still shown: {renamed} (b)",
+    ]
+    # ... and one the end mode lacks is no value shown but a finding of its
+    # own.
+    lacking = Register(
+        {k: v for k, v in rows.items() if k != ("sensor", shown)},
+        {k: v for k, v in after.states.items() if k != shown},
+        {},
+    )
+    assert p1(replace(evidence, after=lacking), named) == [
+        f"gone: {('sensor', shown)}",
+        f"unavailable: {other}",
+        f"missing: {names[shown]} (b)",
+    ]
+    # A registered entity without a state shows no value either (P1 names it
+    # as an entity without an object).
+    stateless = replace(
+        after, states={k: v for k, v in after.states.items() if k != shown}
+    )
+    assert p1(replace(evidence, after=stateless), named) == [
+        f"no object: {shown}",
+        f"unavailable: {other}",
     ]
     assert p5(evidence, named) == []
     assert p5(evidence, Named()) == [f"{control}: unavailable"]
@@ -1607,6 +1644,47 @@ async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
     assert "state_class" not in state.attributes, state
 
 
+async def test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-N1-S04 (B3 of ON-3, N18): a plant that had the local access
+    alone gets the app (OL -> L -> AL -> A, a reload) and changes to the
+    Open Web API (T08). Its entities are named after the heat generator, not
+    the heat pump, and P1 finds them on the list of the row by unique ID;
+    from the first minute on none of them shows a value (the first refusal
+    ends the app's value). Before N18 the current modulation, the supply
+    temperature and the operating status of the hot water showed the app's
+    value up to minute 3, eight energy values still in minute 7."""
+    (t08,) = [t for t in TABLE if t.row == "T08"]
+    harness = mode_harness(hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path)
+    found: dict[int, list[str]] = {}
+    async with harness:
+        await harness.advance(300, step=60)
+        for step in ("remove_open_web_api", "add_app", "remove_local"):
+            await harness.run_step(step)
+            await harness.advance(420, step=60)
+        await harness.reload_and_restart(("reload",))
+        await harness.advance(420, step=60)
+        before = harness.register()
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        for minute in range(1, 8):
+            await harness.advance(60, step=60)
+            after = harness.register()
+            evidence = TransitionEvidence(
+                mode="O", before=before, after=after, start="A"
+            )
+            if shown := [
+                text
+                for text in p1(evidence, t08.named)
+                if text.startswith(("still shown", "missing"))
+            ]:
+                found[minute] = shown
+    assert "sensor.heating_heat_generator_current_modulation" in after.states
+    assert "sensor.heating_heat_pump_current_modulation" not in after.states
+    assert not found, found
+
+
 # ------------------------------------------------------ OA-T-29 (INV-28)
 CLOUD_WAYS = {
     "AL-OL": ("AL", ("cloud_change_to_open_web_api",)),
@@ -1687,7 +1765,12 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
             for entity_id in sourceless(evidence.after)
             if may_lose_source(evidence, entity_id)
         }
-        - dict(row.named.lost).keys()
+        - {
+            entity_id
+            for register in (evidence.before, evidence.after)
+            for entity_id, name in list_names(register).items()
+            if name in dict(row.named.lost)
+        }
     )
     assert not lost, sorted(lost)[:5]
 

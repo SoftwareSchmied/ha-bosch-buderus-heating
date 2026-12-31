@@ -116,6 +116,7 @@ from tests.helpers.mode_harness import (
     _only_local,
     _paths,
     _placeholders,
+    list_names,
     local_scan,
     lost_values,
     transition_failures,
@@ -522,36 +523,6 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         steps=frozenset({"outage_open_web_api"}),
         pattern=r"(reached None, expected open_web_api"
         r"|no service call checked for open_web_api)$",
-    ),
-    # (B3) A cloud change from the app to the Open Web API after a plant had
-    # the local access alone (L -> A, a reload): the check names the values
-    # the Open Web API of the test plant lacks by their entity IDs under the
-    # heat pump (LOST_REASONS), but after L -> A the device is the heat
-    # generator and so are the IDs; the entities of the current modulation
-    # and of the supply temperature t0 exist under those IDs, unavailable.
-    # A finding of the check, not of the product: the app's value of such a
-    # reading, carried over from the app's view, ends with the first refusal
-    # of its own reading (managed_open_web_api, OpenWebApiCoordinator._refuse;
-    # before, it stayed up to the end of its validity).
-    Gap(
-        check="P1",
-        owner="OA-ON (ON-N1, the lost values of the check by entity ID)",
-        why="the check looks for the lost values under the entity IDs of the"
-        " heat pump, after L -> A they have those of the heat generator",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "remove_local",
-                "reload",
-                "cloud_change_to_open_web_api",
-            ),
-        ),
-        starts=frozenset({"A", "AL"}),
-        steps=frozenset({"cloud_change_to_open_web_api"}),
-        pattern=r"^still shown: sensor\.\w+ \(on the positive list of the Open Web"
-        r" API, but the gateway of the test plant has no document of the path",
     ),
     # (3b) The same limit after a reload of L (ON-N1, formerly part of B4):
     # the local plant view reads the operating status of the circuits and the
@@ -1468,10 +1439,11 @@ class HaChaos(ModelMachine):
             # source (a stand-in, plan 3.16; OL: the gap fill of 0f no. 26
             # ends with the validity of its last reading); it is back at the
             # return, which CHANGE_CHECKS judge (ON-3).
+            names = list_names(down.after)
             down_named = replace(
                 named,
                 lost=tuple(
-                    (entity_id, "no source while the local access is down")
+                    (names[entity_id], "no source while the local access is down")
                     for entity_id in lost_values(down)
                     if _only_local(down, entity_id)
                 ),

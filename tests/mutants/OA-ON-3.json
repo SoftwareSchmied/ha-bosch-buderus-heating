@@ -6,7 +6,7 @@
       "id": "M-OA-ON-3-01",
       "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in lost\n    ]\n",
+      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in on_list\n    ]\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
@@ -210,6 +210,36 @@
       "replace": "            gap_reads=returned.gap_reads,\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-22",
+      "description": "ON-N1 B3: an entity of the list the end mode lacks is no finding (silently green)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                found.append(f\"missing: {name} ({reason})\")\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-23",
+      "description": "ON-N1 B3: the lists name the entities by their entity IDs again (after L -> A those of the heat generator are not found)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return {row[\"entity_id\"]: list_name(key) for key, row in register.entities.items()}\n",
+      "replace": "    return {row[\"entity_id\"]: row[\"entity_id\"] for row in register.entities.values()}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-24",
+      "description": "ON-N1 B3: an entity without a state counts as a value still shown",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif (state or {}).get(\"state\") != STATE_UNAVAILABLE:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
       ]
     }
   ]

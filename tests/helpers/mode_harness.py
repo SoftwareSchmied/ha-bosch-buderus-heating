@@ -2117,7 +2117,8 @@ class Named:
     # value in the change, each with its reason (a path the Open Web API of
     # the test plant refuses or offers no document for, a value derived from
     # such a path or lacking such an input); in the end mode (``lost_in``)
-    # exactly these are unavailable, in a state between they may be.
+    # exactly these are unavailable, in a state between they may be. Each
+    # by its name in the lists (``list_names``), not by its entity ID.
     lost: tuple[tuple[str, str], ...] = ()
     lost_in: str = ""
     # OA-ON P12 (0f no. 28): the kinds of entities the change adds because
@@ -2191,6 +2192,23 @@ LOST_REASONS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
+_GATEWAY: Final = re.compile(r"^\d+:")
+
+
+def list_name(key: tuple[str, str]) -> str:
+    """The name of an entity in the lists of the table (H-1): its platform
+    and unique ID without the gateway, so the path it shows. Not its entity
+    ID: that follows the device, the heat pump under the app, the heat
+    generator once the local access named it (ON-N1 B3: after L -> A the
+    check looked for IDs the plant did not have)."""
+    return f"{key[0]}:{_GATEWAY.sub('', key[1])}"
+
+
+def list_names(register: Register) -> dict[str, str]:
+    """The entities of a register by their names in the lists (list_name)."""
+    return {row["entity_id"]: list_name(key) for key, row in register.entities.items()}
+
+
 def handed_over(before: Register, after: Register) -> dict[Any, Any]:
     """Local single entities handed over to another entity of their path
     (plan 8C-c: entity ID, name and history go along; the registry row
@@ -2244,24 +2262,34 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
     lost = dict(named.lost)
+    on_list = {
+        entity_id
+        for register in (e.before, e.after)
+        for entity_id, name in list_names(register).items()
+        if name in lost
+    }
     found += [
         f"lost its value: {entity_id}"
         for entity_id in lost_values(e)
-        if entity_id not in lost
+        if entity_id not in on_list
     ]
     found += [
         f"unavailable: {entity_id}"
         for entity_id in unavailable_values(e)
-        if entity_id not in lost
+        if entity_id not in on_list
     ]
     if e.mode == named.lost_in:
         # Both ways (RV-ON-2 round 5 (d)): a value of the list still shown
-        # in the end mode is frozen, not lost.
-        found += [
-            f"still shown: {entity_id} ({reason})"
-            for entity_id, reason in sorted(lost.items())
-            if (e.after.states.get(entity_id) or {}).get("state") != STATE_UNAVAILABLE
-        ]
+        # in the end mode is frozen, not lost. An entity of the list the end
+        # mode lacks is no value shown but a finding of its own (ON-N1 B3).
+        ids = {name: entity_id for entity_id, name in list_names(e.after).items()}
+        for name, reason in sorted(lost.items()):
+            entity_id = ids.get(name)
+            state = e.after.states.get(entity_id) if entity_id else None
+            if entity_id is None:
+                found.append(f"missing: {name} ({reason})")
+            elif state is not None and state["state"] != STATE_UNAVAILABLE:
+                found.append(f"still shown: {entity_id} ({reason})")
     return found
 
 
@@ -2576,7 +2604,7 @@ def p5(e: TransitionEvidence, named: Named) -> list[str]:
     for key in sorted(e.before.entities.keys() & e.after.entities.keys()):
         if key[0] not in CONTROL_PLATFORMS or _without_source(e, named, key[1]):
             continue
-        if e.after.entities[key]["entity_id"] in lost:
+        if list_name(key) in lost:
             continue  # lost with its reason (H-1, 0f no. 31): P1 checks it
         old = e.before.states.get(e.before.entities[key]["entity_id"])
         new = e.after.states.get(e.after.entities[key]["entity_id"])
@@ -2894,7 +2922,8 @@ def _reasons(
     lists: Mapping[str, Mapping[str, str]], name: str | None
 ) -> tuple[tuple[str, str], ...]:
     """A list of entities with the codes of their reasons (LOST_REASONS),
-    by its name in "lists" of the table: entity ID -> reason."""
+    by its name in "lists" of the table: name of the entity (list_names) ->
+    reason."""
     if name is None:
         return ()
     return tuple(
