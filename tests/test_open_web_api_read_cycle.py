@@ -54,9 +54,13 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     PathNotOffered,
     RateLimited,
     RequestDeferred,
+    ResourceNotFound,
     ServiceUnavailable,
 )
-from custom_components.bosch_buderus_heating.pointt.models import Resource
+from custom_components.bosch_buderus_heating.pointt.models import (
+    BatchItemResult,
+    Resource,
+)
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
@@ -1541,15 +1545,25 @@ async def test_oa_ll_s27_finds_of_a_failed_cycle_are_no_answer_of_the_next(
     assert coordinator._doubtful == {PAIRED_PATH}
 
 
+def _refused_item(path: str) -> BatchItemResult:
+    """The entry of a bulk answer refusing ``path`` (404)."""
+    return BatchItemResult("gw", path, 404, error=ResourceNotFound(path, 404))
+
+
 # The end of the validity of a value carried over (any time will do).
 AT_END = datetime(2026, 12, 31, 12, 0)
 
 
 def _refusing_discovery(
-    coordinator: Any, found: Iterable[str], refused: Iterable[str]
+    coordinator: Any,
+    found: Iterable[str],
+    refused: Iterable[str],
+    *,
+    together: bool = False,
 ) -> list[set[str]]:
-    """The discovery of ``coordinator`` finds ``found`` and gets a refusal
-    for ``refused``; returns the read plans it builds."""
+    """The discovery of ``coordinator`` finds ``found`` and gets a 404 for
+    ``refused``, each in a query of its own or all in one query without any
+    data (``together``); returns the read plans it builds."""
     planned: list[set[str]] = []
     coordinator._plan_after_discovery = lambda resources, _shape: planned.append(
         set(resources)
@@ -1558,7 +1572,16 @@ def _refusing_discovery(
 
     async def run(fresh: bool = False) -> DiscoveryResult:
         coordinator._discovery_answered(finds)
-        return DiscoveryResult("complete", found=dict(finds), refused=set(refused))
+        items = [_refused_item(path) for path in sorted(refused)]
+        queries = [tuple(items)] if together else [(item,) for item in items]
+        if finds:  # the finds come in a query of their own
+            queries.append(
+                tuple(
+                    BatchItemResult("gw", path, 200, resource=resource)
+                    for path, resource in finds.items()
+                )
+            )
+        return DiscoveryResult("complete", found=dict(finds), leaf_answers=queries)
 
     coordinator._discovery = SimpleNamespace(async_run=run)
     return planned
@@ -1646,6 +1669,7 @@ async def test_oa_ll_s29_the_entity_of_a_refused_path_shows_the_local_value(
     coordinator.counter_guard = None
     coordinator._gap_memo = {}
     coordinator._local_controls = {}
+    coordinator._gaps_shown = set()
     coordinator.data = {FOUND: _snapshot(None, available=True, attempt=1)}
     shown = coordinator.display_snapshot(PAIRED_PATH)
     assert coordinator.refuses(PAIRED_PATH)
@@ -1654,3 +1678,72 @@ async def test_oa_ll_s29_the_entity_of_a_refused_path_shows_the_local_value(
     assert shown.resource.value == ["ch"]
     observations.clear()
     assert coordinator.display_snapshot(PAIRED_PATH) is None
+
+
+async def test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S31 (RV-OA-LL round 15, W-1; X150): a query of the discovery
+    in which at least three paths with a stored description answer 404 and
+    none has data is a wave (after a power cut), judged like the request of
+    a cycle: it refuses none of them, they wait (``_doubtful``), also when
+    the run found other paths. A 404 next to an answer with data in the same
+    query refuses as before."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    wave = ("/system/a", "/system/b", "/system/c", PAIRED_PATH)
+    coordinator = _refusing_coordinator(dict.fromkeys((*wave, OTHER, FOUND)), refusals)
+    _refusing_discovery(coordinator, {FOUND}, wave, together=True)
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == set(wave)
+    assert set(wave) <= set(discovered)
+    # The same 404 next to data in its query: refused.
+    coordinator._discovery_answered = lambda resources: None
+    answered = (
+        *(_refused_item(path) for path in wave[:3]),
+        BatchItemResult("gw", FOUND, 200, resource=Resource(path=FOUND)),
+    )
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult(
+            "complete", found={FOUND: Resource(path=FOUND)}, leaf_answers=[answered]
+        )
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    await coordinator._discover_resources()
+    assert coordinator._refused() == set(wave[:3])
+
+
+async def test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S33 (RV-OA-LL round 15, W-1; X150): the queries of the
+    discovery mostly hold leaves the plant does not have, so after a power
+    cut each query holds fewer than three described paths, all 404, and no
+    leaf of the whole run has data (the run found only the folders of the
+    recordings). Judged over the run like one request of a cycle it is a
+    wave: nothing is refused, the described paths wait."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    described = ("/system/a", "/system/b", PAIRED_PATH)
+    coordinator = _refusing_coordinator(dict.fromkeys((*described, OTHER)), refusals)
+    coordinator._plan_after_discovery = lambda _resources, _shape: None
+    folder = "/recordings/heatSources"
+    queries = [
+        (_refused_item(path), _refused_item(f"/system/absent{index}"))
+        for index, path in enumerate(described)
+    ]
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult(
+            "complete", found={folder: Resource(path=folder)}, leaf_answers=queries
+        )
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == set(described)
+    assert set(described) <= set(discovered)

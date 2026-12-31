@@ -100,6 +100,7 @@ from .open_web_api.discovery import (
     GateStoreProgress,
     OpenWebApiDiscovery,
     PlantShape,
+    judged_refusals,
     needs_rebuild,
 )
 from .open_web_api.phases import Phase
@@ -1425,19 +1426,28 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         run found other paths (a run without any find is a disturbance: the
         paths wait, ``_doubtful``). Otherwise its stored description stood
         for a find and showed the app's old value as a fresh reading until
-        the first refusal of its own reading."""
-        if self.inventory is None or not result.refused:
+        the first refusal of its own reading. Round 15: a refusal in a wave
+        (X150, P21.9; the stored descriptions stand for good values, as in a
+        cycle) refuses nothing either: those paths wait as well."""
+        if self.inventory is None or not result.leaf_answers:
             return
         gateway_id = self.gateway.gateway_id
-        stored = self.inventory.resources(gateway_id)
-        refusals = [
-            path
-            for path in sorted(result.refused)
-            if path in stored
-            and path not in result.found
-            and path not in self._cloud_answered
-            and self.inventory.origin(gateway_id, path) is None
-        ]
+        inventory = self.inventory
+        stored = inventory.resources(gateway_id)
+        refused, waved = judged_refusals(result, stored)
+
+        def app_paths(paths: set[str]) -> list[str]:
+            return [
+                path
+                for path in sorted(paths)
+                if path in stored
+                and path not in result.found
+                and path not in self._cloud_answered
+                and inventory.origin(gateway_id, path) is None
+            ]
+
+        self._doubtful.update(app_paths(waved))
+        refusals = app_paths(refused)
         if not refusals:
             return
         if result.found:

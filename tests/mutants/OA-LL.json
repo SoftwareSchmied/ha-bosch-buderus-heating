@@ -848,8 +848,8 @@
       "id": "M-OA-LL-77",
       "description": "a refusal of the discovery refuses also a path the Open Web API answered before in this source (a known reading, RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            and path not in self._cloud_answered\n            and self.inventory.origin(gateway_id, path) is None\n        ]\n",
-      "replace": "            and self.inventory.origin(gateway_id, path) is None\n        ]\n",
+      "search": "                and path not in self._cloud_answered\n                and inventory.origin(gateway_id, path) is None\n",
+      "replace": "                and inventory.origin(gateway_id, path) is None\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
       ]
@@ -858,8 +858,8 @@
       "id": "M-OA-LL-78",
       "description": "a refusal of the discovery refuses also a path the Open Web API described itself (RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            and path not in self._cloud_answered\n            and self.inventory.origin(gateway_id, path) is None\n        ]\n",
-      "replace": "            and path not in self._cloud_answered\n        ]\n",
+      "search": "                and inventory.origin(gateway_id, path) is None\n",
+      "replace": "",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
       ]
@@ -868,7 +868,7 @@
       "id": "M-OA-LL-79",
       "description": "the discovery reports no refused leaf: the source cannot judge its 404 (H-2, RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "            result.refused.update(item.path for item in answered if _refusal(item))\n",
+      "search": "            result.leaf_answers.append(answered)\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for",
@@ -905,6 +905,38 @@
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered",
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s19_carried_values_go_once_the_new_source_read_them"
+      ]
+    },
+    {
+      "id": "M-OA-LL-83",
+      "description": "a query of the discovery is not judged for a wave: a 404 wave of described paths in a run that found other paths refuses them for a day (X150, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        judged, _kind = without_waves(answered, _held(answered, held))\n",
+      "replace": "        judged = answered\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-LL-84",
+      "description": "the leaves of a run are not judged together for a wave: after a power cut each query holds fewer than three described paths, so a wave over the whole run refuses them for a day (X150, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "    queries = [every] if _wave(every, held) is not None else result.leaf_answers\n",
+      "replace": "    queries = result.leaf_answers\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s32_a_wave_of_404_after_the_first_run_refuses_no_known_path"
+      ]
+    },
+    {
+      "id": "M-OA-LL-85",
+      "description": "the paths of a wave in the discovery do not wait as doubtful: they are judged by no later cycle with answers (0f Nr. 33, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._doubtful.update(app_paths(waved))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing"
       ]
     }
   ]

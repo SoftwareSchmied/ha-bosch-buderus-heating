@@ -49,6 +49,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     OpenWebApiDiscovery,
     PlantShape,
     inventory_usable,
+    judged_refusals,
     needs_rebuild,
     recording_series,
 )
@@ -707,12 +708,39 @@ async def test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for(
     sim.gateway.entry_status.update(statuses)
     result = await item.async_run()
     assert result.state == "complete"
-    assert set(statuses) <= result.refused
-    assert not result.refused & set(result.found)
+    refused, waved = judged_refusals(result, ())
+    assert set(statuses) <= refused
+    assert not refused & set(result.found)
+    assert waved == set()
     assert "/heatSources/returnTemperature" in result.found
     leaf = "/heatSources/returnTemperature"
     sim.gateway.entry_status[leaf] = 500
     sim.clock.advance(60)
     again = await item.async_run(fresh=True)
     assert (again.state, again.reason) == ("failed", "incomplete")
-    assert leaf not in again.refused
+    assert leaf not in judged_refusals(again, ())[0]
+
+
+async def test_oa_ll_s32_a_wave_of_404_after_the_first_run_refuses_no_known_path(
+    open_web_api, session
+) -> None:
+    """OA-LL-S32 (RV-OA-LL round 15, W-1; X150): after a complete run every
+    leaf answers 404 (the gateway without data after a power cut). The next
+    run still ends complete (it finds the folders of the recordings), but no
+    path with a description of the first run counts as refused: in each
+    query of leaves they came in a wave; they wait for their own reading."""
+    sim = open_web_api
+    item = discovery(build(sim, session), sim, MemoryProgress())
+    first = await item.async_run()
+    assert first.state == "complete"
+    known = set(first.found)
+    leaves = {path for path in known if not path.startswith("/recordings")}
+    assert len(leaves) >= 10, sorted(known)
+    sim.gateway.entry_status.update(dict.fromkeys(leaves, 404))
+    sim.clock.advance(60)
+    again = await item.async_run(fresh=True)
+    assert again.state == "complete"
+    assert again.found
+    refused, waved = judged_refusals(again, known)
+    assert refused & known == set(), sorted(refused & known)
+    assert waved & leaves
