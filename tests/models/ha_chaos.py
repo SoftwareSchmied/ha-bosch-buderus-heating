@@ -80,6 +80,11 @@ from hypothesis import strategies as st
 from hypothesis.errors import InvalidArgument
 from hypothesis.stateful import initialize, rule
 
+from custom_components.bosch_buderus_heating import (
+    cloud_pauses,
+    managed_open_web_api,
+    request_gate_store,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_transport import (
@@ -128,6 +133,17 @@ OUTAGE_SECONDS: Final = 900.0
 # reports it as hanging (the Patience limits of the harness end earlier):
 # in the profile ci within the time limit of the test, in chaos more.
 STEP_LIMITS: Final = {"ci": 25.0, "chaos": 90.0}
+# What Home Assistant keeps for one installation beyond its entry and files:
+# the request gate of the Open Web API (on the clock of its harness), its
+# store, the pauses of the clouds and the paths the Open Web API refused.
+_INSTALLATION_DATA: Final = (
+    managed_open_web_api.GATE,
+    managed_open_web_api.GATE_BINDING,
+    managed_open_web_api._GATE_LOCK,
+    managed_open_web_api.REFUSED,
+    request_gate_store._STORES,
+    cloud_pauses._STORES,
+)
 # A named gap of placeholders after a reload or new start (RECOVERING) is
 # known only while they become real objects within this time after the step;
 # a lasting loss fails.
@@ -158,7 +174,13 @@ OUTAGE_WARNINGS: Final = {
         r"PointT gateway circuit breaker opened",
     ),
     "local": (),
-    "open_web_api": (),
+    # The source of the Open Web API reads through the same batch refresh as
+    # the app's (ManagedPointTCoordinator): the same two lines, once per
+    # outage (ON-3, O and OL in the starts of the chaos model).
+    "open_web_api": (
+        r"PointT batch refresh failed \(service_unavailable\)",
+        r"PointT gateway circuit breaker opened",
+    ),
 }
 # #60/AK-63: an outage longer than outage_error_after logs one ERROR line,
 # its further failures go to debug level. The outage log runs on the test
@@ -1225,6 +1247,14 @@ class HaChaos(ModelMachine):
                 er.async_get(setup.hass).deleted_entities.clear()
                 setup.hass_storage.clear()
                 setup.hass_storage.update(setup.stored)
+                # Nor what Home Assistant keeps for the Open Web API (ON-3):
+                # its request gate runs on the clock of the example that
+                # built it (a later example's waits for the burst bucket
+                # never ended: the Open Web API answered nothing, its
+                # controls stayed unavailable, P9), its pauses and the paths
+                # it refused belong to that installation.
+                for key in _INSTALLATION_DATA:
+                    setup.hass.data.pop(key, None)
 
         self._run(leave)
 

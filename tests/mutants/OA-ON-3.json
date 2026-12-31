@@ -6,7 +6,7 @@
       "id": "M-ON3-01",
       "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in exempt\n    ]\n",
+      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in lost\n    ]\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
@@ -91,6 +91,56 @@
       "replace": "        self.slept += max(0.0, seconds) * 0\n",
       "killers": [
         "tests/test_mode_harness.py::test_every_mode_runs_with_all_three_servers_and_one_cloud[O]"
+      ]
+    },
+    {
+      "id": "M-ON3-10",
+      "description": "OA-LL-N16 undone: the 404 of the first discovery no longer refuses a stored path of the app, so the Open Web API keeps the app's value of a paired reading it does not offer (S01 with the ordered bridge)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._note_discovery_refusals(result)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer"
+      ]
+    },
+    {
+      "id": "M-ON3-11",
+      "description": "H-1 also within minutes of a change: the value that waits for the first reads of the new source counts as lost before the hour ran",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if not e.window_step or not e.start or e.start == e.mode:\n",
+      "replace": "    if not e.start or e.start == e.mode:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-ON3-12",
+      "description": "H-1 with the old bridge also for a reading only the local access gives at the end (shown only while its local value is valid)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and (e.local_on_time or not _only_local(e, entity_id))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-ON3-13",
+      "description": "H-1: every reading counts as one only the local access gives, also one a cloud of the end offers",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            return path is not None and path not in e.cloud_paths\n",
+      "replace": "            return True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-ON3-14",
+      "description": "P9 takes every refused call for a finding again, also one refused with a translated message (the write limit of the Open Web API)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not (\n            server is None\n            and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
       ]
     }
   ]

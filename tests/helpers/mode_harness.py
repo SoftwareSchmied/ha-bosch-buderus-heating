@@ -2616,10 +2616,17 @@ def p9(e: TransitionEvidence, named: Named) -> list[str]:
     a cloud in the new mode at least one call is checked; a refused call
     names a translated message (plan 4.4)."""
     expected = CLOUD_OF.get(e.mode)
+    # A call refused with a translated message reached no server by design
+    # (ON-3: the write limit of the Open Web API, "write_limited", when the
+    # chaos model wrote the same control a fourth time within the hour).
     found = [
         f"{entity_id}: reached {server}, expected {expected}"
         for entity_id, server in sorted(e.writes.items())
         if server != expected
+        and not (
+            server is None
+            and not e.write_errors.get(entity_id, ":").endswith(":")
+        )
     ]
     if expected is not None and not e.writes:
         found.append(f"no service call checked for {expected}")

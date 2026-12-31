@@ -53,6 +53,7 @@ from custom_components.bosch_buderus_heating.connection_inventory import Retaine
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+    SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
@@ -89,7 +90,6 @@ from tests.helpers.mode_harness import (
     ShortWaitBridge,
     StepMissing,
     TransitionEvidence,
-    _row_path,
     added_rows,
     base_case,
     clocked_service_wait,
@@ -528,6 +528,20 @@ def test_p9_finds_a_planned_call_that_was_not_made() -> None:
     }
     e.write_errors = {"number.heating_start": "ServiceValidationError:blocked"}
     assert transition_failures(e, checks=("P9",)) == {}
+    # As the harness records a refused call: in the writes without a server
+    # and in write_errors. With a translated message it is no finding (ON-3:
+    # the write limit of the Open Web API), without one it is.
+    e.writes = {**e.writes, "number.heating_start": None}
+    e.write_errors = {"number.heating_start": "HomeAssistantError:write_limited"}
+    assert transition_failures(e, checks=("P9",)) == {}
+    e.write_errors = {"number.heating_start": "HomeAssistantError:"}
+    assert transition_failures(e, checks=("P9",)) == {
+        "P9": [
+            "number.heating_start: reached None, expected app",
+            "number.heating_start: refused without a translated message"
+            " (HomeAssistantError:)",
+        ]
+    }
 
 
 async def test_p9_calls_the_control_of_the_start_and_of_the_end(
@@ -1319,22 +1333,18 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
             assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
 
 
-# ------------------------------------------- OA-ON-3: found with the source on
-# ON-3 (H-1, 0f no. 31; owner OA-LL, coordinator decision 31.12.2026): after a
-# change from the app to the Open Web API with the local access (T06)
-# the source of the Open Web API keeps the app's values of three paired
-# readings its gateway does not offer (no document of the test plant): it
-# takes them over from the view of the app that hands over, asks each path
-# once in its first cycle and gets 404, but that refusal does not count
-# (no other reading answered in that cycle, ``_doubtful``), and as the local
-# access gives the readings (0f no. 26) the path is never asked again. The
-# snapshot stays "fresh" with the app's value; once the local reading runs
-# out, the entity shows the app's old value as the cloud's. With every
-# timer at its own time (``bridge.ordered``) this happens in each run; with
-# the old bridge (a timer fires at the end of its step) the refusal counts
-# and the path is withheld (LOST_REASONS "local_gap"). OA-LL-N15/N16 (the
-# 404 of the discovery refuses a path of the app without a document at once)
-# are expected to settle it: an XPASS(strict) then; else a package N17.
+# ------------------------------------------------- OA-ON-3: with the source on
+# ON-3 (H-1, 0f no. 31): after a change from the app to the Open Web API with
+# the local access (T06) the source of the Open Web API took over the app's
+# values of three paired readings its gateway does not offer (no document of
+# the test plant) from the view of the app that hands over. Up to OA-LL-N16
+# it asked each path once in its first cycle and got 404, but that refusal
+# did not count (no other reading answered in that cycle), and as the local
+# access gives the readings (0f no. 26) the path was never asked again: the
+# snapshot stayed "fresh" with the app's value, and once the local reading
+# ran out the entity showed it as the cloud's (measured with every timer at
+# its own time, bridge.ordered, in each run). Since OA-LL-N15/N16 the 404 of
+# the first discovery refuses such a path of the app at once.
 APP_VALUES_KEPT: Final = {
     "sensor.heating_heat_pump_current_modulation": "/heatSources/actualModulation",
     "sensor.heating_heat_pump_system_supply_temperature_t0": (
@@ -1346,47 +1356,49 @@ APP_VALUES_KEPT: Final = {
 }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "OA-LL: the Open Web API keeps the app's values of three paired readings"
-        " its gateway does not offer (0f no. 31; N15/N16 or N17)"
-    ),
-)
 async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
-    """OA-ON-3-S01 (H-1, 0f no. 31): after AL -> OL (T06), with every timer
-    at its own time, the source of the Open Web API holds no value of a path
-    its gateway does not offer (no document of the test plant): the three
-    paired readings the local access gives (0f no. 26) are not kept with the
-    app's value, so none can show it once the local reading runs out. Strict
-    xfail while the source keeps them (owner OA-LL). A -> OL (T17) does not
-    show it: the local access added just before the change does not give the
-    readings yet, so the source asks them again and the refusal counts
-    (measured 3 times, ordered)."""
+    """OA-ON-3-S01 (H-1, 0f no. 31, OA-LL-N15/N16): after AL -> OL (T06),
+    with every timer at its own time, the three paired readings the local
+    access gives (0f no. 26) and the gateway of the Open Web API does not
+    offer are never an available reading of the source of the Open Web API
+    from the change on (the app's value is not kept), and what their
+    entities show is the local reading or nothing, checked each minute for
+    six minutes; the local reading is shown at some point."""
     harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
     harness.bridge.ordered = True
+    kept: dict[str, list[float]] = {}
+    shown: dict[str, list[Any]] = {}
+    local_shown: set[str] = set()
     async with harness:
         await harness.advance(300, step=60)
-        await harness.run_step("cloud_change_to_open_web_api")
-        await harness.advance(420, step=60)
-        assert harness.current_mode() == "OL"
-        (source,) = [
-            coordinator
-            for coordinator in harness.sources().values()
-            if isinstance(coordinator, managed_open_web_api.OpenWebApiCoordinator)
-        ]
         documents = set(harness.simulator.gateway.documents)
         assert not set(APP_VALUES_KEPT.values()) & documents
-        kept = {
-            path: snapshot.resource.value
-            for path in APP_VALUES_KEPT.values()
-            if (snapshot := (source.data or {}).get(path)) is not None
-            and snapshot.available
-        }
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        for _ in range(6):
+            await harness.advance(60, step=60)
+            (source,) = [
+                coordinator
+                for coordinator in harness.sources().values()
+                if isinstance(coordinator, managed_open_web_api.OpenWebApiCoordinator)
+            ]
+            now = harness.clock.monotonic()
+            for path in APP_VALUES_KEPT.values():
+                snapshot = (source.data or {}).get(path)
+                if snapshot is not None and snapshot.available:
+                    kept.setdefault(path, []).append(now)
+                display = source.display_snapshot(path)
+                if display is None or not display.available:
+                    continue
+                if display.source is SnapshotSource.LOCAL:
+                    local_shown.add(path)
+                else:
+                    shown.setdefault(path, []).append(display.source)
     assert kept == {}, kept
+    assert shown == {}, shown
+    assert local_shown, "no local reading of the three was shown"
 
 
 def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
@@ -1442,9 +1454,12 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     # With the old bridge a reading only the local access gives at the end
     # is not judged; one a cloud of the end offers, or with every timer on
     # time, it is.
-    local = replace(evidence, mode="OL", local_on_time=False)
+    paths = {lost: "/heatSources/lost", other: "/heatSources/other"}
+    local = replace(
+        evidence, mode="OL", local_on_time=False, after=replace(after, paths=paths)
+    )
     assert p1(local, Named()) == []
-    offered = frozenset(_row_path(after, key) for key in after.entities)
+    offered = frozenset(paths.values())
     assert p1(replace(local, cloud_paths=offered), Named()) == [
         f"unavailable: {name}" for name in sorted((lost, other))
     ]
