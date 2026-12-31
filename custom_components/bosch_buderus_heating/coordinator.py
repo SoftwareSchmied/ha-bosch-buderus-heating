@@ -251,6 +251,7 @@ from .read_plan import (
 from .refresh_outage import RefreshOutageLog
 from .refusal_wave import MIN_WAVE_ITEMS, NOT_FOUND, without_waves
 from .repair_scope import repair_data, repair_id
+from .request_gate import Purpose, request_purpose
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
 from .resource_client import BrakedResourceClient
 from .room_controller_support import (
@@ -6019,7 +6020,6 @@ class BoschBuderusDataUpdateCoordinator(
         self._note_product_type(
             *discovery_answer(self.discovery_diagnostics.paths, bool(resources))
         )
-
         successful_resources = dict(resources)
         candidates = tuple(
             path
@@ -6033,9 +6033,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._keep_fault_candidates((), rate_limited=False)
         if candidates:
             try:
-                probe_results = await self.client.get_resources_bulk(
-                    self.gateway.gateway_id, candidates
-                )
+                with request_purpose(Purpose.POLL_SETTINGS):  # INV-36: /notifications
+                    probe_results = await self.client.get_resources_bulk(
+                        self.gateway.gateway_id, candidates
+                    )
             except AuthenticationError as err:
                 raise ConfigEntryAuthFailed from err
             except PointTError as err:
@@ -6060,7 +6061,6 @@ class BoschBuderusDataUpdateCoordinator(
                 for result in probe_results:
                     if result.resource is not None:
                         successful_resources[result.path] = result.resource
-
         placeholder_paths = {
             result.path
             for result in probe_results

@@ -457,6 +457,38 @@ async def test_the_expiry_timer_wakes_only_what_it_must(polling, monkeypatch):
     assert operation.done and operation.problem == "deadline" and steps
 
 
+async def test_a_publication_without_an_earlier_change_lets_the_timer_sleep(
+    polling, monkeypatch
+):
+    """RV-OA-LL round 16 (spin guard with the ordered bridge): the timer
+    looks a margin after the next change of a freshness; a publication whose
+    next change is that one does not wake it. Before, every publication woke
+    it (about ten times a second with the local reads of a running plant, 43
+    in a burst, which the guard of the mode harness took for a spin)."""
+    service, clock, _gateway, _published = polling
+
+    async def wait_for_event(event, delay):
+        await event.wait()
+
+    monkeypatch.setattr(service, "_wait", wait_for_event)
+    await running(service, clock, STATIC)
+    service._age_wake.set()
+    await settle()
+    assert not service._age_wake.is_set()
+    looks = service._expiry_at
+    assert math.isfinite(looks)
+    service._publish()
+    assert not service._age_wake.is_set()
+    # A live value that ages earlier still wakes it.
+    service.planner.hints((REQUEST,), clock())
+    clock.advance(0.2)
+    service._wake.set()
+    await settle()
+    observed = service.inventory.records[REQUEST.target].observation.observed_monotonic
+    assert service._expiry_at == pytest.approx(observed + late_after(60), abs=0.01)
+    assert service._expiry_at < looks
+
+
 async def test_search_records_are_pruned_at_most_once_a_minute(polling, monkeypatch):
     service, clock, _, _ = polling
     await running(service, clock, REQUEST)

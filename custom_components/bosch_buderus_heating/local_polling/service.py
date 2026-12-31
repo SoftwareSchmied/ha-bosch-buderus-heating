@@ -729,8 +729,9 @@ class LocalPollingService:
         now = self._clock()
         condition = self.condition
         changed = self._carry_forward(now, condition in _SUPPLYING)
-        if self._next_change < self._expiry_at:
-            # A new reading ages earlier than the expiry timer looks next.
+        if self._next_change + RENEW_MARGIN < self._expiry_at:
+            # A new reading ages earlier than the expiry timer looks next (it
+            # looks a margin after a change; without it each one woke it).
             self._age_wake.set()
         pause = max(0.0, self.planner.discovery_pause_until - now)
         problem = (
@@ -1306,18 +1307,18 @@ class LocalPollingService:
                 if math.isfinite(self._next_change):
                     # The exact time; the view is worked out a little early.
                     deadlines.append(self._next_change + RENEW_MARGIN)
-                delay = min((d - now for d in deadlines), default=60.0)
+                wake = min(deadlines, default=now + 60.0)
             except Exception:
                 _LOGGER.debug("Local value expiry failed unexpectedly", exc_info=True)
                 self._recover("local_poll_failed")
-                delay = 60.0
+                wake = now + 60.0
             if expired:
                 self._wake.set()
             # Nothing awaited since the readings were looked at: a later
             # publication wakes the timer if a reading ages earlier.
             self._age_wake.clear()
-            self._expiry_at = now + max(0.01, delay)
-            await self._wait(self._age_wake, delay)
+            self._expiry_at = max(now + 0.01, wake)
+            await self._wait(self._age_wake, wake - now)
             self._expiry_at = math.inf
 
     async def _close(self) -> None:

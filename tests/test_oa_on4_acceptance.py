@@ -1043,29 +1043,13 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         assert {path: n for path, n in asked(later).items() if path != SUPPLY} == {}
 
 
-async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery(
-    hass: HomeAssistant,
-    enable_custom_integrations: None,
-    hass_storage: dict[str, Any],
-    tmp_path: Path,
+def plan_after_first_discovery(
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """OA-ON-4-S20 (0f Nr. 26, 31, 33, P12; RV-OA-LL rounds 13 and 14):
-    after a change from AL to OL the start reads skip the heat demand, a
-    paired reading the local access gives, which the Open Web API of the test
-    plant refuses. The order is fixed: the source sees the local inventory
-    only once its second source (after the first complete discovery) built
-    its read plan (before round 13, whether its refusal was seen within the
-    hour hung on that order). The refusal the discovery gets refuses it: it
-    is asked once, by the discovery, then no more, and from then on its
-    entity never shows the app's stored description as an available reading
-    (before round 14 it did for about 40 minutes, until the first refusal of
-    its own reading); a current local reading is shown (Nr. 26). The refusal
-    is kept over a new start of Home Assistant and nothing asks it before a
-    day has passed. A day later it is asked again; the simulator now has it:
-    it is no longer refused and the cloud's reading is there. (After the new
-    start the local service of the harness reads nothing any more, so the
-    local value is asserted before it; OA-LL-S29 asserts it on the view.)"""
+) -> tuple[list[Any], list[bool]]:
+    """The order of OA-ON-4-S20: after a change (``changed``) the source of
+    the Open Web API sees the local inventory only once its second source
+    (after the first complete discovery) built its read plan. Returns the
+    coordinators built after the change and the mark of the change."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     sources: list[Any] = []
     changed: list[bool] = []
@@ -1093,6 +1077,33 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discove
             frozenset() if held() else skipped(self, gateway, resources)
         ),
     )
+    return sources, changed
+
+
+async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S20 (0f Nr. 26, 31, 33, P12; RV-OA-LL rounds 13 and 14):
+    after a change from AL to OL the start reads skip the heat demand, a
+    paired reading the local access gives, which the Open Web API of the test
+    plant refuses. The order is fixed: the source sees the local inventory
+    only once its second source (after the first complete discovery) built
+    its read plan (before round 13, whether its refusal was seen within the
+    hour hung on that order). The refusal the discovery gets refuses it: it
+    is asked once, by the discovery, then no more, and from then on its
+    entity never shows the app's stored description as an available reading
+    (before round 14 it did for about 40 minutes, until the first refusal of
+    its own reading); a current local reading is shown (Nr. 26). The refusal
+    is kept over a new start of Home Assistant and nothing asks it before a
+    day has passed. A day later it is asked again; the simulator now has it:
+    it is no longer refused and the cloud's reading is there. (After the new
+    start the local service of the harness reads nothing any more, so the
+    local value is asserted before it; OA-LL-S29 asserts it on the view.)"""
+    sources, changed = plan_after_first_discovery(monkeypatch)
     harness = mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1163,3 +1174,66 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discove
         assert DEMAND not in inventory.refused(GATEWAY_ID)
         coordinator = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
         assert coordinator.data[DEMAND].available  # the cloud's reading
+
+
+async def test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S21 (0f Nr. 26, 31, P12; RV-OA-LL round 16): as S20,
+    but the refusal the discovery gets lies in a wave (X150, judged like a
+    power cut): it refuses nothing, the heat demand waits in doubt, also
+    for the second source of the binding, and its entity never shows the
+    app's stored description as an available reading (before it did for
+    about 40 minutes, until the refusal of its own reading); a current
+    local reading is shown. The first refusal of its own reading refuses
+    it, with no request more than before."""
+    sources, changed = plan_after_first_discovery(monkeypatch)
+    judged = managed_open_web_api.judged_refusals
+
+    def in_a_wave(result: Any, held: Any) -> tuple[set[str], set[str]]:
+        refused, waved = judged(result, held)
+        return set(), refused | waved
+
+    monkeypatch.setattr(managed_open_web_api, "judged_refusals", in_a_wave)
+    harness = mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        await harness.advance(300, step=60)
+        start = len(harness.simulator.journal)
+        changed.append(True)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+
+        def asked() -> list[float]:
+            return [
+                entry.monotonic
+                for entry in harness.simulator.journal[start:]
+                if entry.resource == DEMAND or DEMAND in entry.paths
+            ]
+
+        refused = hass.data[managed_open_web_api.REFUSED]
+        await harness.advance(180, step=60)
+        assert len(asked()) == 1, asked()  # by the discovery, in the wave
+        assert DEMAND not in refused.get(GATEWAY_ID, set())
+        local_shown = 0
+        for _ in range(57):
+            await harness.advance(60, step=60)
+            source = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
+            shown = source.display_snapshot(DEMAND)
+            selection = source.local_selection
+            local = selection.local_observations() if selection is not None else {}
+            if DEMAND in local:
+                assert shown is not None and shown.source is SnapshotSource.LOCAL
+                local_shown += 1
+            else:  # never the app's stored description as a reading (P12)
+                assert shown is None or not shown.available, shown
+        assert len(sources) == 2
+        assert local_shown
+        # Its own reading asked it once and refused it.
+        assert len(asked()) == 2, asked()
+        assert DEMAND in refused[GATEWAY_ID]

@@ -38,6 +38,7 @@ import math
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
@@ -72,6 +73,7 @@ from .const import DOMAIN, PollingProfile, polling_profile_from_options
 from .coordinator import (
     _CLOUD_COPY_IN_USE,
     POLL_DUE_TOLERANCE_SECONDS,
+    Freshness,
     IdleAfterFailure,
     SnapshotSource,
 )
@@ -209,6 +211,11 @@ PROBE_ANSWERED: Final = frozenset({403, 404, 406})
 # API refused (PROBE_ANSWERED) before any reading of its own, over new starts
 # of the source; a discovery that finds one takes it back.
 REFUSED: Final[HassKey[dict[str, set[str]]]] = HassKey(f"{DOMAIN}.open_web_api_refused")
+# 0f Nr. 31: per gateway the paths in doubt (refused without any answer, or in
+# a wave), over the sources of a binding until their own reading decides.
+DOUBTFUL: Final[HassKey[dict[str, set[str]]]] = HassKey(
+    f"{DOMAIN}.open_web_api_doubtful"
+)
 _REFUSALS: Final = frozenset(f"http_{status}" for status in PROBE_ANSWERED)
 # The same answers as results of a reading (cloud_results._result_category).
 _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
@@ -923,8 +930,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         # a resource before.
         self._requeried: dict[str, int] = {}
         self._requery_added: set[str] = set()
-        # Paths refused in a cycle without any answer (a disturbance?).
-        self._doubtful: set[str] = set()
         # RV-OA-LL round 13: the paths the Open Web API answered in this
         # source, and whether the running discovery found any since the last
         # cycle.
@@ -935,6 +940,10 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._plan_quota = source.connection.quota(gateway.gateway_id)
         self._owa_source = source
         super().__init__(cast(Any, source), client, gateway)
+        # Paths refused without any answer (a disturbance?), for the gateway.
+        self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(
+            gateway.gateway_id, set()
+        )
         # Plan 3.9: the option "local values" counts as on while paired
         # readings are skipped (LocalSelection.enabled, one place).
         if self.local_selection is not None:
@@ -1564,11 +1573,18 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         discovery moved the first plan reading of the main readings up to
         1455 s after their answer, above 1.1 main intervals)."""
         self._answered_at = {}
-        # INV-36: the probe of the fault sources after the discovery reads
-        # /notifications, a setting (the discovery's own requests carry
-        # their purpose, set inside).
-        with request_purpose(Purpose.POLL_SETTINGS):
-            data = await super()._async_discover_data(**options)
+        data = await super()._async_discover_data(**options)
+        # 0f Nr. 31, P12: a path the discovery left in doubt (a wave) is no
+        # find; like one of a start from the inventory it shows no value
+        # until its own reading answers, and a refusal of it refuses it.
+        for path in (self._doubtful - self._cloud_answered).intersection(data):
+            data[path] = replace(
+                data[path],
+                available=False,
+                freshness=Freshness.STALE,
+                last_error_category="startup_inventory",
+                ended=True,
+            )
         self._deadlines_from_answers()
         return data
 
