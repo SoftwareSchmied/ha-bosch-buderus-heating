@@ -58,6 +58,7 @@ from custom_components.bosch_buderus_heating.open_web_api_key_entry import (
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers import cloud_access_texts
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.helpers.open_web_api_server import (
     DEFAULT_KEY,
     GATEWAYS,
@@ -119,6 +120,13 @@ def offered(monkeypatch: pytest.MonkeyPatch) -> None:
     rows = dict(access_types.ACCESS_TYPES)
     rows["open_web_api"] = replace(rows["open_web_api"], offered=True)
     monkeypatch.setattr(access_types, "ACCESS_TYPES", MappingProxyType(rows))
+
+
+@pytest.fixture
+def dark(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The registry row of the Open Web API switched dark (B-101: offered
+    since OA-ON, switching it dark must go)."""
+    open_web_api_row(monkeypatch, offered=False)
 
 
 @pytest.fixture
@@ -225,8 +233,10 @@ def _gateway_of(entry: MockConfigEntry) -> str:
 
 
 # ------------------------------------------------------------- dark rule
-async def test_oa_ux_18_the_switched_off_api_shows_no_page(hass, requests) -> None:
-    """OA-UX-18 (OA-UX1-S01): with the row offered off the first page is
+async def test_oa_ux_18_the_switched_off_api_shows_no_page(
+    hass, requests, dark
+) -> None:
+    """OA-UX-18 (OA-UX1-S01): with the row switched off the first page is
     unchanged, "Cloud access" leads straight to the brand of the app account
     (no ``cloud_kind``), every page of the Open Web API falls back to the first
     page, the reauthentication of a stored access names no step, and

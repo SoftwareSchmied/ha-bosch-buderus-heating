@@ -1,0 +1,97 @@
+{
+  "package": "OA-ON-3",
+  "note": "Killer mutants of package ON-3 (OA-ON: the Open Web API offered; H-1 lost values both ways, P11 narrowing of @app, P12 named kinds, P1b heat demand, gap fill of a withheld stored path). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-ON3-01",
+      "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in exempt\n    ]\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-ON3-02",
+      "description": "H-1 (d): a value of the list still shown in the end mode is no finding (frozen passes as lost)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if e.mode == named.lost_in:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-ON3-03",
+      "description": "H-1 product, frozen direction: the stored app descriptions of paths the Open Web API does not offer or refused stand for a discovery again (the app's values shown as found)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and offers(path)\n        }\n        discovered",
+      "replace": "        }\n        discovered",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-ON3-04",
+      "description": "H-1 product, lost direction: a path the Open Web API delivers (the outdoor temperature) counts as refused, its entity goes unavailable",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        refused = known.setdefault(self.gateway.gateway_id, set())\n",
+      "replace": "        refused = known.setdefault(\n            self.gateway.gateway_id, {\"/system/sensors/temperatures/outdoor_t1\"}\n        )\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-ON3-05",
+      "description": "P11: @app exempts every control of the app again, also one a source of the end mode still has (RV-OA-7 K4)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if path not in e.cloud_paths and path not in e.read_locally:\n                    return True\n",
+      "replace": "                return True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s04_app_names_only_controls_no_source_has"
+      ]
+    },
+    {
+      "id": "M-ON3-06",
+      "description": "P12: the named kinds of a row are ignored (every wanted new entity a finding again)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not named.adds(key)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T06-OA-T-06-AL-OL]"
+      ]
+    },
+    {
+      "id": "M-ON3-07",
+      "description": "P1b: the Open Web API of the test plant does not offer the heat demand again (L -> O loses it)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.simulator.gateway.add(HEAT_DEMAND_DOCUMENT)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T04-OA-T-04-L-O]",
+        "tests/test_mode_harness.py::test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on[T04-OA-T-04-L-O]"
+      ]
+    },
+    {
+      "id": "M-ON3-08",
+      "description": "0f no. 26: a stored path the cloud withholds gets no local reading (gap fill skips every stored path)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        if path in resources and not (callable(withholds) and withholds(path)):\n",
+      "replace": "        if path in resources:\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_3_s05_a_withheld_stored_path_takes_the_local_reading"
+      ]
+    },
+    {
+      "id": "M-ON3-09",
+      "description": "T2: the clock of S01 runs on beyond the hour without a wait of the request gate (the bound of the gate's sleeps is not counted)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.slept += max(0.0, seconds)\n",
+      "replace": "        self.slept += max(0.0, seconds) * 0\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_mode_runs_with_all_three_servers_and_one_cloud[O]"
+      ]
+    }
+  ]
+}

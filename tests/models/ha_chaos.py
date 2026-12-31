@@ -174,32 +174,34 @@ CI_STAGE: Final = "ci"
 DEEP_STAGE: Final = "deep"
 CHAOS_STAGE: Final = "chaos"
 # The seed of the examples of a stage (one test per example) and the start
-# mode of each: until OA-ON (the source of the Open Web API is dark)
-# weighted to the modes of today, AL, A and L. ci: 16 examples of 6 steps
-# in every suite (TL-20; the start modes of examples 4 and 14 chosen so
-# that no example has more than two reloads or new starts with the app
-# cloud: each costs seconds); deep: the 8 examples of 12 steps of plan 8.4.
+# mode of each: until OA-ON (the source of the Open Web API was dark)
+# weighted to AL, A and L; since OA-ON (ON-3) the modes of the Open Web API
+# weigh as much (ci: 3 each of AL, A, L, O and 4 of OL; deep: 2 each of O,
+# OL and L). ci: 16 examples of 6 steps in every suite (TL-20; the start
+# modes of examples 4 and 14 kept so that no example has more than two
+# reloads or new starts with the app cloud: each costs seconds); deep: the
+# 8 examples of 12 steps of plan 8.4 (deep[4] starts in OL as before).
 CI_SEED: Final = 4_060
 CI_STARTS: Final = (
     "AL",
     "A",
     "L",
     "AL",
+    "O",
+    "OL",
     "L",
+    "O",
+    "OL",
     "A",
     "L",
     "O",
-    "AL",
-    "A",
-    "L",
-    "AL",
     "OL",
     "A",
     "OL",
-    "O",
+    "AL",
 )
 DEEP_SEED: Final = 4_040
-DEEP_STARTS: Final = ("AL", "A", "L", "AL", "OL", "A", "L", "O")
+DEEP_STARTS: Final = ("AL", "O", "L", "A", "OL", "OL", "L", "O")
 
 
 # ------------------------------------------------------------- the state
@@ -328,36 +330,11 @@ def _matrix_found() -> dict[tuple[str, str], dict[str, str]]:
 # finding of the check in that step fails. Taken from the findings of the
 # rows of one step today (P10 of a row is checked by the matrix itself; the
 # model runs no reload after a change step).
-_NO_OBJECT: Final = r"^no object: "
-_NEW_ROW: Final = r"^new: \("
-_NOTHING: Final = r"^nothing to check: no entity before the change$"
-_NO_CALL: Final = r"^no service call checked for open_web_api$"
-_NOT_REACHED: Final = r": reached None, expected open_web_api$"
-_UNAVAILABLE: Final = r": unavailable$"
+# A reading that lost its unit or classes (a finding of P3).
 _LOST_SCHEMA: Final = r": (unit \S+|state_class \S+|device_class \S+) -> None$"
-_HALVES: Final = r"^(reload|restart): (no object |rows )"
-MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {
-    "T02": {"P9": _NO_CALL, "P10": _HALVES},
-    "T05": {"P10": _HALVES},
-    "T06": {
-        "P5": _UNAVAILABLE,
-        "P9": _NOT_REACHED,
-        "P10": _HALVES,
-    },
-    "T07": {"P10": _HALVES},
-    "T09": {"register": _NOTHING, "P1": _NEW_ROW},
-    "T09b": {"register": _NOTHING, "P1": _NEW_ROW},
-    "T10": {"register": _NOTHING, "P1": _NEW_ROW},
-    "T12": {"register": _NOTHING, "P9": _NO_CALL},
-    "T13": {
-        "P1": _NO_OBJECT,
-        "P5": _UNAVAILABLE,
-        "P9": _NOT_REACHED,
-        "P10": _HALVES,
-    },
-    "T14": {"register": _NOTHING, "P1": _NEW_ROW},
-    "T20": {"register": _NOTHING, "P9": _NO_CALL},
-}
+# OA-ON (ON-3) settled the last rows of FOUND_TODAY (the source of the Open
+# Web API was dark): no matrix gap is left, so no kind either.
+MATRIX_PATTERNS: Final[dict[str, dict[str, str]]] = {}
 
 
 def _matrix_patterns() -> dict[tuple[str, str], dict[str, str]]:
@@ -446,7 +423,6 @@ def _entity_of(text: str) -> str:
     return text.split(":", 1)[0]
 
 
-_O_MODES: Final = frozenset({"O", "OL"})
 # The release of Home Assistant under test (Gap.releases).
 HA_RELEASE: Final = f"{MAJOR_VERSION}.{MINOR_VERSION}"
 # The releases the gaps bound to releases were measured on (the three of the
@@ -475,49 +451,15 @@ _DEEP_4: Final = (
     ),
 )
 # Checks this model finds today beyond the matrix, with the package that
-# settles each (the source of the Open Web API stays dark until OA-ON, which
-# also keeps the classes of the readings the local plant view serves alone;
-# the documents of the test plant without type and unit and the pace of the
-# old test bridge are OA-T1d; the clean-up of the sensors of a removed access
-# and the hand-over of local single entities in a long sequence are OA-11b).
+# settles each. OA-ON (ON-3) settled the gaps of the dark source of the Open
+# Web API (O without an entity, no write through it, the placeholders of O
+# and OL also after a reload or new start, and the readings of the local
+# plant view that lost their schema after a reload or new start of OL on a
+# plant that never had the app): its source runs as offered. The documents
+# of the test plant without type and unit and the pace of the old test
+# bridge were OA-T1d; the clean-up of the sensors of a removed access and the
+# hand-over of local single entities in a long sequence were OA-11b.
 MODEL_FOUND: Final[tuple[Gap, ...]] = (
-    Gap(
-        "register",
-        "OA-ON",
-        "O has no entity and OL only the slow local ones: nothing to compare",
-        ("O", ("reload",)),
-        starts=_O_MODES,
-    ),
-    Gap(
-        "P9",
-        "OA-ON",
-        "no control writes through the dark source of the Open Web API",
-        ("OL", ("restart",)),
-        ends=_O_MODES,
-        pattern=r"^no service call checked for open_web_api$",
-    ),
-    Gap(
-        "P1",
-        "OA-ON",
-        "in O and OL the plant's entities stay placeholders: the dark source "
-        "publishes nothing",
-        ("L", ("add_open_web_api", "remove_local")),
-        ends=_O_MODES,
-        pattern=r"^no object: ",
-    ),
-    *(
-        Gap(
-            "P10",
-            "OA-ON",
-            "after a reload or new start in OL the plant's entities stay "
-            "placeholders: the dark source publishes nothing",
-            ("L", ("add_open_web_api", half)),
-            starts=frozenset({"OL"}),
-            steps=frozenset({half}),
-            pattern=r"^(reload|restart): no object ",
-        )
-        for half in RESTARTS
-    ),
     # OA-11b settled the gaps of the clean-up of a removed local access (P1
     # and P10 after a reload or new start, P1 after a later cloud change,
     # INV-23): its statistics sensors and local single entities stay (BA-1),
@@ -527,22 +469,8 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # state class once the app served it) holds since the documents of the
     # test plant carry type and unitOfMeasure (OA-T1d-S32).
     # ON-2 (P8: the local plant view keeps the schema of the app, plan 3.16,
-    # 0f no. 22) settled the witness of this gap (AL: cloud_change_to_open_web_api,
-    # XPASS since ON-2, RV-ON-2 round 1). Still found after a reload or new
-    # start of OL with the dark source on a plant that never had the app (L:
-    # add_open_web_api, reload): the view has no schema of the app to keep.
-    Gap(
-        "P3",
-        "OA-ON",
-        "product finding (plan 3.16, AENDERUNGEN 0f no. 22): a reading that had "
-        "its unit, state class or device class loses it in the local plant view "
-        "once the view serves it alone after a reload or new start of OL while "
-        "the source of the Open Web API is dark (no schema of the app to keep, "
-        "ON-2 P8); at whatever step, also an outage or the final hour",
-        ("L", ("add_open_web_api", "reload")),
-        ends=frozenset({"L", "OL"}),
-        pattern=_LOST_SCHEMA,
-    ),
+    # 0f no. 22) settled the witness of the gap of P3 (AL:
+    # cloud_change_to_open_web_api, XPASS since ON-2, RV-ON-2 round 1).
     # ON-2-T7 settled the gap of P3 at the same step (OA-T1d, "unit % -> None"
     # of the humidity of circuit 1 on 2026.12, taken for the pace of the old
     # test bridge): a product fault. The view of the app added the local

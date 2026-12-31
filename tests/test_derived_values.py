@@ -1497,3 +1497,50 @@ async def test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_
     plant.coordinator.async_update_listeners()
     plant.coordinator.async_update_listeners()
     assert [entity.unique_id for entity in added].count(OVERSHOOT_ID) == 1
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "OA-LL: the start filter keeps a withheld path only for an entity of its"
+        " own, not for a registered calculated sensor it feeds (RV-OA-LL round"
+        " 12 P3)"
+    ),
+)
+async def test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input(
+    hass: HomeAssistant,
+) -> None:
+    """OA-ON-3-S06 (0f no. 32, RV-OA-LL round 12 P3): a start of the Open Web
+    API from the stored inventory keeps a withheld path for every registered
+    entity it feeds, also for a calculated sensor (the overshoot of the
+    refused supply temperature) once the user deleted the sensor of the path
+    itself: otherwise the calculated sensor has no input resource after the
+    reload and is a stand-in, although the local access reads both inputs.
+    Strict xfail while the filter (managed_open_web_api.registered_paths,
+    start_from_inventory) counts only the keys of the path (owner OA-LL)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "gateway-one:heatSources:calculated_supply_overshoot",
+        config_entry=entry,
+    )
+    kept = managed_open_web_api.registered_paths(
+        hass, entry.entry_id, "gateway-one", (WITHHELD,)
+    )
+    # The sensor of the path itself keeps it (as OA-ON-4-S18 checks); not an
+    # AssertionError, so the strict xfail cannot hide it.
+    registry.async_get_or_create(
+        "sensor", DOMAIN, "gateway-one:gateway:supply_temperature", config_entry=entry
+    )
+    with_sensor = managed_open_web_api.registered_paths(
+        hass, entry.entry_id, "gateway-one", (WITHHELD,)
+    )
+    if with_sensor != (WITHHELD,):
+        raise RuntimeError(f"the sensor of the path no longer keeps it: {with_sensor}")
+    assert kept == (WITHHELD,)

@@ -38,11 +38,21 @@ from custom_components.bosch_buderus_heating.managed_entry import (
 from custom_components.bosch_buderus_heating.unknown_access import (
     UNKNOWN_ACCESS_ISSUE_PREFIX,
 )
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_configuration import OWNER, add_local, proposed
 from tests.test_connection_runtime import build, entry_for, settle
 from tests.test_connection_status import LAN, Runtime
 from tests.test_connection_status import entry_with as status_entry
 from tests.test_managed_connections import choose_connection
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The status text of one kind of cloud: the Open Web API switched dark
+    (OA-UX-21 adds the modes of the systems with a choice of clouds;
+    test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 MARKER = "later_access"
 SECRET = "synthetic-later-secret"

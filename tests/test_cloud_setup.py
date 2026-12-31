@@ -43,6 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt.const import OAUTH_SCOPES
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 from tests.test_config_flow import _link_scopes, _redirect_from_result
 from tests.test_configuration import legacy
 from tests.test_connection_runtime import entry_for
@@ -135,6 +136,7 @@ async def new_setup(hass):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )
@@ -152,6 +154,7 @@ async def connect_dialog(hass, entry, *, authenticate=True):
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "connection_add_cloud"}
     )
+    result = await app_account(hass.config_entries.options, result)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )
@@ -206,6 +209,7 @@ async def test_additional_cloud_blocked_before_oauth_even_if_disabled(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["reason"] == "cloud_already_connected"
     backend.oauth.assert_not_awaited()
     backend.gateways.assert_not_awaited()
@@ -224,9 +228,10 @@ async def open_cloud_dialog(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
-    return await hass.config_entries.flow.async_configure(
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    return await app_account(hass.config_entries.flow, result)
 
 
 async def test_new_dialog_takes_over_abandoned_cloud_setup(hass, backend):
@@ -320,7 +325,8 @@ async def test_every_step_of_a_replaced_options_dialog_aborts(hass, backend, ste
     # The replaced dialog itself can no longer claim the setup back.
     with pytest.raises(ConfigurationError, match="cloud_setup_taken_over"):
         check_new_cloud(hass, first["flow_id"])
-    ended = await flow.async_step_connection_add_cloud()
+    # With a choice of clouds (OA-ON) the app account is chosen first.
+    ended = await flow.async_step_connection_add_cloud_app()
     assert ended["reason"] == "cloud_setup_taken_over"
 
 
@@ -757,6 +763,7 @@ async def test_native_discovery_rate_limit_blocks_immediate_retry(hass, backend)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )
@@ -797,6 +804,7 @@ async def test_other_entry_blocks_registration_without_interpreting_future_stora
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["reason"] == (
         "cloud_already_connected" if version == 3 else "configuration_changed"
     )

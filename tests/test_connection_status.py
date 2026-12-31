@@ -23,7 +23,16 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_validity import _coordinator
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The status texts of one kind of cloud: the Open Web API switched dark (with a
+    choice of clouds OA-UX-21 adds the mode of each system; test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 CLOUD, LAN = "cloud", "lan"
 TRANSLATIONS = (

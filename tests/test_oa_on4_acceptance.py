@@ -1093,6 +1093,9 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_its_first_own_404(
     harness = mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
+    # The Open Web API of the harness offers the heat demand (OA-ON P1b):
+    # here it refuses it first.
+    harness.simulator.gateway.drop(DEMAND)
     async with harness:
         assert harness.entry is not None
         entry_id = harness.entry.entry_id

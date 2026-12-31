@@ -70,6 +70,7 @@ from custom_components.bosch_buderus_heating.pointt.const import OAUTH_SCOPES
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.writes import WriteBusy
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 from tests.helpers.options_menu import outcome as flow_outcome
 
 
@@ -233,10 +234,16 @@ async def _start_auth_flow(
     # P49b step 7: the first step chooses the accesses.
     assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "user"
-    assert result["menu_options"] == ["cloud", "cloud_local", "local_only"]
+    assert result["menu_options"] == [
+        "cloud",
+        "cloud_local",
+        "local_only",
+        "access_guide",
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "cloud"
 

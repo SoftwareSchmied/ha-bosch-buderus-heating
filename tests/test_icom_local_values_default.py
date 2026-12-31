@@ -31,6 +31,7 @@ from custom_components.bosch_buderus_heating.local_selection import (
     LocalSelection,
     paired_cloud_interval,
 )
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_configuration import OWNER, add_local, legacy
 from tests.test_connection_status import LAN, entry_with, ready_local
 from tests.test_connection_status import Runtime as StatusRuntime
@@ -53,6 +54,15 @@ from tests.test_icom_write_failover import (
 from tests.test_local_flow import supported as supported
 from tests.test_local_selection import cloud as cloud_snapshot
 from tests.test_source_selection import RETURN
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The status text of one kind of cloud: the Open Web API switched dark
+    (OA-UX-21 adds the modes of the systems with a choice of clouds;
+    test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 __all__ = ("fast", "gateway", "ready", "shut_down", "supported")
 OUTDOOR = "/system/sensors/temperatures/outdoor_t1"

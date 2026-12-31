@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.local_support import (
     LocalSetupSupport,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import backend as backend
 from tests.test_local_enrollment import journal as journal
 from tests.test_local_flow import submit
@@ -181,10 +182,16 @@ async def test_the_first_step_offers_three_choices(hass) -> None:
         DOMAIN, context={"source": "user"}
     )
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["cloud", "cloud_local", "local_only"]
+    assert result["menu_options"] == [
+        "cloud",
+        "cloud_local",
+        "local_only",
+        "access_guide",
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "cloud"
 
 
@@ -254,6 +261,7 @@ async def test_cloud_and_local_continue_with_the_new_plant(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud_local"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["step_id"] == "cloud"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}

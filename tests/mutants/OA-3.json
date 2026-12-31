@@ -207,12 +207,13 @@
     },
     {
       "id": "M-OA-3-13",
-      "description": "the row of the Open Web API is offered (not dark)",
+      "description": "the row of the Open Web API is dark again (not offered; OA-ON switched it on)",
       "file": "custom_components/bosch_buderus_heating/access_types.py",
-      "search": "            offered=False,\n            reserve_role=True,\n",
-      "replace": "            offered=True,\n            reserve_role=True,\n",
+      "search": "            offered=True,\n            reserve_role=True,\n",
+      "replace": "            offered=False,\n            reserve_role=True,\n",
       "killers": [
-        "tests/test_open_web_api_data_model.py::test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api"
+        "tests/test_open_web_api_data_model.py::test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api",
+        "tests/test_access_registry_rules.py::test_ar01_registry_matches_todays_values"
       ]
     },
     {

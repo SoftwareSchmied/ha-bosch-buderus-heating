@@ -140,6 +140,26 @@ def test_oa_on_2_s05_a_gap_is_filled_until_the_cloud_delivers(
     assert memo == {}
 
 
+def test_oa_on_3_s05_a_withheld_stored_path_takes_the_local_reading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-3-S05 (0f no. 26 with no. 31): a stored path the cloud withholds
+    (refused, or outside the positive list of the Open Web API) stays in its
+    resources only for the object of its entity (P10, start from the
+    inventory); the cloud does not deliver it, so the current local reading
+    fills the gap. A stored path the cloud does not withhold gives way as
+    before."""
+    monkeypatch.setattr(local_gap_fill, "cloud_form", _local_form)
+    observations = {MOD: _observation(MOD, 42.0)}
+    stored = {MOD: Resource(path=MOD)}
+    plant = _plant(observations, resources=stored)
+    plant.withholds = lambda path: path == MOD
+    found = gap_snapshots(plant, {})
+    assert list(found) == [MOD] and found[MOD].resource.value == 42.0
+    plant.withholds = lambda path: False
+    assert gap_snapshots(plant, {}) == {}
+
+
 def _coordinator(**attributes: Any) -> Any:
     coordinator = object.__new__(ManagedPointTCoordinator)
     defaults: dict[str, Any] = {

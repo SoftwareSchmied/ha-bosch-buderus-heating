@@ -318,7 +318,8 @@ def test_ar01_registry_matches_todays_values() -> None:
     assert local.quota_policy is None
     web = ACCESS_TYPES[OPEN_WEB_API]
     assert (web.role_in_plant, web.seniority, web.min_minor) == ("cloud", 20, 3)
-    assert (web.offered, web.reserve_role, web.reserve_offered) == (False, True, False)
+    # Offered since OA-ON; the backup role is not offered yet (OA-RES).
+    assert (web.offered, web.reserve_role, web.reserve_offered) == (True, True, False)
     assert [access.offered for access in (cloud, local)] == [True, True]
     assert not any(access.reserve_role for access in (cloud, local))
 
@@ -346,9 +347,13 @@ def test_ar01_every_kind_names_its_steps_and_behaviour() -> None:
     assert flow.access_step(LOCAL_KIND, "reauth") is None
     assert flow.access_step("other", "reauth") is None
     assert access_behaviors.credential_check("other") is None
-    # The dark row of the Open Web API: no step of this flow is reached yet.
-    assert flow.access_step(OPEN_WEB_API, "credential") is None
-    assert flow.access_step(OPEN_WEB_API, "reauth") is None
+    # The row of the Open Web API, offered since OA-ON: its steps.
+    assert flow.access_step(OPEN_WEB_API, "credential") == (
+        flow.async_step_open_web_api_intro
+    )
+    assert flow.access_step(OPEN_WEB_API, "reauth") == (
+        flow.async_step_open_web_api_reauth
+    )
 
 
 def test_ar01_driver_factories_follow_the_registry() -> None:

@@ -30,6 +30,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import backend as backend
 from tests.test_cloud_setup import connect_dialog, empty_entry
 from tests.test_config_flow import _redirect_from_result
@@ -88,6 +89,7 @@ async def test_a_first_setup_keeps_its_attempts_in_the_new_entry(hass, backend, 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )
@@ -143,6 +145,7 @@ async def test_a_first_setup_without_an_entry_keeps_nothing(hass) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )

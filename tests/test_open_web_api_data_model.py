@@ -23,7 +23,7 @@ import pytest
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
-from custom_components.bosch_buderus_heating import access_behaviors
+from custom_components.bosch_buderus_heating import access_behaviors, access_types
 from custom_components.bosch_buderus_heating import access_guide_flow as guide
 from custom_components.bosch_buderus_heating.access_commands import (
     plan_forget_bindings,
@@ -88,6 +88,7 @@ from custom_components.bosch_buderus_heating.unknown_access import (
 )
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers import legacy_loader
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.helpers.legacy_loader.bosch_buderus_heating import (
     configuration as legacy_configuration,
 )
@@ -275,12 +276,14 @@ def test_oa_3_s03_a_heating_cloud_never_links_a_single_device():
 
 
 async def test_oa_3_s04_the_open_web_api_connection_stays_dark(
-    hass, enable_custom_integrations
+    hass, enable_custom_integrations, monkeypatch
 ):
-    """OA-3-S04 (M-OA-3-14): the real connection of the row (OA-4a) of an OL
-    entry connects without the network (client, provider, gate), its binding
-    does not start (the source follows with OA-5a), nothing is retried and
-    nothing is sent; the local access serves as before."""
+    """OA-3-S04 (M-OA-3-14): with the row switched dark (B-101, as before
+    OA-ON) the real connection of the row (OA-4a) of an OL entry connects
+    without the network (client, provider, gate), its binding does not start
+    its source, nothing is retried and nothing is sent; the local access
+    serves as before."""
+    open_web_api_row(monkeypatch, offered=False)
     calls: list[Any] = []
 
     async def spy(self, *args: Any, **kwargs: Any) -> Any:
@@ -1213,19 +1216,22 @@ async def test_oa_3_s10_renewed_sign_in_data_need_no_projection(
 
 # ------------------------------------------------------------- dark
 async def test_oa_ux_18_while_switched_off_nothing_shows_the_open_web_api(
-    hass, enable_custom_integrations
+    hass, enable_custom_integrations, monkeypatch
 ):
-    """OA-UX-18: the row is offered off: the first page of the setup is
-    unchanged, the guide hidden, no step of the Open Web API is reached,
-    no shown text names it, and nothing is sent."""
+    """OA-UX-18: the row switched off (B-101: offered since OA-ON, switching
+    it dark must go): the first page of the setup is as before, the guide
+    hidden, no step of the Open Web API is reached, no shown text names it,
+    and nothing is sent."""
     calls: list[Any] = []
 
     async def spy(self, *args: Any, **kwargs: Any) -> Any:
         calls.append(args)
         raise AssertionError("a request was sent")
 
-    assert ACCESS_TYPES["open_web_api"].offered is False
-    assert ACCESS_TYPES["open_web_api"].reserve_offered is False
+    assert ACCESS_TYPES["open_web_api"].offered is True
+    open_web_api_row(monkeypatch, offered=False)
+    assert access_types.ACCESS_TYPES["open_web_api"].offered is False
+    assert access_types.ACCESS_TYPES["open_web_api"].reserve_offered is False
     assert not guide.access_guide_shown()
     assert not any(guide.mode_offered(mode) for mode in guide.GUIDE_TARGET_MODES)
     with patch.object(aiohttp.ClientSession, "_request", spy):

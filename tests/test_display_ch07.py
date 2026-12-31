@@ -52,8 +52,18 @@ from custom_components.bosch_buderus_heating.recordings.manager import (
 )
 from custom_components.bosch_buderus_heating.repair_scope import repair_id
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_connection_runtime import build, settle
 from tests.test_connection_status import CLOUD, LAN, Runtime, entry_with, ready_local
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The texts and repairs of before: one kind of cloud, the Open Web API switched
+    dark (with a choice of clouds OA-UX-21 adds the mode of each system to the
+    status line; test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 RECORDED = (
     Path(__file__).resolve().parent

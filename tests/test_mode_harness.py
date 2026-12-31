@@ -30,6 +30,7 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
@@ -68,7 +69,9 @@ from tests.helpers.mode_harness import (
     CHECKS_BETWEEN,
     CLOUD_OF,
     GATEWAY_ID,
+    LOST_REASONS,
     MODES,
+    NAMED_KINDS,
     REGISTER_WINDOW_STEP,
     RESTART_LIMIT,
     RESTART_STEP,
@@ -86,6 +89,7 @@ from tests.helpers.mode_harness import (
     ShortWaitBridge,
     StepMissing,
     TransitionEvidence,
+    _row_path,
     added_rows,
     base_case,
     clocked_service_wait,
@@ -95,6 +99,7 @@ from tests.helpers.mode_harness import (
     may_lose_source,
     mode_harness,
     p1,
+    p5,
     recordings_read,
     sourceless,
     surplus_requests,
@@ -124,86 +129,17 @@ LETTERS = {"A": "singlekey_cloud", "O": "open_web_api", "L": "k40_local"}
 # the package and exactly the checks that fail today. The other checks of
 # the row run normally (matrix); the found ones run in a strict xfail of
 # their own (RV-OA-T1c W4). "register": no entity before the change.
-FOUND_TODAY: dict[str, dict[str, str]] = {
-    # OA-11a settled P1 "no object" and P10 (rule of existence: every
-    # registered entity is an object, 3.16); with them the rows a reload
-    # "added" (P10a, OA-T1c-S25): the harness waited for the placeholders
-    # while the local scan went on. P1 of T05 listed local single entities
-    # of paths the local access reads only after the 300 s the start runs
-    # (its candidate scan, slices of 600 s with pauses of 300 s; shown by
-    # OA-11a-S09): since OA-T1d P1 takes a local single entity of a path
-    # first read while the change ran as a row of the scan (OA-T1d-S07). P3 of
-    # T05 and T15 found a local reading without type and unit (the synthetic
-    # answers sent {"id", "value": 21}) that lost the unit and state class of
-    # the app's sensor the local plant view serves in L: since the documents
-    # of the test plant carry type and unitOfMeasure (OA-T1d-S32) P3 holds.
-    # The app's token is counted since OA-7 (P6 holds).
-    # The statistics sensors of the removed local access stay until a reload
-    # removes them (P10; local_load_sensors: "a reload cleans up"): a change
-    # of today's behaviour, only in OA-11b (INV-23). Since OA-11b they stay
-    # (BA-1), and a local single entity no source delivers any more is a
-    # stand-in at once (no_source, as after a reload): P10 of T03, T07 and
-    # T11 holds.
-    # The source of the Open Web API is built (OA-5a) but dark until the
-    # registry row offers the kind (OA-ON): in O and OL it does not start,
-    # the simulator counts 0. Checked with the source switched on (only in
-    # a copy, FIX-TH part B, the request gate of the harness on the test
-    # clock): P9 and P10 of T02 and T04, P9 of T06, T08, T12, T13, T17 and
-    # T20, P3 of T06, T08 and T17 and "register" of T09 to T14 and T18 to
-    # T20 hold then. P1 of T04 lists the placeholders of the dark source
-    # only (the load sensors of the local access stay since OA-11b, BA-1).
-    # The search of
-    # P93 no longer starts for a path the Open Web API does not offer
-    # (RV-OA-6 R2-W1): no real wait and no error at teardown in O and OL.
-    "T02": {"P9": "OA-ON", "P10": "OA-ON"},
-    "T04": {"P1": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
-    # The cloud change to the Open Web API (OA-7) saves and hands the view of
-    # the app binding to the plant; the entities of the plant go with the app
-    # source because the dark source of the Open Web API publishes nothing
-    # (P1, P3, P10: OA-ON). With the source switched on (only in a copy,
-    # OA-11a report): P10 holds since OA-11a (every registered entity of the
-    # plant is an object, the app's own controls without a source of the Open
-    # Web API too, 3.16), P1 of T17 holds. Still red with the source on:
-    # P1 of T06, T08 and T13 lists new entities the Open Web API delivers and
-    # the app did not (BA-2: local single entities of its paths, and
-    # primary_flow_below_range) and local single entities of the local
-    # candidate scan after the 300 s of the start (as T05); naming them is
-    # the table of OA-ON (the load sensors of the local access stay since
-    # OA-11b, BA-1). P5: the app's own controls (boost, boost duration)
-    # have no source under the Open Web API (its catalog has only
-    # boostRemainingTime) and are unavailable with the reason no_source as
-    # 3.16 wants; the rows do not name "@app" in no_source yet (table, with
-    # the narrowing of RV-OA-7 K4, OA-ON).
-    # ON-2 settled P1 and P3 of T06 and T17 and P3 of T08 (XPASS since
-    # ON-2, RV-ON-2 round 1): the local plant view keeps the schema of the
-    # app (P8: unit, device class and state class stay, 3.16) and serves the
-    # readings only the local access has with the cloud's entity (P1, 0f
-    # no. 26), so no reading loses its classes and no row is new there.
-    "T06": {"P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
-    "T08": {
-        "P1": "OA-ON",
-        "P5": "OA-ON",
-        "P9": "OA-ON",
-        "P10": "OA-ON",
-    },
-    "T13": {"P1": "OA-ON", "P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
-    "T17": {"P5": "OA-ON", "P9": "OA-ON", "P10": "OA-ON"},
-    # O and OL have no entity today: nothing to compare, and every entity of
-    # the end is new (P1); also on the cloud change back to the app (OA-7).
-    # With the source switched on (OA-11a report) P1 stays red: the entities
-    # of the end that the start lacked (table of OA-ON); since OA-11b the
-    # local single entities the Open Web API fed stay in T11 (E16, BA-1).
-    "T09": {"register": "OA-ON", "P1": "OA-ON"},
-    "T09b": {"register": "OA-ON", "P1": "OA-ON"},
-    "T10": {"register": "OA-ON", "P1": "OA-ON"},
-    "T11": {"register": "OA-ON", "P1": "OA-ON"},
-    "T12": {"register": "OA-ON", "P9": "OA-ON"},
-    "T14": {"register": "OA-ON", "P1": "OA-ON"},
-    "T18": {"register": "OA-ON"},
-    "T18b": {"register": "OA-ON"},
-    "T19": {"register": "OA-ON"},
-    "T20": {"register": "OA-ON", "P9": "OA-ON"},
-}
+# OA-11a, OA-11b, OA-T1d and ON-2 settled the entries of their packages; OA-ON
+# (ON-3) the last ones, those of the source of the Open Web API, which was
+# dark until the registry row offered the kind: since then the rows with the
+# Open Web API at the start or the end run with its source (OA-T1d-S01 to
+# S03, with the lost values of H-1 and the wanted new entities of P12 named
+# in the table), the others in OA-T1c-S09. Empty: no row fails a check today.
+FOUND_TODAY: dict[str, dict[str, str]] = {}
+# The rows with the Open Web API at the start or the end: they run in the
+# matrix of OA-T1d (the source as offered); the others in OA-T1c-S09.
+SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
+SOURCE_OFF_ROWS: Final = tuple(t for t in TABLE + VARIANTS if t not in SOURCE_ON_ROWS)
 
 
 async def _harness(hass, hass_storage, tmp_path, mode):
@@ -218,7 +154,9 @@ async def test_every_mode_runs_with_all_three_servers_and_one_cloud(
     """OA-T1c-S01: in each mode the entry loads while the local interface,
     the app cloud and the simulator of the Open Web API run side by side on
     one clock; only the servers of the mode's accesses are asked, of the
-    clouds at most the one of the mode (P6), over an hour of test time."""
+    clouds at most the one of the mode (P6), over an hour of test time (the
+    waits of the request gate of the Open Web API may move the clock on top,
+    at most by the time they slept: OA-ON T2)."""
     async with mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -226,29 +164,27 @@ async def test_every_mode_runs_with_all_three_servers_and_one_cloud(
         assert harness.current_mode() == mode
         start = harness.clock.monotonic()
         await harness.advance(3600, step=600)
-        assert harness.clock.monotonic() == start + 3600
+        # Each wait of the gate moves the clock at most by its own length
+        # beyond the step it falls in (most end within it).
+        assert start + 3600 <= harness.clock.monotonic() <= (
+            start + 3600 + harness.gate_waited
+        )
+        assert (harness.gate_waited > 0) <= ("O" in mode)
         found = harness.assert_one_cloud()
     assert (found.local > 0) == ("L" in mode), found
     assert (found.app > 0) == ("A" in mode), found
-    # The source of the Open Web API is dark until the registry row offers
-    # the kind (OA-ON): no request reaches the simulator.
-    assert found.open_web_api == 0, found
+    # The source of the Open Web API runs as the registry row offers the
+    # kind (OA-ON): only the modes of the Open Web API ask the simulator.
+    assert (found.open_web_api > 0) == ("O" in mode), found
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="OA-ON: the source of the Open Web API is dark until the registry "
-    "row offers the kind",
-)
 @pytest.mark.parametrize("mode", ["O", "OL"])
 async def test_the_open_web_api_serves_its_modes(
     hass, enable_custom_integrations, hass_storage, tmp_path, mode
 ) -> None:
     """OA-T1c-S02: in O and OL the simulator is asked for the plant and the
-    app cloud is not (strict xfail until OA-ON offers the kind; with the
-    source switched on in a copy both hold since the bridge lets a request
-    in flight answer before a step, FIX-TH)."""
+    app cloud is not (the source runs as offered since OA-ON; the bridge
+    lets a request in flight answer before a step, FIX-TH)."""
     async with mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -798,7 +734,7 @@ async def _run_row(
     *,
     write: bool = True,
     restart: bool | tuple[str, ...] = True,
-    source_on: bool = False,
+    source_on: bool = True,
     hour_between: bool = True,
     between_only: bool = False,
     ordered: bool = False,
@@ -848,7 +784,7 @@ def _of_half(name: str, texts: list[str], half: str | None) -> list[str]:
 
 @pytest.mark.parametrize(
     "t",
-    [pytest.param(t, id=_row_id(t), marks=_row_marks(t)) for t in TABLE + VARIANTS],
+    [pytest.param(t, id=_row_id(t), marks=_row_marks(t)) for t in SOURCE_OFF_ROWS],
 )
 async def test_every_change_of_the_table_keeps_p1_to_p11(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
@@ -860,7 +796,9 @@ async def test_every_change_of_the_table_keeps_p1_to_p11(
     the row; service calls on a control of the start and of the end reach
     the cloud of the end (P9). P10 and P10a run in the test of each half
     below. The checks a row fails today (FOUND_TODAY) are left to the strict
-    xfail of OA-T1c-S21; all others run here."""
+    xfail of OA-T1c-S21; all others run here. The rows with the Open Web API
+    at the start or the end run in OA-T1d-S01, S02 and S17 (since OA-ON its
+    source runs as offered)."""
     evidence = await _run_row(hass, hass_storage, tmp_path, caplog, t, restart=False)
     found = _found(t)
     failed = {
@@ -875,7 +813,7 @@ async def test_every_change_of_the_table_keeps_p1_to_p11(
     ("t", "half"),
     [
         pytest.param(t, half, id=f"{_row_id(t)}-{half}", marks=_row_marks(t))
-        for t in TABLE + VARIANTS
+        for t in SOURCE_OFF_ROWS
         for half in RESTARTS
     ],
 )
@@ -957,9 +895,9 @@ def test_the_found_rows_name_real_checks_and_rows() -> None:
 
 
 # ------------------------------------- the matrix with the source switched on
-# RV-W5 W-2: the rows with the Open Web API at the start or the end run once
-# more with its source switched on as after OA-ON (managed_open_web_api.
-# source_offered, only in the harness). What a row fails then (measured,
+# RV-W5 W-2: the rows with the Open Web API at the start or the end run with
+# its source on (OA-T1d: switched on in the harness before OA-ON; since OA-ON
+# as the registry row offers it). What a row fails then (measured,
 # OA-T1d), kind by kind with the package that settles it (RV-OA-T1d W-2, as
 # MATRIX_PATTERNS of the model): a finding of the check of no kind of the
 # row fails, so does a check of the row without kinds.
@@ -976,101 +914,21 @@ class Found:
         return [text for text in texts if re.search(self.pattern, text)]
 
 
-_ROWS_OF_A_CLOUD: Final = (
-    r"^new: \('\w+', '[^':]+:(?!local_only:|recordings:)"
-    r"(?![^']*:source_(cloud|local)')[^']*'\)$"
-)
-# OA-ON: what the Open Web API with its source still lacks (the table of
-# OA-ON). The fault-resource discovery, the firmware update list and the
-# parts missing after the change back to the app no longer log (OA-ON-1).
-APP_CONTROLS: Final = Found(
-    "OA-ON",
-    "the app's own controls (boost, boost duration) go unavailable without a "
-    'source ("@app" in no_source with the narrowing of RV-OA-7 K4)',
-    r"^(number\.heating_heating_circuit_1_boost_duration"
-    r"|switch\.heating_heating_circuit_1_boost): unavailable$",
-)
-# OA-LL-N10/N11 (decision A, plan 3.16; ON-2-T2; owner OA-LL, wanted): an
-# entity of a path the Open Web API of the test plant does not deliver is
-# unavailable after the change from the app, not frozen at the app's last
-# number: a path outside its positive list (``gateway.offers``, no
-# document) or a path on the list its gateway refused (404, noted in
-# REFUSED). Measured per entity in T06, T08, T13 and T17 (12.3): every
-# finding of P1 and P5 of these rows is such a path; a path the Open Web API
-# delivers stays a finding (no pattern here). The holiday entities read
-# /holidayMode/* of the app (not on the list).
-OFFER_LACKING_HOLIDAY: Final = Found(
-    "OA-LL",
-    "the holiday entities of the app lose their value (/holidayMode/* is not "
-    "on the positive list of the Open Web API; decision A, 3.16)",
-    r"^lost its value: (binary_sensor\.heating_heating_circuit_1_holiday_mode_active"
-    r"|binary_sensor\.heating_holiday_mode_active"
-    r"|binary_sensor\.heating_hot_water_1_holiday_mode_active"
-    r"|calendar\.heating_holiday_periods"
-    r")$",
-)
-OFFER_LACKING_CONTROLS: Final = Found(
-    "OA-LL",
-    "the app's controls of paths outside the positive list of the Open Web "
-    "API go unavailable (temperature levels, single charge, season "
-    "optimizer, silent mode, reduce on alarm; decision A, 3.16)",
-    r"^(number\.heating_heating_circuit_1_heating_temperature"
-    r"|number\.heating_heating_circuit_1_setback_temperature"
-    r"|number\.heating_hot_water_1_extra_hot_water_target"
-    r"|number\.heating_hot_water_1_start_threshold_comfort"
-    r"|number\.heating_hot_water_1_start_threshold_eco"
-    r"|number\.heating_hot_water_1_start_threshold_eco_2"
-    r"|select\.heating_system_season_switching"
-    r"|select\.heating_system_silent_mode"
-    r"|switch\.heating_hot_water_1_reduce_on_alarm"
-    r"): unavailable$",
-)
-# ON-2-T4 (merge of OA-LL-N12, ae74cb3a): REFUSED_READINGS (T06, T08, T13,
-# T17 P1, 22 readings of paths on the positive list the gateway of the test
-# plant refused) is no longer found: N12 keeps the object of a refused path
-# an entity shows (P10), so the entity stays unavailable with its object
-# (0f Nr. 31: lost, not frozen) instead of becoming a stand-in without a
-# source, which is what P1 "lost its value" names. Measured in T06 and T13
-# (12.3): unavailable, not sourceless, the paths in REFUSED.
-LOCAL_SINGLE_NEW: Final = Found(
-    "OA-ON",
-    "local single entities of paths the Open Web API does not serve",
-    r"^new: \('sensor', '\d+:local_only:",
-)
-BELOW_RANGE: Final = Found(
-    "OA-ON",
-    "primary_flow_below_range of the Open Web API",
-    r"^new: \('binary_sensor', '\d+:[^']*primary_flow_below_range'\)$",
-)
-RECORDINGS_NEW: Final = Found(
-    "OA-ON",
-    "the recordings sensors of the Open Web API, made once the local recordings go",
-    r"^new: \('sensor', '\d+:recordings:",
-)
-SOURCE_PAIRS: Final = Found(
-    "OA-ON",
-    "the source pairs of the values a cloud and the local access both serve "
-    "(made without the Open Web API)",
-    r"^new: \('sensor', '\d+:[^']*:source_(cloud|local)'\)$",
-)
-APP_ROWS: Final = Found(
-    "OA-ON",
-    "the app's entities the Open Web API lacks (holiday, defrost, controls, readings)",
-    _ROWS_OF_A_CLOUD,
-)
-LOCAL_VIEW_ROWS: Final = Found(
-    "OA-ON",
-    "readings of the local plant view that OL with the Open Web API lacks",
-    _ROWS_OF_A_CLOUD,
-)
-# ON-2 settled HEAT_DEMAND_LOST (T02, T04): L -> OL keeps the heat demand
-# with the local access (P1, 0f no. 26: a reading only the local access has
-# is shown by the cloud's view); in L -> O the Open Web API of the test plant
-# does not offer /heatSources/actualHeatDemand (no document; its spec allows
-# it), so once the local access goes the reading has no source left and its
-# stand-in is what 3.16 asks (may_lose_source, a value shown from the local
-# access of a path the clouds of the end do not offer). A path the Open Web
-# API offers and does not publish stays a finding.
+# OA-ON (ON-3) settled the kinds of the source as offered: P11 names "@app"
+# in no_source of T06, T08, T13 and T17 (narrowed as RV-OA-7 K4 asks, the
+# app's own controls boost and boost duration), P12 the wanted new entities
+# of a change of the cloud (NAMED_KINDS of the harness, "named_added" of the
+# table: local single entities, primary_flow_below_range, the recordings
+# sensors, the source pairs, the app's rows, the start counters of the local
+# plant view; 0f no. 28; LOCAL_VIEW_ROWS went with no. 26), and H-1 the
+# values a change from the app to the Open Web API loses, each with its
+# reason (the lists of the table: the holiday entities, the controls and
+# readings outside the positive list, the readings the gateway of the test
+# plant refuses and the values calculated from them; 0f no. 31, 32): P1
+# checks both ways that exactly they are unavailable in the end mode.
+# ON-2 settled HEAT_DEMAND_LOST (T02, T04) for L -> OL; for L -> O the Open
+# Web API of the test plant offers /heatSources/actualHeatDemand since OA-ON
+# P1b (the example document of its spec), so the reading stays.
 # ON-2-T2: OA-LL-N11 (48e72416, start_from_inventory: no refused path and of
 # the paths outside the positive list only those with an entity of the
 # plant; OA-ON-4-S18) settled INVENTORY_OF_THE_PREVIOUS_CLOUD (T06, T17
@@ -1103,47 +961,7 @@ ADDED_LOCAL_LOST: Final = Found(
 # P3 of T09 and T09b (a local reading without a unit lost the unit and
 # classes of its cloud) holds since the documents of the test plant carry
 # type and unitOfMeasure (OA-T1d-S32).
-SOURCE_ON_ROWS: Final = tuple(t for t in TABLE + VARIANTS if "O" in t.start + t.end)
 FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T06": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY),
-        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
-    },
-    "T08": {
-        "P1": (
-            LOCAL_SINGLE_NEW,
-            BELOW_RANGE,
-            RECORDINGS_NEW,
-            OFFER_LACKING_HOLIDAY,
-        ),
-        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
-    },
-    "T09": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-    },
-    "T09b": {
-        "P1": (LOCAL_VIEW_ROWS, LOCAL_SINGLE_NEW, SOURCE_PAIRS),
-    },
-    "T10": {
-        "P1": (APP_ROWS, SOURCE_PAIRS),
-    },
-    "T11": {
-        "P1": (APP_ROWS, SOURCE_PAIRS, LOCAL_SINGLE_NEW),
-    },
-    "T12": {
-        "P1": (RECORDINGS_NEW,),
-    },
-    "T13": {
-        "P1": (LOCAL_SINGLE_NEW, BELOW_RANGE, OFFER_LACKING_HOLIDAY),
-        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
-    },
-    "T14": {
-        "P1": (APP_ROWS,),
-    },
-    "T17": {
-        "P1": (OFFER_LACKING_HOLIDAY,),
-        "P5": (APP_CONTROLS, OFFER_LACKING_CONTROLS),
-    },
     "T19": {"P1": (ADDED_LOCAL_LOST,)},
 }
 # The kinds a row shows only after the hour of its state between two steps
@@ -1187,8 +1005,8 @@ async def test_every_change_keeps_p1_to_p11_with_the_source_on(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t
 ) -> None:
     """OA-T1d-S01 (RV-W5): the change of a row with the Open Web API at
-    its start or end, with the source of the Open Web API switched on as
-    after OA-ON: P1-P9 and P11 hold after it but for the findings of the
+    its start or end, with the source of the Open Web API as offered since
+    OA-ON: P1-P9 and P11 hold after it but for the findings of the
     kinds the row fails today with the source on (FOUND_WITH_SOURCE, strict
     xfails of OA-T1d-S03). A state between two steps only settles here; its
     hour and P1-P8 on it are OA-T1d-S17 (TL-20, RV-OA-T1d W-5)."""
@@ -1467,7 +1285,7 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
             ), row
             for kind in kinds:
                 re.compile(kind.pattern)
-    t = rows["T17"]
+    t = rows["T19"]
     failed = {
         "P7": ["warning: Optional PointT fault-resource discovery failed; x"],
         "P5 (between, step 1)": [
@@ -1477,12 +1295,10 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
         "P1": ["new: ('sensor', '000123:recordings:x')"],
     }
     # The warning of the fault-resource discovery is no kind any more
-    # (OA-ON-1): a finding again.
-    assert _unknown_on(t, failed) == {
-        "P7": ["warning: Optional PointT fault-resource discovery failed; x"],
-        "P5 (between, step 1)": ["climate.heating_heating_circuit_1: unavailable"],
-        "P1": ["new: ('sensor', '000123:recordings:x')"],
-    }
+    # (OA-ON-1), the boost control without a source and the recordings
+    # sensors are none since OA-ON (no_source and named_added of the table):
+    # findings again.
+    assert _unknown_on(t, failed) == failed
     # The kinds of a lost value cover their entity in their rows only
     # (RV-OA-T1d round 3): another entity in their row and their entity in
     # another row stay findings.
@@ -1492,16 +1308,198 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
             ADDED_LOCAL_LOST,
             "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
         ),
-        (OFFER_LACKING_HOLIDAY, "lost its value: calendar.heating_holiday_periods"),
     ):
         mine = {
             r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())
         }
         assert mine, kind
-        for row in FOUND_WITH_SOURCE:
+        for row in sorted(mine | {"T06"}):
             failed = {"P1": [own, other]}
             known = [] if row in mine else [own]
             assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
+
+
+# ------------------------------------------- OA-ON-3: found with the source on
+# ON-3 (H-1, 0f no. 31; owner OA-LL, coordinator decision 31.12.2026): after a
+# change from the app to the Open Web API with the local access (T06)
+# the source of the Open Web API keeps the app's values of three paired
+# readings its gateway does not offer (no document of the test plant): it
+# takes them over from the view of the app that hands over, asks each path
+# once in its first cycle and gets 404, but that refusal does not count
+# (no other reading answered in that cycle, ``_doubtful``), and as the local
+# access gives the readings (0f no. 26) the path is never asked again. The
+# snapshot stays "fresh" with the app's value; once the local reading runs
+# out, the entity shows the app's old value as the cloud's. With every
+# timer at its own time (``bridge.ordered``) this happens in each run; with
+# the old bridge (a timer fires at the end of its step) the refusal counts
+# and the path is withheld (LOST_REASONS "local_gap"). OA-LL-N15/N16 (the
+# 404 of the discovery refuses a path of the app without a document at once)
+# are expected to settle it: an XPASS(strict) then; else a package N17.
+APP_VALUES_KEPT: Final = {
+    "sensor.heating_heat_pump_current_modulation": "/heatSources/actualModulation",
+    "sensor.heating_heat_pump_system_supply_temperature_t0": (
+        "/heatSources/actualSupplyTemperature"
+    ),
+    "sensor.heating_heating_circuit_1_target_temperature": (
+        "/heatingCircuits/hc1/currentRoomSetpoint"
+    ),
+}
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "OA-LL: the Open Web API keeps the app's values of three paired readings"
+        " its gateway does not offer (0f no. 31; N15/N16 or N17)"
+    ),
+)
+async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-3-S01 (H-1, 0f no. 31): after AL -> OL (T06), with every timer
+    at its own time, the source of the Open Web API holds no value of a path
+    its gateway does not offer (no document of the test plant): the three
+    paired readings the local access gives (0f no. 26) are not kept with the
+    app's value, so none can show it once the local reading runs out. Strict
+    xfail while the source keeps them (owner OA-LL). A -> OL (T17) does not
+    show it: the local access added just before the change does not give the
+    readings yet, so the source asks them again and the refusal counts
+    (measured 3 times, ordered)."""
+    harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(300, step=60)
+        await harness.run_step("cloud_change_to_open_web_api")
+        await harness.advance(420, step=60)
+        assert harness.current_mode() == "OL"
+        (source,) = [
+            coordinator
+            for coordinator in harness.sources().values()
+            if isinstance(coordinator, managed_open_web_api.OpenWebApiCoordinator)
+        ]
+        documents = set(harness.simulator.gateway.documents)
+        assert not set(APP_VALUES_KEPT.values()) & documents
+        kept = {
+            path: snapshot.resource.value
+            for path in APP_VALUES_KEPT.values()
+            if (snapshot := (source.data or {}).get(path)) is not None
+            and snapshot.available
+        }
+    assert kept == {}, kept
+
+
+def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
+    """OA-ON-3-S02 (H-1, RV-ON-2 round 5 (a) to (d), 0f no. 31): P1 reports
+    a value that is unavailable with its object after a change
+    ("unavailable"), but one of the list of the row with its reason; in the
+    end mode a value of the list still shown is a finding ("still shown",
+    frozen instead of lost); in a state between, a value of the list may
+    still be shown. P5 leaves a control of the list to P1. Only once the
+    hour of the change ran, and with the old bridge not for a reading only
+    the local access gives at the end."""
+    lost, other, shown = (
+        "sensor.heating_lost",
+        "sensor.heating_other",
+        "sensor.heating_shown",
+    )
+    control = "number.heating_control"
+    before = _shown((lost, other, shown))
+    rows = {
+        **before.entities,
+        ("number", "000123:x:control"): {"entity_id": control, "disabled_by": None},
+    }
+    value = {"state": "21.5", "restored": False, "sourceless": False}
+    gone = {"state": STATE_UNAVAILABLE, "restored": False, "sourceless": False}
+    before = Register(rows, {**before.states, control: value}, {})
+    after = Register(
+        rows, {lost: gone, other: gone, shown: value, control: gone}, {}
+    )
+    named = Named(
+        lost=((control, "c"), (lost, "a"), (shown, "b")),
+        lost_in="O",
+    )
+    evidence = TransitionEvidence(
+        mode="O", before=before, after=after, start="A", window_step=60.0
+    )
+    assert p1(evidence, named) == [
+        f"unavailable: {other}",
+        f"still shown: {shown} (b)",
+    ]
+    assert p5(evidence, named) == []
+    assert p5(evidence, Named()) == [f"{control}: unavailable"]
+    # Between two steps (another mode than the end) a value of the list may
+    # still be shown.
+    assert p1(replace(evidence, mode="OL"), named) == [f"unavailable: {other}"]
+    # Without the list every lost value is a finding.
+    assert p1(evidence, Named()) == [
+        f"unavailable: {name}" for name in sorted((lost, other))
+    ]
+    # No change of the accesses (an outage, a reload): no loss of a change.
+    assert p1(replace(evidence, start="O"), Named()) == []
+    # Within minutes of the change (no hour ran) nothing is judged yet.
+    assert p1(replace(evidence, window_step=0.0), Named()) == []
+    # With the old bridge a reading only the local access gives at the end
+    # is not judged; one a cloud of the end offers, or with every timer on
+    # time, it is.
+    local = replace(evidence, mode="OL", local_on_time=False)
+    assert p1(local, Named()) == []
+    offered = frozenset(_row_path(after, key) for key in after.entities)
+    assert p1(replace(local, cloud_paths=offered), Named()) == [
+        f"unavailable: {name}" for name in sorted((lost, other))
+    ]
+    assert p1(replace(local, local_on_time=True), Named()) == [
+        f"unavailable: {name}" for name in sorted((lost, other))
+    ]
+
+
+def test_oa_on_3_s03_the_lists_of_the_table_name_a_reason_each() -> None:
+    """OA-ON-3-S03 (H-1, RV-ON-2 round 5 (b), (c)): the rows from the app to
+    the Open Web API name their lost values with a reason each (the offer of
+    the test cloud: no document of the gateway of the test plant, outside
+    the positive list, calculated from such a path); with the local access
+    at the end the three readings only the local access has are not on the
+    list (they are shown, OA-ON-3-S01); the other rows name none. The wanted
+    new entities (P12) are kinds of NAMED_KINDS."""
+    rows = {t.row: t for t in TABLE + VARIANTS}
+    to_o = dict(rows["T08"].named.lost)
+    assert dict(rows["T13"].named.lost) == to_o and len(to_o) == 47
+    for row in ("T06", "T17"):
+        with_local = dict(rows[row].named.lost)
+        assert to_o.keys() - with_local.keys() == set(APP_VALUES_KEPT), row
+        assert with_local.keys() <= to_o.keys(), row
+    assert set(to_o.values()) <= set(LOST_REASONS.values())
+    paths = default_gateway(gateway_id=GATEWAY_ID).documents
+    assert not set(APP_VALUES_KEPT.values()) & set(paths)
+    assert {
+        row for row, t in rows.items() if t.named.lost
+    } == {"T06", "T08", "T13", "T17"}
+    kinds = {pattern for pattern, _why in NAMED_KINDS.values()}
+    assert all(set(t.named.added) <= kinds for t in rows.values())
+    assert all(why for _pattern, why in NAMED_KINDS.values())
+
+
+def test_oa_on_3_s04_app_names_only_controls_no_source_has() -> None:
+    """OA-ON-3-S04 (P11, RV-OA-7 K4): "@app" in no_source exempts a control
+    of the app from P5 once the app leaves only if no source of the end mode
+    has its path: one the cloud of the end mode offers or the local access
+    reads is blocked, never unavailable (3.16), so it stays a finding."""
+    boost = "switch.heating_heating_circuit_1_boost"
+    key = ("switch", "000123:heatingCircuits:hc1:boostMode:control")
+    rows = {key: {"entity_id": boost, "disabled_by": None}}
+    value = {"state": "on", "restored": False, "sourceless": False}
+    gone = {"state": STATE_UNAVAILABLE, "restored": False, "sourceless": False}
+    path = "/heatingCircuits/hc1/boostMode"
+    before = Register(rows, {boost: value}, {}, paths={boost: path})
+    after = Register(rows, {boost: gone}, {}, paths={boost: path})
+    named = Named(no_source=("@app",))
+    evidence = TransitionEvidence(mode="O", before=before, after=after, start="A")
+    assert p5(evidence, named) == []
+    found = [f"{boost}: unavailable"]
+    assert p5(replace(evidence, cloud_paths=frozenset({path})), named) == found
+    assert p5(replace(evidence, read_locally=frozenset({path})), named) == found
+    # Only when the app leaves: from O the token exempts nothing.
+    assert p5(replace(evidence, start="O"), named) == found
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)
@@ -1518,28 +1516,24 @@ CLOUD_WAYS = {
 }
 
 
-# OA-T-29 ways that cannot hold yet: the entities of the plant go with the
-# app source while the dark source of the Open Web API publishes nothing, and
-# O/OL start without any entity (OA-ON). Measured with the source switched on
-# (OA-T1d), every way stays red for the hand-over alone (OA-ON, INV-28): the
-# old source's objects leave before the new source's come. Towards the Open
-# Web API 88 entities (gateway reachable, system fault, climate,
-# notifications, controls, sensors) stay unavailable until its first reads,
-# towards the app 34 to 46 for a moment. What the check itself lacked is
-# settled: the app's own controls without a source under the Open Web API
-# (boost duration, boost) stay unavailable as 3.16 wants and are exempt
-# (sourceless), and the simulator answers the app plant's counters
-# (align_open_web_api, OA-T1d-S09: after O -> A no counter stays unavailable).
-# With the source switched on, the hand-over holds on all eight ways since
-# ON-2 (P5, INV-28: OA-ON-2-S01 to S03, S17 to S21); here the source stays
-# dark, so the rows stay red until OA-ON switches it on.
+# OA-T-29: no value is unavailable for some time of the clock on any of the
+# eight ways since ON-2 (P5, INV-28: OA-ON-2-S01 to S03, S17 to S21). The
+# listener here also sees a state written for a moment: the entity platform
+# removes the entity of the old source and adds that of the new one when the
+# published source changes, so 38 to 46 entities (gateway reachable, system
+# fault, climate, notifications, controls) write unavailable for a moment on
+# every way (no time of the clock passes; ON-3 measured with OA-ON-2's
+# spells: none longer than 0.5 s but the readings only the local access
+# gives under the old bridge). That rest is K4_REST/P6-P7 of OA-ON-2-S02 and
+# OA-5a-N4-S18, owner OA-ON (managed_platforms.py). The values a change to
+# the Open Web API loses for good (H-1, the lists of the row of the way in
+# the table, 0f no. 31) are unavailable by design.
 CLOUD_WAYS_FOUND: dict[str, str] = dict.fromkeys(CLOUD_WAYS, "OA-ON")
-_HAND_OVER = (
-    "the Open Web API serves no entity; switched on, values go unavailable"
-    " during the hand-over (INV-28; to the Open Web API until its first reads,"
-    " to the app for a moment)"
+CLOUD_WAYS_REASON: dict[str, str] = dict.fromkeys(
+    CLOUD_WAYS,
+    "K4_REST: the entity platform writes unavailable for a moment when the"
+    " published source changes",
 )
-CLOUD_WAYS_REASON: dict[str, str] = dict.fromkeys(CLOUD_WAYS, _HAND_OVER)
 
 
 @pytest.mark.parametrize(
@@ -1566,8 +1560,11 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     shows a value becomes unavailable while the cloud of the plant changes
     (state listener over the whole change); exempt is only an entity that
     may lose its source in the change and stays unavailable without one
-    (3.16: the app's own controls once the app leaves, RV-OA-T1d W-4)."""
+    (3.16: the app's own controls once the app leaves, RV-OA-T1d W-4), and a
+    value the change to the Open Web API loses for good (H-1: the lists of
+    the row of the way in the table, 0f no. 31)."""
     start, steps = CLOUD_WAYS[way]
+    (row,) = [t for t in TABLE if t.start == start and t.steps == steps]
     async with mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:
@@ -1576,12 +1573,17 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
     # Never passed from an empty register (RV-OA-T1c W1).
     assert evidence.before.entities, "nothing to check"
     # A control without a source stays unavailable (3.16, OA-T1d), but only
-    # one that may lose it (RV-OA-T1d W-4).
-    lost = evidence.unavailable - {
-        entity_id
-        for entity_id in sourceless(evidence.after)
-        if may_lose_source(evidence, entity_id)
-    }
+    # one that may lose it (RV-OA-T1d W-4); so does a value of the lists of
+    # the row (H-1, 0f no. 31).
+    lost = (
+        evidence.unavailable
+        - {
+            entity_id
+            for entity_id in sourceless(evidence.after)
+            if may_lose_source(evidence, entity_id)
+        }
+        - dict(row.named.lost).keys()
+    )
     assert not lost, sorted(lost)[:5]
 
 
@@ -1678,18 +1680,6 @@ async def test_the_join_compares_the_modules_of_the_gateway(
     assert len(basic) == 1, [entry.path for entry in asked]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "OA-ON: switched on, in OL between the steps P1 (new entities of the"
-        " Open Web API: local single entities of its paths and"
-        " primary_flow_below_range, table of OA-ON), P5 (boost controls"
-        " without a source, @app in no_source) and P7 (the firmware update"
-        " list is read through the client of the Open Web API:"
-        " AttributeError); at the end P1 (the rows of OL stay, INV-01) and P9"
-    ),
-)
 async def test_oa_t_22_al_ol_al_on_one_day(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
@@ -1700,7 +1690,7 @@ async def test_oa_t_22_al_ol_al_on_one_day(
     half below: together the change took over 20 s on a loaded machine
     (TL-20, FIX-TH Laststabilität); each test still does the whole change."""
     evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=False)
-    failed = transition_failures(evidence, checks=CHANGE_CHECKS)
+    failed = transition_failures(evidence, _oa_t_22_named(), CHANGE_CHECKS)
     assert not failed, sorted(failed)
 
 
@@ -1714,10 +1704,21 @@ async def test_oa_t_22_the_register_stays_after_a_reload_and_a_restart(
     evidence = await _oa_t_22(hass, hass_storage, tmp_path, caplog, restart=(half,))
     failed = {
         name: texts
-        for name, found in transition_failures(evidence, checks=RESTART_CHECKS).items()
+        for name, found in transition_failures(
+            evidence, _oa_t_22_named(), RESTART_CHECKS
+        ).items()
         if (texts := _of_half(name, found, half))
     }
     assert not failed, failed
+
+
+def _oa_t_22_named() -> Named:
+    """The named exceptions of OA-T-22: those of T06 (AL -> OL) for the state
+    in OL (the app's own controls without a source, the values lost under the
+    Open Web API, H-1, and its new entities, P12, which stay at the end: BA-1,
+    E16); "still shown" is no check here, the app comes back."""
+    (t06,) = [t for t in TABLE if t.row == "T06"]
+    return replace(t06.named, lost_in="")
 
 
 async def _oa_t_22(
@@ -1731,6 +1732,7 @@ async def _oa_t_22(
         evidence = await harness.change(
             ("cloud_change_to_open_web_api", "cloud_change_to_app"),
             caplog=caplog,
+            write=not restart,
             restart=restart,
             register_only=bool(restart),
         )
@@ -1738,11 +1740,6 @@ async def _oa_t_22(
     return evidence
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="OA-ON: no climate entity and no write through the Open Web API",
-)
 async def test_oa_t_26_the_climate_writes_through_the_open_web_api_after_al_ol(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
@@ -1770,19 +1767,15 @@ async def test_oa_t_26_the_climate_writes_through_the_open_web_api_after_al_ol(
     assert (server, error) == ("open_web_api", None)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="OA-ON: the source of the Open Web API is dark, nothing reads K40",
-)
 async def test_oa_t_27_app_and_open_web_api_side_by_side(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
     """OA-T-27 (FR-07, FR-56): mixed operation after AL -> OL (the plant of
     the harness keeps its local access): in the hour after the cloud change
     the Open Web API reads the K40 plant and no cloud_targets_not_found is
-    raised. What only the app reaches and the separate pauses of both clouds
-    are not checked here yet (with OA-ON, from A, RV-OA-7 K-R2-2)."""
+    raised. The way is AL -> OL, not from A (RV-OA-7 K-R2-2): the plant of
+    the harness keeps its local access. What only the app reaches and the
+    separate pauses of both clouds are checks of OA-ON-2 (the hand-over)."""
     from homeassistant.helpers import issue_registry as ir
 
     async with mode_harness(

@@ -239,9 +239,10 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
                 ),
             ),
         ),
-        # Dark until OA-ON (offered): stored entries with it always load, no
-        # dialog offers it. Its bindings use the resource family of the app
-        # cloud and both identity namespaces (Plan 3.4, 3.17).
+        # Offered since OA-ON (switched dark with ``offered=False``: stored
+        # entries with it still load, no dialog offers it, no binding starts
+        # its source). Its bindings use the resource family of the app cloud
+        # and both identity namespaces (Plan 3.4, 3.17).
         "open_web_api": AccessType(
             kind="open_web_api",
             role_in_plant="cloud",
@@ -280,7 +281,7 @@ ACCESS_TYPES: Mapping[str, AccessType] = MappingProxyType(
                 test_auth="auth_open_web_api",
             ),
             forget_adapters=("open_web_api",),
-            offered=False,
+            offered=True,
             reserve_role=True,
             reserve_offered=False,
         ),

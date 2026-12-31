@@ -636,6 +636,7 @@ async def test_oa_ux3_s08_replace_key_ends_when_the_access_is_gone(
 
     flow = await async_create_fix_flow(hass, issue_id, repair_data(entry, WEB))
     assert isinstance(flow, OpenWebApiKeyRepairFlow)
+    _offer(monkeypatch, offered=False)
     ended(await opened(), "configuration_changed")
     _offer(monkeypatch)
     assert (await opened())["type"] is FlowResultType.MENU

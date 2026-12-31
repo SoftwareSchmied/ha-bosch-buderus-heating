@@ -27,6 +27,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 
 FLOW_MODULE = "custom_components.bosch_buderus_heating.config_flow"
 AUTH_MODULE = "custom_components.bosch_buderus_heating.pointt.auth"
@@ -49,6 +50,7 @@ async def _start(hass: HomeAssistant, brand: Brand = Brand.BUDERUS):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_BRAND: brand.value}
     )

@@ -574,7 +574,9 @@ async def test_managed_reconfigure_routes_to_connection_settings(
         context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
         data=dict(entry.data),
     )
-    assert result["reason"] == "connection_settings_required"
+    # With a choice of clouds (OA-ON) the text names the entries of the
+    # access menu (OA-UX2, plan 6.5).
+    assert result["reason"] == "reconfigure_access_menu"
     assert not hass.config_entries.options.async_progress()
     options = await hass.config_entries.options.async_init(entry.entry_id)
     options = await hass.config_entries.options.async_configure(

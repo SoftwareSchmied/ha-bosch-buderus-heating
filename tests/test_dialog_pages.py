@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.options_navigation import (
     RESULT_REASONS,
     NavigatingOptionsFlow,
 )
+from tests.helpers.cloud_kind import app_account
 from tests.helpers.options_menu import connection_choice
 from tests.test_local_enrollment import journal as journal
 from tests.test_local_flow import submit, supported
@@ -146,8 +147,9 @@ async def test_a_local_access_is_added_from_the_connections_menu(
     options = result["menu_options"]
     assert isinstance(options, list)
     assert options[-3:] == ["local_setup", "icom_setup", "back"]
-    # Each access has its label as the placeholder of its translated entry.
-    for step in options[:-3]:
+    # Each access has its label as the placeholder of its translated entry
+    # (with a choice of clouds the menu also offers the cloud change, OA-ON).
+    for step in (item for item in options[:-3] if item != "cloud_change"):
         assert step.startswith("connection_open_")
         assert result["description_placeholders"][step]
     manager = hass.config_entries.options
@@ -252,6 +254,7 @@ async def test_intermediate_forms_say_next(hass) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["step_id"] == "cloud" and result["last_step"] is False
     hass.config_entries.flow.async_abort(result["flow_id"])
 

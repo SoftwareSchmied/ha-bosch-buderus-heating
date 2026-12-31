@@ -48,6 +48,7 @@ from custom_components.bosch_buderus_heating.request_gate_store import gate_stor
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import hold_until_waited, released, until
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.models.configuration_model import KEY as MODEL_KEY
 from tests.models.configuration_model import stored_entry
 
@@ -183,13 +184,14 @@ def test_oa_s_the_category_expired_comes_from_the_stored_expiry_date() -> None:
 
 
 async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
-    hass, enable_custom_integrations
+    hass, enable_custom_integrations, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """OA-4a-S03 (RV-OA-1 K6, MERKER): the connection builds its client with
     the ticket guard and the header listener of the one gate of this Home
     Assistant; the gate is bound to the store of the request gate (OA-2b);
     the platform scope is ``<entry_id>:<connection_id>``; the diagnostics
-    hold no key and send nothing."""
+    hold no key and send nothing; with the row switched dark (B-101) its
+    binding starts no source."""
     runtime = _runtime()
     factory = OpenWebApiDriverFactory(
         hass,
@@ -225,6 +227,7 @@ async def test_oa_s_the_connection_wires_client_and_gate_without_sending(
     assert store.permission("entry-1", "owa", 3) == "read_write"
     assert store.permission("entry-1", "owa", 4) == "unknown"
     assert not connection.auth_required
+    open_web_api_row(monkeypatch, offered=False)
     with pytest.raises(SourceFailure):
         connection.source("plant-1", Mock())
     await connection.close()
@@ -322,10 +325,12 @@ async def test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry(
     access is set up and its diagnostics are made: the key appears neither
     in them nor in any log line (every logger at DEBUG), no gateway ID is in
     them, the access reports its kind and its own diagnostics, and nothing
-    is sent. Variant "held": the catalogs load only once the test waits for
+    is sent (the row switched dark, B-101: the source would read the plant).
+    Variant "held": the catalogs load only once the test waits for
     the provider, as with a slow import executor; diagnostics made right
     after the setup then fail every time (RV-FIX-TH round 6 W1)."""
     caplog.set_level(logging.DEBUG)
+    open_web_api_row(monkeypatch, offered=False)
     held = hold_until_waited(
         monkeypatch, managed_open_web_api, "async_web_catalogs", hold=catalogs == "held"
     )
@@ -430,8 +435,9 @@ async def test_oa_s_the_reauthentication_of_a_kind_without_a_brand(
 ) -> None:
     """OA-4a-S09 (RV-OA-4a K-7): the reauthentication of an access of the
     registry row of the Open Web API (a key, no brand) opens its step without
-    reading a brand from the entry; while the row is dark its step is not
-    built yet and the flow ends without reading a brand either."""
+    reading a brand from the entry; while the row is switched dark (B-101)
+    its step is not offered and the flow ends without reading a brand
+    either."""
     row = access_types.ACCESS_TYPES[OPEN_WEB_API_KIND]
     assert (row.brands, row.driver_factory, row.reauth_step) == (
         (),
@@ -452,6 +458,7 @@ async def test_oa_s_the_reauthentication_of_a_kind_without_a_brand(
     async def key_step() -> str:
         return "key step"
 
+    open_web_api_row(monkeypatch, offered=False)
     dark = await flow.async_step_reauth({})
     assert dark["type"] == "abort", dark
     monkeypatch.setattr(flow, "access_step", lambda kind, purpose: key_step)

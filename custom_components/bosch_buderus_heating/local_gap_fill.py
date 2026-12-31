@@ -87,11 +87,18 @@ def gap_snapshots(coordinator: Any, memo: GapMemo) -> dict[str, ResourceSnapshot
     ):
         return {}
     delivered = coordinator.data or {}
+    withholds = getattr(coordinator, "withholds", None)
     observations: Mapping[str, LocalObservation] = selection.local_observations()
     found: dict[str, ResourceSnapshot] = {}
     templates: Mapping[str, Resource] | None = None
     for path, observation in observations.items():
-        if path in delivered or path in resources or not fills_gap(path):
+        if path in delivered or not fills_gap(path):
+            continue
+        # A stored path the cloud withholds (refused, or outside the positive
+        # list of the Open Web API) stays in its resources only for the object
+        # of its entity (0f no. 31, P10): the cloud does not deliver it, so the
+        # local reading fills the gap (ON-3).
+        if path in resources and not (callable(withholds) and withholds(path)):
             continue
         cached = memo.get(path)
         if cached is not None and cached[0] is observation:

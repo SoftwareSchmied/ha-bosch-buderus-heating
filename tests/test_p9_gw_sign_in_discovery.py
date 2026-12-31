@@ -63,6 +63,7 @@ from custom_components.bosch_buderus_heating.pointt.oidc_discovery import (
     sign_in_address,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.cloud_kind import app_account
 from tests.helpers.options_menu import outcome as flow_outcome
 from tests.test_connection_runtime import entry_for
 
@@ -236,6 +237,7 @@ async def _auth_form(hass):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_BRAND: Brand.BUDERUS.value}
     )

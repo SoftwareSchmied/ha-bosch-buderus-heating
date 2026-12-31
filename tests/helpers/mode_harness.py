@@ -50,15 +50,15 @@ token refreshes of the app account (``TokenManager._refresh``); a change
 whose evidence lacks the count reports "not measured", never passes
 silently.
 
-The source of an Open Web API binding (OA-5a) stays dark until the registry
-row offers the kind (OA-ON, managed_open_web_api.source_offered): in O and
-OL the simulator counts 0 and the readings of the plant come from the local
-access (OL) or from nowhere (O). The request gate of the Open Web API runs
-on the test clock as well (FIX-TH): a wait for its burst bucket moves the
-clock (SteadyClock.sleep) instead of sleeping in real time.
-``mode_harness(..., source_on=True)`` switches the source on (the normal
-suite runs the matrix that way too, OA-T1d); the simulator then answers the
-app plant's numbers (``align_open_web_api``).
+The source of an Open Web API binding (OA-5a) runs as the registry row
+offers the kind since OA-ON (managed_open_web_api.source_offered); the
+simulator answers the app plant's numbers (``align_open_web_api``).
+``mode_harness(..., source_on=False)`` switches it dark for one harness
+(B-101): in O and OL the simulator then counts 0 and the readings of the
+plant come from the local access (OL) or from nowhere (O). The request gate
+of the Open Web API runs on the test clock as well (FIX-TH): a wait for its
+burst bucket moves the clock (SteadyClock.sleep) instead of sleeping in
+real time.
 
 The waits of the product run on the test clock (AR-12, OA-T1d): the
 read-backs of a change (``writes._read_back_wait``), the new read of a
@@ -87,6 +87,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from time import monotonic
+from types import MappingProxyType
 from typing import Any, ClassVar, Final
 from unittest.mock import patch
 
@@ -670,6 +671,47 @@ class ShortWaitBridge(LoopBridge):
             remaining -= part
 
 
+class _CountingClock:
+    """The test clock as the request gate of the Open Web API gets it: the
+    same clock, its sleeps counted (OA-ON T2: the waits of the gate for its
+    burst bucket move the clock beyond the steps of the harness)."""
+
+    def __init__(self, clock: SteadyClock) -> None:
+        self._clock = clock
+        self.slept = 0.0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._clock, name)
+
+    async def sleep(self, seconds: float) -> None:
+        self.slept += max(0.0, seconds)
+        await self._clock.sleep(seconds)
+
+
+# OA-ON P1b: the heat demand in the shape of the example of the Open Web API
+# (tests/fixtures/open_web_api_examples.json); the capture of the test plant
+# has no document of it.
+HEAT_DEMAND_DOCUMENT: Final[Mapping[str, Any]] = MappingProxyType(
+    {
+        "id": "/heatSources/actualHeatDemand",
+        "type": "arrayData",
+        "writeable": 0,
+        "values": ["ch", "dhw"],
+        "allowedValues": [
+            "",
+            "ch",
+            "dhw",
+            "frost",
+            "ch_heat",
+            "ch_cool",
+            "dhw_exclusive",
+            "dhw_nonexclusive",
+            "pool",
+        ],
+    }
+)
+
+
 # Less than any wait of a timer: what the test clock may lie off a moment it
 # was moved to (float seconds, clocked_time_change).
 _CLOCK_SLACK: Final = timedelta(milliseconds=1)
@@ -753,15 +795,17 @@ class ModeHarness:
         hass_storage: dict[str, Any] | None = None,
         clock: SteadyClock | None = None,
         tmp_path: Any = None,
-        source_on: bool = False,
+        source_on: bool = True,
     ) -> None:
         self.hass = hass
-        # The source of the Open Web API switched on as after OA-ON
-        # (managed_open_web_api.source_offered; RV-W5 W-2).
+        # The source of the Open Web API as the registry row offers it since
+        # OA-ON; False switches it dark (managed_open_web_api.source_offered,
+        # B-101; RV-W5 W-2).
         self.source_on = source_on
         self.hass_storage = {} if hass_storage is None else hass_storage
         self.mode = mode
         self.clock = clock or SteadyClock()
+        self.gate_clock = _CountingClock(self.clock)
         self.tmp_path = tmp_path
         self.local = LocalServer()
         self.app: RrcCloud | None = None
@@ -770,6 +814,9 @@ class ModeHarness:
             gateways=[default_gateway(gateway_id=GATEWAY_ID)],
             keys={KEY: "valid"},
         )
+        # OA-ON P1b: the Open Web API of the test plant offers the heat demand
+        # (its spec allows it); a test that needs it refused drops it.
+        self.simulator.gateway.add(HEAT_DEMAND_DOCUMENT)
         # A step of the bridge waits for the requests to the simulator in
         # flight (FIX-TH).
         # So does a run of the recordings (a background task Home Assistant
@@ -922,10 +969,11 @@ class ModeHarness:
                     clocked_time_change(self.clock),
                 )
             )
-            if self.source_on:
-                stack.enter_context(
-                    _attribute(managed_open_web_api, "source_offered", lambda: True)
+            stack.enter_context(
+                _attribute(
+                    managed_open_web_api, "source_offered", lambda: self.source_on
                 )
+            )
             # Home Assistant's time and its point-in-time timers on the test
             # time of the bridge, as on a running system: a cloud reading
             # outlives its validity, a timer fires at its moment (OA-T1d-N7
@@ -985,8 +1033,16 @@ class ModeHarness:
         """The request gate of the Open Web API (and of a new key) on the
         common clock (FIX-TH): its waits for the burst bucket and the queue
         pass in test time, never in real time (the system clock of the gate
-        slept for real, RealWaitError in a test with a catalog ID)."""
-        return _OPEN_WEB_API_GATE(*args, **{**kwargs, "clock": self.clock})
+        slept for real, RealWaitError in a test with a catalog ID); they are
+        counted (``gate_waited``)."""
+        return _OPEN_WEB_API_GATE(*args, **{**kwargs, "clock": self.gate_clock})
+
+    @property
+    def gate_waited(self) -> float:
+        """The test time the request gates of the Open Web API slept (each
+        sleep moves the common clock beyond the steps of ``advance``;
+        OA-ON T2)."""
+        return self.gate_clock.slept
 
     def _budget_manager(self, hass: HomeAssistant, **kwargs: Any) -> Any:
         """LocalBudgetManager of the harness: the test clock and, with a
@@ -1428,6 +1484,7 @@ class ModeHarness:
                 evidence.app_refreshes = len(self.refreshes) - refreshed
                 evidence.app_has_other_bindings = self._app_serves_more()
                 evidence.window_step = self.window_step
+                evidence.local_on_time = self.bridge.ordered
                 evidence.cloud_paths = self.cloud_paths()
                 evidence.gap_reads = _paths(self.local.reads[read:]) - _paths(
                     self.local.reads[:read]
@@ -1990,6 +2047,13 @@ class TransitionEvidence:
     # The step the hour of the change ran in (REGISTER_WINDOW_STEP for
     # register_only, else WINDOW_STEP; 0: no hour ran).
     window_step: float = 0.0
+    # Whether each timer fired at its own test time (bridge.ordered). With
+    # the old bridge the local access reads a path of its slow reads every
+    # 20 to 30 min, and a reading only it gives is shown for the 5 min its
+    # value is valid (0f no. 26), so at the end of a change it may be
+    # unavailable (T09: the room temperature of a room device; ordered it is
+    # shown throughout, measured ON-3).
+    local_on_time: bool = True
     # Paths the local access read first while the change ran (from its first
     # step to the end of its last window): its slow scan (P1).
     scanned: frozenset[str] = frozenset()
@@ -2035,9 +2099,82 @@ class Named:
     # A change that adds an access may add entities (AK-01: the register
     # after it contains the one before).
     grows: bool = False
+    # H-1 (RV-ON-2 rounds 3 and 5, 0f no. 31): the entities that lose their
+    # value in the change, each with its reason (a path the Open Web API of
+    # the test plant refuses or offers no document for, a value derived from
+    # such a path or lacking such an input); in the end mode (``lost_in``)
+    # exactly these are unavailable, in a state between they may be.
+    lost: tuple[tuple[str, str], ...] = ()
+    lost_in: str = ""
+    # OA-ON P12 (0f no. 28): the kinds of entities the change adds because
+    # the other cloud delivers other paths (unique-ID patterns of
+    # NAMED_KINDS; only new rows, a gone row stays a finding).
+    added: tuple[str, ...] = ()
 
     def entity(self, key: tuple[str, str]) -> bool:
         return any(re.fullmatch(pattern, key[1]) for pattern in self.entities)
+
+    def adds(self, key: tuple[str, str]) -> bool:
+        return any(re.fullmatch(pattern, key[1]) for pattern in self.added)
+
+
+# OA-ON P12 (AENDERUNGEN 0f no. 28): the kinds of new entities after a change
+# of the cloud that are wanted, each a unique-ID pattern with its reason; a
+# row names them as "@KIND" in "named_added" (tests/models/transitions.json).
+NAMED_KINDS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
+    {
+        "LOCAL_SINGLE_NEW": (
+            r"\d+:local_only:.+",
+            "local single entities of paths the cloud of the end mode does not"
+            " serve (BA-2, plan 7.1)",
+        ),
+        "BELOW_RANGE": (
+            r"\d+:primary_flow_below_range",
+            "primary_flow_below_range, which only the Open Web API delivers"
+            " (plan 8.10)",
+        ),
+        "RECORDINGS_NEW": (
+            r"\d+:recordings:.+",
+            "the recordings sensors of the Open Web API once the local"
+            " recordings go (BA-3; no duplicates of the local ones, ON-2)",
+        ),
+        "SOURCE_PAIRS": (
+            r"\d+:.+:source_(cloud|local)",
+            "the source pairs of values a cloud and the local access both"
+            " serve, made without the Open Web API (plan 3.9)",
+        ),
+        "APP_ROWS": (
+            r"(?!\d+:local_only:)(?!\d+:recordings:)(?!.+:source_(cloud|local)$).+",
+            "the entities of the app the Open Web API lacks (holiday, defrost,"
+            " controls, readings, its request counters; plan 7.1)",
+        ),
+        "LOCAL_COUNTERS": (
+            r"\d+:heatSources:(hs1:)?numberOfStarts",
+            "the start counters of the local plant view once the Open Web API"
+            " goes (it refuses /heatSources/hs1/numberOfStarts; counters take"
+            " no part in the gap fill of 0f no. 26, 3.9)",
+        ),
+    }
+)
+# H-1 (RV-ON-2 round 5, 0f no. 31): the reasons of a lost value, by the
+# offer of the test cloud (the documents of default_gateway), not by what
+# the product noted as refused.
+LOST_REASONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "refused": "on the positive list of the Open Web API, but the gateway"
+        " of the test plant has no document of the path (404; 0f no. 31)",
+        "outside": "outside the positive list of the Open Web API (0f no. 31)",
+        "holiday": "/holidayMode/* is outside the positive list: a stand-in"
+        " without a source (0f no. 31)",
+        "derived_starts": "calculated from /heatSources/hs1/numberOfStarts,"
+        " which the gateway of the test plant refuses (0f no. 32)",
+        "derived_defrost": "calculated from inputs the Open Web API of the test"
+        " plant withholds (0f no. 32)",
+        "derived_pressure": "calculated from /heatSources/systemPressure and its"
+        " range /heatSources/systemPressureRange, which the gateway of the test"
+        " plant does not offer (0f no. 32)",
+    }
+)
 
 
 def handed_over(before: Register, after: Register) -> dict[Any, Any]:
@@ -2089,9 +2226,28 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
             for key in sorted(after - before)
             if _local_path(key[1]) not in e.scanned
             and not local_gap(e, e.after, key, e.gap_reads)
+            and not named.adds(key)
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
-    found += [f"lost its value: {entity_id}" for entity_id in lost_values(e)]
+    lost = dict(named.lost)
+    found += [
+        f"lost its value: {entity_id}"
+        for entity_id in lost_values(e)
+        if entity_id not in lost
+    ]
+    found += [
+        f"unavailable: {entity_id}"
+        for entity_id in unavailable_values(e)
+        if entity_id not in lost
+    ]
+    if e.mode == named.lost_in:
+        # Both ways (RV-ON-2 round 5 (d)): a value of the list still shown
+        # in the end mode is frozen, not lost.
+        found += [
+            f"still shown: {entity_id} ({reason})"
+            for entity_id, reason in sorted(lost.items())
+            if (e.after.states.get(entity_id) or {}).get("state") != STATE_UNAVAILABLE
+        ]
     return found
 
 
@@ -2224,6 +2380,61 @@ def _local_single(e: TransitionEvidence, entity_id: str) -> bool:
     )
 
 
+def _shown_before(e: TransitionEvidence) -> set[str]:
+    """The entities that showed a value before the change (a real object,
+    not a stand-in without a source)."""
+    return {
+        entity_id
+        for entity_id, state in e.before.states.items()
+        if not state["restored"]
+        and not state.get("sourceless")
+        and state["state"] not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+    }
+
+
+def unavailable_values(e: TransitionEvidence) -> list[str]:
+    """H-1 (RV-ON-2 rounds 3 and 5): the entities that showed a value before
+    the change and are unavailable with their object after it (no stand-in:
+    those are lost_values; no placeholder: those have no object), but those
+    that may lose their source (may_lose_source). A value the end mode no
+    longer serves is lost this way since OA-LL-N12 (P10, 0f no. 31); which
+    ones may go is the list of the row (``Named.lost``). Only after a change
+    of the accesses (an outage or a reload keeps the mode: its unavailable
+    values are no loss of the change) and not for controls (P5 checks them,
+    with the list as well). Only once the hour of the change ran
+    (``window_step``): within minutes a value waits for the first reads of
+    the new source (a step of the chaos model checks after 7 min). With the
+    old bridge (``local_on_time``) a reading only the local access gives at
+    the end is not judged: it is shown only while its local value is valid
+    (OA-ON-3-S01 checks it with every timer on time)."""
+    if not e.window_step or not e.start or e.start == e.mode:
+        return []  # no hour, or no change of the accesses (an outage, a reload)
+    return sorted(
+        entity_id
+        for entity_id in _shown_before(e)
+        if entity_id.split(".")[0] not in CONTROL_PLATFORMS  # P5 checks those
+        and (state := e.after.states.get(entity_id)) is not None
+        and not state["restored"]
+        and not state.get("sourceless")
+        and state["state"] == STATE_UNAVAILABLE
+        and not may_lose_source(e, entity_id)
+        and (e.local_on_time or not _only_local(e, entity_id))
+    )
+
+
+def _only_local(e: TransitionEvidence, entity_id: str) -> bool:
+    """Whether the entity shows a reading only the local access gives at the
+    end: a local access in the end mode, and its path (a local single
+    entity's or its object's) no cloud of the end offers."""
+    if "L" not in e.mode:
+        return False
+    for key, row in e.after.entities.items():
+        if row.get("entity_id") == entity_id:
+            path = _local_path(key[1]) or _row_path(e.after, key)
+            return path is not None and path not in e.cloud_paths
+    return False
+
+
 def lost_values(e: TransitionEvidence) -> list[str]:
     """The entities that showed a value before the change and are stand-ins
     without a source after it (plan 3.16), but those that may lose their
@@ -2312,11 +2523,22 @@ def p4(e: TransitionEvidence, named: Named) -> list[str]:
 # Plan 3.16, RV-OA-T1c K10: "@app" / "@open_web_api" in no_source name the
 # controls of that cloud when the change ends it (the mode before has the
 # cloud, the mode after does not); any other entry is a unique-ID pattern.
-# Named no_source tokens per cloud (RV-OA-T1c K10). Open (RV-OA-7 K4): a
-# token exempts every control of the change from P5, also one the local
-# access still reads, which 3.16 wants blocked instead of unavailable; the
-# narrowing to controls without a local reading comes with OA-11a/E16.
+# Narrowed as RV-OA-7 K4 asks (OA-ON P11): a token exempts a control only if
+# no source of the end mode has its path, neither a cloud of the end mode
+# (``cloud_paths``, the offer of the test clouds) nor the local access
+# (``read_locally``); a control whose path one of them still has is blocked,
+# never unavailable (3.16), so it stays a finding.
 NO_SOURCE_CLOUDS: Final = {"@app": "A", "@open_web_api": "O"}
+
+
+def _control_path(e: TransitionEvidence, unique_id: str) -> str | None:
+    """The path of a control: its object's, else the one its unique ID names."""
+    for register in (e.after, e.before):
+        for key, row in register.entities.items():
+            if key[1] == unique_id and (path := register.paths.get(row["entity_id"])):
+                return path
+    _gateway, sep, rest = unique_id.partition(":")
+    return "/" + rest.removesuffix(":control").replace(":", "/") if sep else None
 
 
 def _without_source(e: TransitionEvidence, named: Named, unique_id: str) -> bool:
@@ -2324,7 +2546,9 @@ def _without_source(e: TransitionEvidence, named: Named, unique_id: str) -> bool
         letter = NO_SOURCE_CLOUDS.get(pattern)
         if letter is not None:
             if letter in e.start and letter not in e.mode:
-                return True
+                path = _control_path(e, unique_id)
+                if path not in e.cloud_paths and path not in e.read_locally:
+                    return True
         elif re.fullmatch(pattern, unique_id):
             return True
     return False
@@ -2334,9 +2558,12 @@ def p5(e: TransitionEvidence, named: Named) -> list[str]:
     """A control with a value stays available unless it loses its source
     (named); a readable value is blocked, never unavailable (3.16)."""
     found = []
+    lost = dict(named.lost)
     for key in sorted(e.before.entities.keys() & e.after.entities.keys()):
         if key[0] not in CONTROL_PLATFORMS or _without_source(e, named, key[1]):
             continue
+        if e.after.entities[key]["entity_id"] in lost:
+            continue  # lost with its reason (H-1, 0f no. 31): P1 checks it
         old = e.before.states.get(e.before.entities[key]["entity_id"])
         new = e.after.states.get(e.after.entities[key]["entity_id"])
         if old is None or new is None:
@@ -2614,7 +2841,9 @@ class Transition:
         )
 
 
-def _transition(item: Mapping[str, Any]) -> Transition:
+def _transition(
+    item: Mapping[str, Any], lists: Mapping[str, Mapping[str, str]]
+) -> Transition:
     return Transition(
         row=item["row"],
         catalog=item["catalog"],
@@ -2624,25 +2853,43 @@ def _transition(item: Mapping[str, Any]) -> Transition:
         k30=item["k30"],
         priority=item["priority"],
         named=Named(
-            tuple(item.get("named_entities", ())),
-            tuple(item.get("named_warnings", ())),
-            tuple(item.get("no_source", ())),
-            any(step.startswith("add_") for step in item["steps"]),
+            entities=tuple(item.get("named_entities", ())),
+            warnings=tuple(item.get("named_warnings", ())),
+            no_source=tuple(item.get("no_source", ())),
+            grows=any(step.startswith("add_") for step in item["steps"]),
+            lost=_reasons(lists, item.get("lost")),
+            lost_in=item["to"],
+            added=tuple(
+                NAMED_KINDS[token.removeprefix("@")][0]
+                for token in item.get("named_added", ())
+            ),
         ),
     )
+
+
+def _reasons(
+    lists: Mapping[str, Mapping[str, str]], name: str | None
+) -> tuple[tuple[str, str], ...]:
+    """A list of entities with the codes of their reasons (LOST_REASONS),
+    by its name in "lists" of the table: entity ID -> reason."""
+    if name is None:
+        return ()
+    return tuple(sorted((entity_id, LOST_REASONS[code]) for entity_id, code in lists[name].items()))
 
 
 def transition_table(path: Path = TABLE) -> tuple[Transition, ...]:
     """The 20 changes between the five modes (tests/models/transitions.json)."""
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return tuple(_transition(item) for item in raw["transitions"])
+    lists = raw.get("lists", {})
+    return tuple(_transition(item, lists) for item in raw["transitions"])
 
 
 def transition_variants(path: Path = TABLE) -> tuple[Transition, ...]:
     """Further ways of a row (plan 4.4: T09 and T18 also by switching the
     access off, T09b and T18b)."""
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return tuple(_transition(item) for item in raw.get("variants", ()))
+    lists = raw.get("lists", {})
+    return tuple(_transition(item, lists) for item in raw.get("variants", ()))
 
 
 def recordings_read(journal: Iterable[JournalEntry], day: date) -> list[JournalEntry]:

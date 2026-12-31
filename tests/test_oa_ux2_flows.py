@@ -90,6 +90,7 @@ from custom_components.bosch_buderus_heating.request_gate import (
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
 from custom_components.bosch_buderus_heating.write_service import open_web_api_view
 from tests.ha_test_helpers import MockConfigEntry, flush_store
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.helpers.mode_harness import base_case, derive_entry
 from tests.helpers.open_web_api_server import (
     BASIC_INFO,
@@ -132,9 +133,7 @@ KEY_ACCESS_MENU = [
 
 # ------------------------------------------------------------- fixtures
 def _offer(monkeypatch: pytest.MonkeyPatch) -> None:
-    rows = dict(access_types.ACCESS_TYPES)
-    rows[KIND] = replace(rows[KIND], offered=True)
-    monkeypatch.setattr(access_types, "ACCESS_TYPES", MappingProxyType(rows))
+    open_web_api_row(monkeypatch, offered=True)
 
 
 @pytest.fixture
@@ -341,16 +340,18 @@ def _mixed(hass, entry_id: str | None = None) -> MockConfigEntry:
 
 # ------------------------------------------------------------ dark rule
 async def test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request(
-    hass, requests
+    hass, requests, monkeypatch
 ) -> None:
-    """OA-UX2-S01 (OA-UX-18, dark rule of the package): with the row offered
-    off the list of accesses and the access menus of L/A/AL stay as before,
-    the menu of a stored key access offers none of its entries, every step
+    """OA-UX2-S01 (OA-UX-18, dark rule of the package): with the row switched
+    off (B-101; offered since OA-ON) the list of accesses and the access
+    menus of L/A/AL stay as before, the menu of a stored key access offers none of its entries, every step
     of the package leads to the main menu, the systems page has no notes,
     the status names no mode, the test of a key access sends nothing, the
     reconfiguration keeps its old text, and nothing is sent. RV-OA-UX2 KL-1:
     without a cloud "Add cloud access" goes straight to the brands, and a
     system on another kind of cloud gives the systems page no notes."""
+    assert offered_cloud_kinds() == (APP, KIND)
+    open_web_api_row(monkeypatch, offered=False)
     assert offered_cloud_kinds() == (APP,)
     # RV-OA-UX2 KL-1: without a cloud (and before an entry with one exists)
     # "Add cloud access" leads straight to the brands, no menu of kinds.
@@ -786,6 +787,7 @@ async def test_oa_ux2_s12_the_systems_page_names_systems_of_another_cloud(
     entry = _mixed(hass)
     snapshot = _snapshot(hass, entry)
     app, web = _ids(snapshot, APP)[0], _ids(snapshot, KIND)[0]
+    open_web_api_row(monkeypatch, offered=False)
     dark = await _go(hass, await _access(hass, entry, app), "connection_targets")
     assert dark["step_id"] == "connection_targets"
     _offer(monkeypatch)
@@ -988,7 +990,7 @@ async def test_oa_ux2_s14_a_test_only_cloud_runs_through_the_dialogs(
             ),
         ):
             form = await _go(hass, await _connections(hass, entry), "cloud_change")
-            assert _choices(form, "to_kind") == [APP, DUMMY_CLOUD.kind, "none"]
+            assert _choices(form, "to_kind") == [APP, KIND, DUMMY_CLOUD.kind, "none"]
             confirm = await _send(
                 hass, form, {"target": target, "to_kind": DUMMY_CLOUD.kind}
             )

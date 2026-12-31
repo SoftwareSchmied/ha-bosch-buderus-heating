@@ -43,6 +43,7 @@ from custom_components.bosch_buderus_heating.config_flow import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.ha_schema import validation as vol
+from tests.helpers.cloud_kind import app_account
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -99,7 +100,7 @@ def _row_id(row: tuple[Any, ...]) -> str:
 @pytest.fixture
 def shown(monkeypatch: pytest.MonkeyPatch) -> None:
     """The menu entry of the guide on the first page, whatever the registry
-    offers (off until OA-ON)."""
+    offers (offered since OA-ON)."""
     monkeypatch.setattr(guide, "access_guide_shown", lambda: True)
 
 
@@ -147,6 +148,13 @@ def _register(monkeypatch: pytest.MonkeyPatch, *, offered: bool) -> list[Any]:
         BoschBuderusConfigFlow, "async_step_open_web_api_intro", intro, raising=False
     )
     return seen
+
+
+def _unregister(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A registry without the row of the Open Web API (as before OA-3)."""
+    rows = dict(access_types.ACCESS_TYPES)
+    del rows["open_web_api"]
+    monkeypatch.setattr(access_types, "ACCESS_TYPES", MappingProxyType(rows))
 
 
 @pytest.fixture
@@ -271,10 +279,15 @@ async def test_oa_ux_15_the_result_page_lists_the_table(
 async def test_oa_ux_20_the_first_page_offers_the_guide_only_while_it_is_shown(
     hass, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """OA-UX-20: dark until the Open Web API is switched on: without its row
-    in the registry (today) and with its row switched off the first page is
-    unchanged; once the registry offers it, the guide is the last entry, so
-    switching on the Open Web API cannot leave the guide out."""
+    """OA-UX-20: switched on with the Open Web API (OA-ON): as the registry
+    offers it, the guide is the last entry, so switching on the Open Web API
+    cannot leave the guide out; without its row in the registry and with its
+    row switched off the first page is as before."""
+    assert guide.access_guide_shown()
+    result = await _start(hass)
+    assert result["menu_options"] == [*FIRST_PAGE, "access_guide"]
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    _unregister(monkeypatch)
     assert not guide.access_guide_shown()
     result = await _start(hass)
     assert result["menu_options"] == FIRST_PAGE
@@ -419,6 +432,8 @@ async def test_oa_ux_20_after_the_jump_the_setup_goes_on_as_from_the_first_page(
         from_guide["flow_id"], {"brand": "buderus"}
     )
     first = await _choose(hass, await _start(hass), "cloud_local")
+    # The first page asks how to sign in (OA-ON); the guide already did.
+    first = await app_account(hass.config_entries.flow, first)
     first = await hass.config_entries.flow.async_configure(
         first["flow_id"], {"brand": "buderus"}
     )
@@ -433,11 +448,13 @@ async def test_oa_ux_20_without_the_switch_the_guide_names_no_open_web_api(
     hass, shown, requests, monkeypatch: pytest.MonkeyPatch, registered: bool
 ) -> None:
     """OA-UX-20 (with OA-UX-18): while the registry does not offer the Open
-    Web API (no row today, a row switched off later), neither the overview
-    nor any result offers or names it, and its steps lead back to the
-    overview instead of its setup."""
+    Web API (no row, a row switched off), neither the overview nor any
+    result offers or names it, and its steps lead back to the overview
+    instead of its setup."""
     if registered:
         seen = _register(monkeypatch, offered=False)
+    else:
+        _unregister(monkeypatch)
     overview = await _choose(hass, await _start(hass), "access_guide")
     assert overview["menu_options"] == [
         "access_guide_questions",

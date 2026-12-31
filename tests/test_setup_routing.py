@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.local_transport import (
     CertificateObservation,
 )
 from custom_components.bosch_buderus_heating.pointt import Brand, Gateway
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import _redirect_from_result
 from tests.test_cloud_setup import backend as backend
 from tests.test_local_auth import LABEL
@@ -61,6 +62,7 @@ async def _cloud_and_local(hass, selected):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud_local"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )

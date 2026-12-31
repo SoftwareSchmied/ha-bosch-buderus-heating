@@ -409,13 +409,14 @@ def test_a_failing_check_names_the_model_the_check_and_the_steps(
     text = str(caught.value)
     assert text.startswith("MOD-04 P1 ") and "gone: ('sensor', '000123:b')" in text
     assert "AL: remove_local" in text
-    # A known gap of the matrix: T13 (A -> O by the cloud change) P1 is
-    # OA-ON (no object while the source of the Open Web API is dark), for the
-    # kind of finding the matrix finds today only (T06, AL -> OL, has no P1
-    # gap since ON-2).
+    # A known gap of the matrix covers the kind of finding it names for its
+    # step only (a probe gap: OA-ON settled the last ones, T13 among them).
     change = "cloud_change_to_open_web_api"
-    assert MATRIX_FOUND[("A", change)]["P1"] == "OA-ON"
-    assert "P1" not in MATRIX_FOUND[("AL", change)]
+    assert MATRIX_FOUND == {}
+    monkeypatch.setattr(ha_chaos, "MATRIX_FOUND", {("A", change): {"P1": "OA-PROBE"}})
+    monkeypatch.setattr(
+        ha_chaos, "MATRIX_PATTERN_OF", {("A", change): {"P1": r"^no object: "}}
+    )
     restored = _register(
         {"000123:a": "sensor.a", "000123:b": "sensor.b"}, placeholders=("sensor.b",)
     )
@@ -1092,16 +1093,17 @@ async def test_the_final_hour_judges_the_end_state(
 
 def test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time() -> None:
     """OA-MOD4-S17: the examples of the stages ci and deep start in the
-    fixed modes of CI_STARTS and DEEP_STARTS, until OA-ON mostly in the
-    modes of today (AL, A, L), with seeds of their own (no ci example is
+    fixed modes of CI_STARTS and DEEP_STARTS, since OA-ON the modes of the
+    Open Web API as much as the others, with seeds of their own (no ci example is
     the start of a deep one), and a step that hangs ends the example within
     the time limit of a ci test (RV-OA-MOD4 W-4, K-6)."""
     ci = [ha_chaos.example_machine(n) for n in range(CI_TESTS)]
     deep = [ha_chaos.example_machine(n, ha_chaos.DEEP_STAGE) for n in range(DEEP_TESTS)]
     assert [m.start_mode for m in ci] == list(ha_chaos.CI_STARTS)
     assert [m.start_mode for m in deep] == list(ha_chaos.DEEP_STARTS)
-    assert sum(m.start_mode in ("AL", "A", "L") for m in ci) >= 12
-    assert sum(m.start_mode in ("AL", "A", "L") for m in deep) >= 6
+    assert {m.start_mode for m in ci} == set(ha_chaos.MODES)
+    assert sum(m.start_mode in ("O", "OL") for m in ci) >= 7
+    assert sum(m.start_mode in ("O", "OL") for m in deep) >= 4
     assert not {m.seed for m in ci} & {m.seed for m in deep}
     assert {m.stage for m in ci} == {"ci"} and {m.stage for m in deep} == {"deep"}
     assert not ci[0]().deep and deep[0]().deep
@@ -1200,14 +1202,16 @@ def test_a_late_clean_up_is_known_only_without_a_local_access(monkeypatch) -> No
         ), step
 
 
-def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
+def test_a_reading_back_without_its_schema_is_known_only_when_back(
+    monkeypatch,
+) -> None:
     """OA-MOD4-S21: a gap with ``back`` (a reading that comes back in the
     local plant view alone without its schema) holds for the entities back
     in the step only: the same loss of an entity that was a real object
     before the step is not covered. Since OA-11a-N1 no gap of MODEL_FOUND
-    uses it (the gap of the local plant view serving alone covers every such
-    loss in L and OL, a product finding of OA-ON with its reason): a probe
-    gap."""
+    uses it: a probe gap; a gap without ``back`` covers the loss whether
+    back or not (a probe as well since OA-ON settled the gap of the local
+    plant view serving alone)."""
     text = "sensor.heating_supply: unit °C -> None"
     back = frozenset({"sensor.heating_supply"})
     gap = ha_chaos.Gap(
@@ -1221,11 +1225,11 @@ def test_a_reading_back_without_its_schema_is_known_only_when_back() -> None:
     )
     assert gap.covers("L", "add_open_web_api", "OL", "P3", [text], back=back)
     assert not gap.covers("L", "add_open_web_api", "OL", "P3", [text])
+    assert ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text) is None
+    plain = replace(gap, owner="OA-PROBE-2", back=False, pattern=ha_chaos._LOST_SCHEMA)
+    monkeypatch.setattr(ha_chaos, "MODEL_FOUND", (*ha_chaos.MODEL_FOUND, plain))
     cover = ha_chaos.known_cover("L", "add_open_web_api", "OL", "P3", text)
-    assert cover is not None, text
-    owner, known = cover
-    assert owner == "OA-ON" and known is not None and known.owner == owner, cover
-    assert known.pattern == ha_chaos._LOST_SCHEMA and known.why, known
+    assert cover == ("OA-PROBE-2", plain), cover
 
 
 def test_the_wait_of_the_recovery_is_the_one_the_harness_replaces() -> None:

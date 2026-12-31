@@ -500,10 +500,15 @@ async def test_oa_5a_s10_the_source_is_dark_and_computes_its_plan_when_built(
     settings = runtime.snapshot.to_options()["connections"]["owa"]
     settings[CONF_POLLING_PROFILE] = "cloud_friendly"
     connection = _connection(runtime, hass)
-    with pytest.raises(SourceFailure):
+    # The registry row offers the kind since OA-ON; switched dark (B-101)
+    # the binding starts no source.
+    with (
+        patch.object(managed_open_web_api, "source_offered", lambda: False),
+        pytest.raises(SourceFailure),
+    ):
         connection.source("plant-1", Mock())
-    with patch.object(managed_open_web_api, "source_offered", lambda: True):
-        source = connection.source("plant-1", Mock(target_id="plant"))
+    assert managed_open_web_api.source_offered()
+    source = connection.source("plant-1", Mock(target_id="plant"))
     assert isinstance(source, OpenWebApiSource)
     connection.catalogs = await managed_open_web_api.async_web_catalogs(hass)
     gateway = Gateway("100000001", device_type="k40")
