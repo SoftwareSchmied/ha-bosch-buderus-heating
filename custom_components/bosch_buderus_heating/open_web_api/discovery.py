@@ -52,6 +52,7 @@ from ..pointt.exceptions import (
 )
 from ..pointt.models import BatchItemResult, Resource
 from ..poll_group import PollGroup
+from ..refusal_wave import without_waves
 from ..request_gate import Purpose, Subset
 from ._spec_catalog import WebCatalog
 from .client import BASIC_INFO_PATH, MAX_QUERY_PATHS, QUERY_PATH, RECORDINGS_PATH
@@ -218,6 +219,10 @@ class DiscoveryResult:
     sent: int = 0
     reason: str | None = None
     shape: PlantShape | None = None
+    # RV-OA-LL rounds 14, 15: the answers of each bulk query of leaves; the
+    # source judges their refusals (403, 404, 406) like the refusal of its
+    # own reading (``judged_refusals``).
+    leaf_answers: list[tuple[BatchItemResult, ...]] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -582,6 +587,7 @@ class OpenWebApiDiscovery:
                 [path for _part, path in chunk], result, subset=subset
             )
             found += sum(item.resource is not None for item in answered)
+            result.leaf_answers.append(answered)
             final = {item.path for item in answered if _final(item)}
             for part, path in chunk:
                 left[part] -= 1
@@ -648,6 +654,53 @@ def _final(item: BatchItemResult) -> bool:
     if status is None or status in (408, 429):
         return False
     return 400 <= status < 500
+
+
+def _refusal(item: BatchItemResult) -> bool:
+    """Whether an entry is a refusal of the reading (403, 404, 406): no
+    resource and the Open Web API says it does not give the path."""
+    if item.resource is not None:
+        return False
+    if isinstance(item.error, (ResourceNotFound, ResourceForbidden)):
+        return True
+    return item.status in (403, 404, 406)
+
+
+def judged_refusals(
+    result: DiscoveryResult, held: Collection[str]
+) -> tuple[set[str], set[str]]:
+    """RV-OA-LL round 15 (X150, P21.9): the leaves of a run the Open Web API
+    refused, and those whose refusal came in a wave. The answers are judged
+    like the requests of a cycle (``without_waves``; ``held``: the paths
+    with a description standing for them): the leaves of the whole run
+    together, then each query. A wave (a 404 of at least three described
+    paths with no data anywhere, or 406 for every reading) follows a power
+    cut or a gateway timeout and says nothing about a single path; the
+    queries of a run mostly hold leaves the plant does not have, so a wave
+    shows over the whole run rather than in one query."""
+    every = tuple(item for answered in result.leaf_answers for item in answered)
+    queries = [every] if _wave(every, held) is not None else result.leaf_answers
+    refused: set[str] = set()
+    waved: set[str] = set()
+    for answered in queries:
+        judged, _kind = without_waves(answered, _held(answered, held))
+        for item, after in zip(answered, judged, strict=True):
+            if _refusal(after):
+                refused.add(item.path)
+            elif _refusal(item):
+                waved.add(item.path)
+    return refused, waved
+
+
+def _held(
+    answered: tuple[BatchItemResult, ...], held: Collection[str]
+) -> frozenset[str]:
+    return frozenset(item.path for item in answered if item.path in held)
+
+
+def _wave(answered: tuple[BatchItemResult, ...], held: Collection[str]) -> str | None:
+    """The kind of the wave of these answers (``without_waves``), or None."""
+    return without_waves(answered, _held(answered, held))[1]
 
 
 def _expand(template: str, values: Mapping[str, Iterable[str]]) -> list[str]:

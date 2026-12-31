@@ -398,7 +398,7 @@ async def test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer(
         tell({RETURN: _resource(RETURN), OUTDOOR: _resource(OUTDOOR)})
         clock["now"] = 1255.0
         tell({WATER: _resource(WATER)})
-        return SimpleNamespace(state="partial", found={}, shape=None)
+        return SimpleNamespace(state="partial", found={}, shape=None, leaf_answers=[])
 
     def discovery(gateway: Any, inventory: Any, answered: Any = None) -> Any:
         seen["answered"] = answered

@@ -26,9 +26,11 @@ from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import coordinator as _plant_clock
+from custom_components.bosch_buderus_heating import local_gap_fill
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     SnapshotSource,
@@ -52,9 +54,13 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     PathNotOffered,
     RateLimited,
     RequestDeferred,
+    ResourceNotFound,
     ServiceUnavailable,
 )
-from custom_components.bosch_buderus_heating.pointt.models import Resource
+from custom_components.bosch_buderus_heating.pointt.models import (
+    BatchItemResult,
+    Resource,
+)
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
 from custom_components.bosch_buderus_heating.read_plan import (
     APP_READ_PLAN,
@@ -1506,3 +1512,238 @@ def test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle(
     coordinator._note_refused(found, after)
     assert coordinator._refused() == {PAIRED_PATH}
     assert coordinator._doubtful == {OTHER}
+
+
+async def test_oa_ll_s27_finds_of_a_failed_cycle_are_no_answer_of_the_next(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S27 (RV-OA-LL round 14, H-1): a cycle whose discovery found
+    paths and then ended with an error leaves no answer behind: the next
+    cycle without any answer of the Open Web API does not refuse a path it
+    never answered (a possible disturbance: it waits, ``_doubtful``)."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator({PAIRED_PATH: None, FOUND: None}, refusals)
+    coordinator._look_now = lambda: False
+    coordinator._hold_unoffered = lambda: ()
+    coordinator._follow_plan = lambda: None
+    coordinator.data = {PAIRED_PATH: _snapshot(None, attempt=0)}
+    cycles = iter(("fails", "refused"))
+
+    async def cycle(self: Any) -> dict[str, Any]:
+        if next(cycles) == "fails":
+            self._discovery_answered({FOUND: Resource(path=FOUND)})
+            raise UpdateFailed("the cycle ended early")
+        return {PAIRED_PATH: _snapshot("http_404", attempt=1)}
+
+    monkeypatch.setattr(OpenWebApiCoordinator.__mro__[1], "_async_update_data", cycle)
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    await coordinator._async_update_data()
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == {PAIRED_PATH}
+
+
+def _refused_item(path: str) -> BatchItemResult:
+    """The entry of a bulk answer refusing ``path`` (404)."""
+    return BatchItemResult("gw", path, 404, error=ResourceNotFound(path, 404))
+
+
+# The end of the validity of a value carried over (any time will do).
+AT_END = datetime(2026, 12, 31, 12, 0)
+
+
+def _refusing_discovery(
+    coordinator: Any,
+    found: Iterable[str],
+    refused: Iterable[str],
+    *,
+    together: bool = False,
+) -> list[set[str]]:
+    """The discovery of ``coordinator`` finds ``found`` and gets a 404 for
+    ``refused``, each in a query of its own or all in one query without any
+    data (``together``); returns the read plans it builds."""
+    planned: list[set[str]] = []
+    coordinator._plan_after_discovery = lambda resources, _shape: planned.append(
+        set(resources)
+    )
+    finds = {path: Resource(path=path) for path in found}
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        coordinator._discovery_answered(finds)
+        items = [_refused_item(path) for path in sorted(refused)]
+        queries = [tuple(items)] if together else [(item,) for item in items]
+        if finds:  # the finds come in a query of their own
+            queries.append(
+                tuple(
+                    BatchItemResult("gw", path, 200, resource=resource)
+                    for path, resource in finds.items()
+                )
+            )
+        return DiscoveryResult("complete", found=dict(finds), leaf_answers=queries)
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    return planned
+
+
+async def test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S28 (RV-OA-LL round 14, H-2; 0f Nr. 31, 33, P12): a path of the
+    app's stored description the discovery got a refusal for is refused by
+    it, under the rules of a refusal of its own reading: its description no
+    longer stands for a find (it showed the app's old value as available
+    until the first own reading, about 40 minutes in OL), nor does a value
+    carried over from the app's view, and the refusal is kept in the
+    inventory. Not refused: a path the Open Web API described
+    itself or answered before in this source, one without a stored
+    description, and every path of a run that found nothing (a
+    disturbance: they wait)."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    owa = "/heatSources/actualSupplyTemperature"
+    coordinator = _refusing_coordinator(
+        {PAIRED_PATH: None, owa: ORIGIN_OPEN_WEB_API, ANSWERED: None, OTHER: None},
+        refusals,
+    )
+    coordinator._cloud_answered.add(ANSWERED)
+    carried = _snapshot(None, available=True)
+    coordinator._carried = {PAIRED_PATH: carried, OTHER: carried}
+    coordinator._carried_ends = {PAIRED_PATH: AT_END, OTHER: AT_END}
+    planned = _refusing_discovery(
+        coordinator, {FOUND}, {PAIRED_PATH, owa, ANSWERED, "/system/not/stored"}
+    )
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert set(refusals.kept) == {PAIRED_PATH}
+    assert set(discovered) == {owa, ANSWERED, OTHER, FOUND}
+    assert planned == [{owa, ANSWERED, OTHER, FOUND}]
+    # Nor is the app's value carried over shown for it (K-4, P12).
+    assert coordinator._carried == {OTHER: carried}
+    assert coordinator._carried_ends == {OTHER: AT_END}
+    coordinator._hold_refused()
+    assert coordinator._negative_until == {PAIRED_PATH: 4600.0}
+    # A run that found nothing: a disturbance, the path waits.
+    _refusing_discovery(coordinator, (), {OTHER})
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert coordinator._doubtful == {OTHER}
+    assert OTHER in discovered
+
+
+async def test_oa_ll_s29_the_entity_of_a_refused_path_shows_the_local_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S29 (0f Nr. 26, RV-OA-LL round 14): in the source that refused
+    a paired reading the entity shows the current local reading while the
+    path stays refused: the refused path is no resource of the source (the
+    discovery leaves its stored description out), so the reading only the
+    local access has fills the gap; the cloud's answer would come first only
+    once it delivers the path again. Without a current local reading there is
+    nothing to show."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    monkeypatch.setattr(
+        local_gap_fill,
+        "cloud_form",
+        lambda observation: (
+            Resource(path=observation.path, value=observation.value, has_value=True),
+            None,
+        ),
+    )
+    coordinator = _refusing_coordinator({PAIRED_PATH: None, OTHER: None})
+    _refusing_discovery(coordinator, {FOUND}, {PAIRED_PATH})
+    coordinator.resources = await coordinator._discover_resources()
+    assert PAIRED_PATH not in coordinator.resources
+    observations: dict[str, Any] = {
+        PAIRED_PATH: SimpleNamespace(
+            path=PAIRED_PATH, value=["ch"], observed_at=dt_util.utcnow()
+        )
+    }
+    coordinator.local_selection = SimpleNamespace(
+        local_observations=lambda: observations,
+        supplement_snapshots=dict,
+        _cached=lambda _key, work: work(),
+    )
+    coordinator.inventory.templates = lambda _gateway: {}
+    coordinator.counter_guard = None
+    coordinator._gap_memo = {}
+    coordinator._local_controls = {}
+    coordinator._gaps_shown = set()
+    coordinator.data = {FOUND: _snapshot(None, available=True, attempt=1)}
+    shown = coordinator.display_snapshot(PAIRED_PATH)
+    assert coordinator.refuses(PAIRED_PATH)
+    assert shown is not None and shown.available
+    assert shown.source is SnapshotSource.LOCAL
+    assert shown.resource.value == ["ch"]
+    observations.clear()
+    assert coordinator.display_snapshot(PAIRED_PATH) is None
+
+
+async def test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S31 (RV-OA-LL round 15, W-1; X150): a query of the discovery
+    in which at least three paths with a stored description answer 404 and
+    none has data is a wave (after a power cut), judged like the request of
+    a cycle: it refuses none of them, they wait (``_doubtful``), also when
+    the run found other paths. A 404 next to an answer with data in the same
+    query refuses as before."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    wave = ("/system/a", "/system/b", "/system/c", PAIRED_PATH)
+    coordinator = _refusing_coordinator(dict.fromkeys((*wave, OTHER, FOUND)), refusals)
+    _refusing_discovery(coordinator, {FOUND}, wave, together=True)
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == set(wave)
+    assert set(wave) <= set(discovered)
+    # The same 404 next to data in its query: refused.
+    coordinator._discovery_answered = lambda resources: None
+    answered = (
+        *(_refused_item(path) for path in wave[:3]),
+        BatchItemResult("gw", FOUND, 200, resource=Resource(path=FOUND)),
+    )
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult(
+            "complete", found={FOUND: Resource(path=FOUND)}, leaf_answers=[answered]
+        )
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    await coordinator._discover_resources()
+    assert coordinator._refused() == set(wave[:3])
+
+
+async def test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S33 (RV-OA-LL round 15, W-1; X150): the queries of the
+    discovery mostly hold leaves the plant does not have, so after a power
+    cut each query holds fewer than three described paths, all 404, and no
+    leaf of the whole run has data (the run found only the folders of the
+    recordings). Judged over the run like one request of a cycle it is a
+    wave: nothing is refused, the described paths wait."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    described = ("/system/a", "/system/b", PAIRED_PATH)
+    coordinator = _refusing_coordinator(dict.fromkeys((*described, OTHER)), refusals)
+    coordinator._plan_after_discovery = lambda _resources, _shape: None
+    folder = "/recordings/heatSources"
+    queries = [
+        (_refused_item(path), _refused_item(f"/system/absent{index}"))
+        for index, path in enumerate(described)
+    ]
+
+    async def run(fresh: bool = False) -> DiscoveryResult:
+        return DiscoveryResult(
+            "complete", found={folder: Resource(path=folder)}, leaf_answers=queries
+        )
+
+    coordinator._discovery = SimpleNamespace(async_run=run)
+    discovered = await coordinator._discover_resources()
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == set(described)
+    assert set(described) <= set(discovered)

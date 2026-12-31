@@ -96,9 +96,11 @@ from .open_web_api.client import (
 )
 from .open_web_api.discovery import (
     ASSUMED_SHAPE,
+    DiscoveryResult,
     GateStoreProgress,
     OpenWebApiDiscovery,
     PlantShape,
+    judged_refusals,
     needs_rebuild,
 )
 from .open_web_api.phases import Phase
@@ -1398,6 +1400,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._negative_until.pop(path, None)
         if taken_back and self.inventory is not None:
             self.inventory.release_refused(self.gateway.gateway_id, taken_back)
+        self._note_discovery_refusals(result)
         if options.get("rediscovery"):
             return dict(result.found)
         offers = self.view_capabilities.gateway.offers
@@ -1414,6 +1417,56 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if result.state == "complete":
             self._plan_after_discovery(discovered, result.shape)
         return discovered
+
+    def _note_discovery_refusals(self, result: DiscoveryResult) -> None:
+        """RV-OA-LL round 14 (H-2, 0f Nr. 31, 33, P12): a path of the app's
+        stored description the discovery got a refusal for (403, 404, 406)
+        is refused by it under the rules of ``_note_refused``: only one the
+        Open Web API never answered in this source, and only when the same
+        run found other paths (a run without any find is a disturbance: the
+        paths wait, ``_doubtful``). Otherwise its stored description stood
+        for a find and showed the app's old value as a fresh reading until
+        the first refusal of its own reading. Round 15: a refusal in a wave
+        (X150, P21.9; the stored descriptions stand for good values, as in a
+        cycle) refuses nothing either: those paths wait as well."""
+        if self.inventory is None or not result.leaf_answers:
+            return
+        gateway_id = self.gateway.gateway_id
+        inventory = self.inventory
+        stored = inventory.resources(gateway_id)
+        refused, waved = judged_refusals(result, stored)
+
+        def app_paths(paths: set[str]) -> list[str]:
+            return [
+                path
+                for path in sorted(paths)
+                if path in stored
+                and path not in result.found
+                and path not in self._cloud_answered
+                and inventory.origin(gateway_id, path) is None
+            ]
+
+        self._doubtful.update(app_paths(waved))
+        refusals = app_paths(refused)
+        if not refusals:
+            return
+        if result.found:
+            self._refused().update(refusals)
+            self._doubtful.difference_update(refusals)
+            self.inventory.note_refused(gateway_id, refusals)
+            if not self._carried.keys().isdisjoint(refusals):
+                # K-4, P12: nor does the value carried over from the app's
+                # view stand for it (``carry_over`` leaves out the refused).
+                self._carried = {
+                    path: snapshot
+                    for path, snapshot in self._carried.items()
+                    if path not in refusals
+                }
+                self._carried_ends = {
+                    path: self._carried_ends[path] for path in self._carried
+                }
+        else:
+            self._doubtful.update(refusals)
 
     def carry_over(self, previous: object) -> None:
         """K-4, P12 (RV-OA-LL round 10 point 3): a value of a path the Open
@@ -1546,6 +1599,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             # place of this cycle (no main reading twice).
             return self.data
         before = dict(self.data or {})
+        # RV-OA-LL round 14 (H-1): finds of a cycle that ended with an error
+        # are no answer of the next one; finds of this cycle set it again.
+        self._found_now = False
         self._hold_refused()
         data = await super()._async_update_data()
         self._hold_unoffered()
