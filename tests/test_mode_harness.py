@@ -1339,7 +1339,7 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
 # ------------------------------------------------- OA-ON-3: with the source on
 # ON-3 (H-1, 0f no. 31): after a change from the app to the Open Web API with
 # the local access (T06) the source of the Open Web API took over the app's
-# values of three paired readings its gateway does not offer (no document of
+# values of the paired readings its gateway does not offer (no document of
 # the test plant) from the view of the app that hands over. Up to OA-LL-N16
 # it asked each path once in its first cycle and got 404, but that refusal
 # did not count (no other reading answered in that cycle), and as the local
@@ -1354,6 +1354,10 @@ APP_VALUES_KEPT: Final = {
     "sensor:heatingCircuits:hc1:currentRoomSetpoint": (
         "/heatingCircuits/hc1/currentRoomSetpoint"
     ),
+    # ON-N1: the local plant of the harness answers the operating status as
+    # a K40 does (a text, TEXTS_ANSWERED), so it is such a reading as well.
+    "sensor:gateway:heating_status": "/heatingCircuits/hc1/overallStatus",
+    "sensor:gateway:hot_water_status": "/dhwCircuits/dhw1/overallStatus",
 }
 
 
@@ -1361,7 +1365,7 @@ async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
     """OA-ON-3-S01 (H-1, 0f no. 31, LL-N15/N16): after AL -> OL (T06),
-    with every timer at its own time, the three paired readings the local
+    with every timer at its own time, the paired readings the local
     access gives (0f no. 26) and the gateway of the Open Web API does not
     offer are never an available reading of the source of the Open Web API
     from the change on (the app's value is not kept), and what their
@@ -1510,7 +1514,7 @@ def test_oa_on_3_s03_the_lists_of_the_table_name_a_reason_each() -> None:
     the Open Web API name their lost values with a reason each (the offer of
     the test cloud: no document of the gateway of the test plant, outside
     the positive list, calculated from such a path); with the local access
-    at the end the three readings only the local access has are not on the
+    at the end the readings only the local access has are not on the
     list (they are shown, OA-ON-3-S01); the other rows name none. The wanted
     new entities (P12) are kinds of NAMED_KINDS."""
     rows = {t.row: t for t in TABLE + VARIANTS}
