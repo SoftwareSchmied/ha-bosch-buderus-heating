@@ -1589,15 +1589,15 @@ async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
     harness = mode_harness(hass, "A", hass_storage=hass_storage, tmp_path=tmp_path)
     harness.bridge.ordered = True
     async with harness:
-        await harness.advance(300, step=60)
+        await harness.advance(120, step=60)
         before = er.async_get(hass).async_get(status)
         assert before is not None and before.original_device_class == "enum"
         for step in ("add_local", "remove_app"):
             await harness.run_step(step)
-            await harness.advance(300, step=60)
+            await harness.advance(120, step=60)
         for _ in range(2):
             await harness.reload_and_restart(("reload",))
-            await harness.advance(300, step=60)
+            await harness.advance(120, step=60)
         row = er.async_get(hass).async_get(status)
         state = hass.states.get(status)
     assert harness.current_mode() == "L"
