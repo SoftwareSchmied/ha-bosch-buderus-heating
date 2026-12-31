@@ -1518,7 +1518,8 @@ async def test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input(
     itself: otherwise the calculated sensor has no input resource after the
     reload and is a stand-in, although the local access reads both inputs.
     Strict xfail while the filter (managed_open_web_api.registered_paths,
-    start_from_inventory) counts only the keys of the path (owner OA-LL)."""
+    start_from_inventory) counts only the keys of the path (owner: the LL
+    strand of the Open Web API)."""
     from custom_components.bosch_buderus_heating import managed_open_web_api
 
     entry = MockConfigEntry(domain=DOMAIN)

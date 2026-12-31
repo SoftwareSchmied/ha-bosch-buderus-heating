@@ -83,6 +83,7 @@ from hypothesis.stateful import initialize, rule
 from custom_components.bosch_buderus_heating import (
     cloud_pauses,
     managed_open_web_api,
+    open_web_api_key_entry,
     request_gate_store,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -137,7 +138,10 @@ OUTAGE_SECONDS: Final = 900.0
 STEP_LIMITS: Final = {"ci": 25.0, "chaos": 90.0}
 # What Home Assistant keeps for one installation beyond its entry and files:
 # the request gate of the Open Web API (on the clock of its harness), its
-# store, the pauses of the clouds and the paths the Open Web API refused.
+# store, the pauses of the clouds, the paths the Open Web API refused and the
+# gate of a new key (on the clock of its harness too: left over, its spacing
+# held the key check of a cloud change in the next example back,
+# "open_web_api_rate_limited").
 _INSTALLATION_DATA: Final = (
     managed_open_web_api.GATE,
     managed_open_web_api.GATE_BINDING,
@@ -145,6 +149,7 @@ _INSTALLATION_DATA: Final = (
     managed_open_web_api.REFUSED,
     request_gate_store._STORES,
     cloud_pauses._STORES,
+    open_web_api_key_entry.NEW_KEY_GATE,
 )
 # A named gap of placeholders after a reload or new start (RECOVERING) is
 # known only while they become real objects within this time after the step;
@@ -410,11 +415,14 @@ class Gap:
     # a strict xfail, elsewhere a non-strict one (it runs and is judged, a
     # finding is allowed).
     releases: frozenset[str] | None = None
+    # False: a finding of the pace of the old test bridge that shows now and
+    # then on every release (its witness runs as a non-strict xfail on all).
+    strict: bool = True
 
     @property
     def strict_here(self) -> bool:
         """The witness must fail on the release of Home Assistant under test."""
-        return self.releases is None or HA_RELEASE in self.releases
+        return self.strict and (self.releases is None or HA_RELEASE in self.releases)
 
     @property
     def witness_step(self) -> int:
@@ -538,11 +546,109 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         steps=frozenset({"outage_open_web_api", "outage_app"}),
         pattern=r"^new: \('sensor', '\d+:heatingCircuits:hc\d+:currentRoomSetpoint'\)$",
     ),
+    # (B3) A cloud change from the app to the Open Web API after a reload or
+    # new start: the Open Web API keeps the app's value of a paired reading
+    # its gateway does not offer (404; current modulation, supply temperature
+    # t0, operating status of the hot water), 7 min after the change still
+    # shown (H-1, 0f no. 31; N16 refuses such a path only at the first
+    # discovery of a plant, ON-3-S01 without a reload passes).
+    Gap(
+        check="P1",
+        owner="OA-ON (ON-3 finding B3)",
+        why="after a reload the Open Web API keeps the app's value of a"
+        " reading its gateway refuses",
+        witness=(
+            "OL",
+            (
+                "remove_open_web_api",
+                "add_app",
+                "remove_local",
+                "reload",
+                "cloud_change_to_open_web_api",
+            ),
+        ),
+        starts=frozenset({"A", "AL"}),
+        steps=frozenset({"cloud_change_to_open_web_api"}),
+        pattern=r"^still shown: sensor\.\w+ \(on the positive list of the Open Web"
+        r" API, but the gateway of the test plant has no document of the path",
+    ),
+    # (B4) A plant that had the Open Web API, then the app beside the local
+    # access and then the local access alone: after a reload (or within the
+    # hour after it) the operating status of the circuits (an enum the cloud
+    # description gave) has no device class and a state class, a new
+    # statistic (P3).
+    Gap(
+        check="P3",
+        owner="OA-ON (ON-3 finding B4)",
+        why="the operating status of the local plant view loses its enum"
+        " after a plant had both clouds",
+        witness=(
+            "OL",
+            (
+                "remove_open_web_api",
+                "add_app",
+                "outage_local",
+                "reload",
+                "reload",
+                "remove_app",
+                "reload",
+            ),
+        ),
+        starts=frozenset({"L"}),
+        pattern=r"^sensor\.\w+_operating_status: (new statistic \(measurement\)"
+        r"|device_class enum -> None)$",
+        deep=True,
+    ),
+    # The same description at a later cloud change to the Open Web API (the
+    # gateway of the test plant does not offer the operating status): the
+    # value it shows is no value of the enum (P7, deep[4]; in the hour after
+    # OL: reload, off_open_web_api, reload, remove_open_web_api, add_app,
+    # restart, cloud_change_to_open_web_api as well).
+    Gap(
+        check="P7",
+        owner="OA-ON (ON-3 finding B4)",
+        why="the operating status reports a value outside its enum after a"
+        " plant had both clouds",
+        witness=_DEEP_4,
+        starts=frozenset({"AL", "OL"}),
+        pattern=r"^warning: Reading /(heatingCircuits/\{hc\}|dhwCircuits/\{dhw\})"
+        r"/overallStatus reported an undeclared enum value",
+        deep=True,
+    ),
+    # The same fault: a later reload leaves these sensors without an object
+    # (P10); with them the readings only the local access gives that the old
+    # bridge reads late after a reload (the pace of gap (3a)).
+    Gap(
+        check="P10",
+        owner="OA-ON (ON-3 finding B4)",
+        why="the operating status of the local plant view has no object after a"
+        " reload once it lost its enum",
+        witness=(
+            "OL",
+            (
+                "remove_open_web_api",
+                "add_app",
+                "outage_local",
+                "reload",
+                "reload",
+                "remove_app",
+                "reload",
+                "reload",
+            ),
+        ),
+        starts=frozenset({"L"}),
+        pattern=r"^(reload|restart): no object \[('sensor\.\w+_(operating_status"
+        r"|current_modulation|system_supply_temperature)'(, )?)+\]$",
+        deep=True,
+    ),
     # (3a) The same limit after an outage of the local access in OL: the
     # readings only it gives (0f no. 26) are read again one path per step,
     # so 7 min after its return they are still without a value (measured
     # ON-3: old bridge back after 13 min and gone again, ordered after 2 min
-    # and shown throughout).
+    # and shown throughout). The pace decides from run to run (ON-3: the
+    # witness alone passed 4 of 4 times on 2026.12, in a run of several
+    # examples it failed 3 of 3 times there and 1 of 3 times on 2026.5): not
+    # strict.
     Gap(
         check="P1",
         owner="OA-T1d",
@@ -553,6 +659,7 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         steps=frozenset({"outage_local"}),
         pattern=r"^lost its value: sensor\.\w+_(current_modulation"
         r"|system_supply_temperature|pool_current_temperature)$",
+        strict=False,
     ),
     # (3) The limit of the old bridge of ADDED_LOCAL_STALLS (owner OA-T1d,
     # tests/test_mode_harness.py, T19): a local access added to a plant of

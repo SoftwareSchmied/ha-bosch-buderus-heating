@@ -1,9 +1,9 @@
 {
-  "package": "OA-ON-3",
+  "package": "OA-ON",
   "note": "Killer mutants of package ON-3 (OA-ON: the Open Web API offered; H-1 lost values both ways, P11 narrowing of @app, P12 named kinds, P1b heat demand, gap fill of a withheld stored path). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
-      "id": "M-ON3-01",
+      "id": "M-OA-ON-3-01",
       "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
       "file": "tests/helpers/mode_harness.py",
       "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in lost\n    ]\n",
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "M-ON3-02",
+      "id": "M-OA-ON-3-02",
       "description": "H-1 (d): a value of the list still shown in the end mode is no finding (frozen passes as lost)",
       "file": "tests/helpers/mode_harness.py",
       "search": "    if e.mode == named.lost_in:\n",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "id": "M-ON3-03",
+      "id": "M-OA-ON-3-03",
       "description": "H-1 product, frozen direction: the stored app descriptions of paths the Open Web API does not offer or refused stand for a discovery again (the app's values shown as found)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "            if path not in refused and offers(path)\n        }\n        discovered",
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "id": "M-ON3-04",
+      "id": "M-OA-ON-3-04",
       "description": "H-1 product, lost direction: a path the Open Web API delivers (the outdoor temperature) counts as refused, its entity goes unavailable",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "        refused = known.setdefault(self.gateway.gateway_id, set())\n",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "id": "M-ON3-05",
+      "id": "M-OA-ON-3-05",
       "description": "P11: @app exempts every control of the app again, also one a source of the end mode still has (RV-OA-7 K4)",
       "file": "tests/helpers/mode_harness.py",
       "search": "                if path not in e.cloud_paths and path not in e.read_locally:\n                    return True\n",
@@ -53,7 +53,7 @@
       ]
     },
     {
-      "id": "M-ON3-06",
+      "id": "M-OA-ON-3-06",
       "description": "P12: the named kinds of a row are ignored (every wanted new entity a finding again)",
       "file": "tests/helpers/mode_harness.py",
       "search": "            and not named.adds(key)\n",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "id": "M-ON3-07",
+      "id": "M-OA-ON-3-07",
       "description": "P1b: the Open Web API of the test plant does not offer the heat demand again (L -> O loses it)",
       "file": "tests/helpers/mode_harness.py",
       "search": "        self.simulator.gateway.add(HEAT_DEMAND_DOCUMENT)\n",
@@ -73,7 +73,7 @@
       ]
     },
     {
-      "id": "M-ON3-08",
+      "id": "M-OA-ON-3-08",
       "description": "0f no. 26: a stored path the cloud withholds gets no local reading (gap fill skips every stored path)",
       "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
       "search": "        if path in resources and not (callable(withholds) and withholds(path)):\n",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "M-ON3-09",
+      "id": "M-OA-ON-3-09",
       "description": "T2: the clock of S01 runs on beyond the hour without a wait of the request gate (the bound of the gate's sleeps is not counted)",
       "file": "tests/helpers/mode_harness.py",
       "search": "        self.slept += max(0.0, seconds)\n",
@@ -93,7 +93,7 @@
       ]
     },
     {
-      "id": "M-ON3-10",
+      "id": "M-OA-ON-3-10",
       "description": "OA-LL-N16 undone: the 404 of the first discovery no longer refuses a stored path of the app, so the Open Web API keeps the app's value of a paired reading it does not offer (S01 with the ordered bridge)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "        self._note_discovery_refusals(result)\n",
@@ -103,7 +103,7 @@
       ]
     },
     {
-      "id": "M-ON3-11",
+      "id": "M-OA-ON-3-11",
       "description": "H-1 also within minutes of a change: the value that waits for the first reads of the new source counts as lost before the hour ran",
       "file": "tests/helpers/mode_harness.py",
       "search": "    if not e.window_step or not e.start or e.start == e.mode:\n",
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "M-ON3-12",
+      "id": "M-OA-ON-3-12",
       "description": "H-1 with the old bridge also for a reading only the local access gives at the end (shown only while its local value is valid)",
       "file": "tests/helpers/mode_harness.py",
       "search": "        and (e.local_on_time or not _only_local(e, entity_id))\n",
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": "M-ON3-13",
+      "id": "M-OA-ON-3-13",
       "description": "H-1: every reading counts as one only the local access gives, also one a cloud of the end offers",
       "file": "tests/helpers/mode_harness.py",
       "search": "            return path is not None and path not in e.cloud_paths\n",
@@ -133,7 +133,7 @@
       ]
     },
     {
-      "id": "M-ON3-14",
+      "id": "M-OA-ON-3-14",
       "description": "P9 takes every refused call for a finding again, also one refused with a translated message (the write limit of the Open Web API)",
       "file": "tests/helpers/mode_harness.py",
       "search": "        and not (\n            server is None and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "id": "M-ON3-15",
+      "id": "M-OA-ON-3-15",
       "description": "INV-36: P6 no longer counts the requests of the Open Web API without a purpose",
       "file": "tests/helpers/mode_harness.py",
       "search": "    if e.unclassified:  # INV-36: every request of the Open Web API names its purpose\n        found.append(f\"open_web_api: {e.unclassified} requests without a purpose\")\n",
@@ -153,7 +153,7 @@
       ]
     },
     {
-      "id": "M-ON3-16",
+      "id": "M-OA-ON-3-16",
       "description": "INV-36 (OA-TOR-Z2 undone): the readings of the running cycle of the Open Web API ask without a purpose (the main and slow readings in O and OL)",
       "file": "custom_components/bosch_buderus_heating/read_cycle.py",
       "search": "        with request_purpose(purpose), reading(mark):\n",
@@ -163,13 +163,33 @@
       ]
     },
     {
-      "id": "M-ON3-17",
+      "id": "M-OA-ON-3-17",
       "description": "INV-36: the harness counts no request gate of the Open Web API (the check of P6 sees nothing)",
       "file": "tests/helpers/mode_harness.py",
       "search": "        self.gates.append(gate)\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-18",
+      "description": "A gap of the pace of the old bridge marked not strict (strict=False) is a strict xfail again",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return self.strict and (self.releases is None or HA_RELEASE in self.releases)\n",
+      "replace": "        return self.releases is None or HA_RELEASE in self.releases\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-19",
+      "description": "The end of a chaos example leaves the gate of a new key in hass.data (the next example checks its key on the spacing of the old clock)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    open_web_api_key_entry.NEW_KEY_GATE,\n)\n",
+      "replace": ")\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation"
       ]
     }
   ]

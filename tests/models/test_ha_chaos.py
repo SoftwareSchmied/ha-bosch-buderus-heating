@@ -33,7 +33,10 @@ from hypothesis import Phase, seed, settings
 from hypothesis.stateful import run_state_machine_as_test
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
-from custom_components.bosch_buderus_heating import managed_local
+from custom_components.bosch_buderus_heating import (
+    managed_local,
+    open_web_api_key_entry,
+)
 from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionPhase,
 )
@@ -628,6 +631,34 @@ async def test_the_model_finds_a_broken_register(
     assert "entity_id" in text and "AL: remove_local" in text
 
 
+async def test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
+) -> None:
+    """OA-ON-3-S11: what Home Assistant keeps for the Open Web API of one
+    installation (its request gate, the store, the pauses, the refused paths
+    and the gate of a new key, each on the clock of the harness that built
+    it) is gone at the end of an example. The gate of a new key, left over,
+    held the key check of a cloud change in a later example back with its
+    spacing ("open_web_api_rate_limited", MOD-04 deep on ON-3)."""
+    seen: list[set[Any]] = []
+    original = HaChaos._leave
+
+    def leave(self: HaChaos, harness: ChaosHarness) -> None:
+        seen.append(set(ha_chaos._INSTALLATION_DATA) & hass.data.keys())
+        original(self, harness)
+
+    monkeypatch.setattr(HaChaos, "_leave", leave)
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner, lambda: HaChaos().replay("A", ("cloud_change_to_open_web_api",))
+        )
+    finally:
+        _clear()
+    assert seen and open_web_api_key_entry.NEW_KEY_GATE in seen[0], seen
+    assert not set(ha_chaos._INSTALLATION_DATA) & hass.data.keys()
+
+
 def _gap_id(gap: Gap) -> str:
     start, steps = gap.witness
     return f"{gap.check}-{start}-{'-'.join(steps)}"
@@ -647,7 +678,11 @@ def _gap_params(deep: bool) -> list[Any]:
                 raises=GapStillOpen,
                 reason=f"{gap.owner}: {gap.why}"
                 + (
-                    "" if gap.strict_here else f" (not strict on {ha_chaos.HA_RELEASE})"
+                    ""
+                    if gap.strict_here
+                    else " (not strict: pace of the old bridge)"
+                    if not gap.strict
+                    else f" (not strict on {ha_chaos.HA_RELEASE})"
                 ),
             ),
         )
@@ -748,7 +783,8 @@ def test_a_gap_bound_to_releases_is_strict_only_on_them(monkeypatch) -> None:
     xfail only on those releases, a non-strict one elsewhere (it runs and is
     judged). The release under test is major.minor and one the gaps were
     measured on: a new release fails here until it is measured. Since
-    ON-2-T7 no gap of MODEL_FOUND is bound to releases: a gap of this test."""
+    ON-2-T7 no gap of MODEL_FOUND is bound to releases: a gap of this test.
+    A gap with ``strict=False`` (ON-3) is non-strict on every release."""
     assert f"{MAJOR_VERSION}.{MINOR_VERSION}" == ha_chaos.HA_RELEASE
     assert ha_chaos.HA_RELEASE in ha_chaos.MEASURED_RELEASES, (
         f"Home Assistant {ha_chaos.HA_RELEASE} is no measured release: run the "
@@ -777,6 +813,10 @@ def test_a_gap_bound_to_releases_is_strict_only_on_them(monkeypatch) -> None:
     assert not elsewhere.strict_here
     assert elsewhere.covers("L", "add_app", "AL", "P3", [text])
     assert replace(gap, releases=None).strict_here
+    # ON-3: a gap of the pace that shows now and then on every release.
+    shaky = replace(gap, releases=None, strict=False)
+    assert not shaky.strict_here
+    assert shaky.covers("L", "add_app", "AL", "P3", [text])
     monkeypatch.setitem(globals(), "MODEL_FOUND", (*MODEL_FOUND, gap))
     (marks,) = [
         param.marks for param in _gap_params(deep=gap.deep) if param.values[0] is gap

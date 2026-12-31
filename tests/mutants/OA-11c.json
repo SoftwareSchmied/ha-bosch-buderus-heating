@@ -310,8 +310,8 @@
       "id": "M-OA-11c-27",
       "description": "the witness of a gap bound to releases is no strict xfail on its own release (2026.12); killed on 2026.12",
       "file": "tests/models/ha_chaos.py",
-      "search": "        return self.releases is None or HA_RELEASE in self.releases\n",
-      "replace": "        return self.releases is None\n",
+      "search": "        return self.strict and (self.releases is None or HA_RELEASE in self.releases)\n",
+      "replace": "        return self.strict and (self.releases is None)\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
       ]

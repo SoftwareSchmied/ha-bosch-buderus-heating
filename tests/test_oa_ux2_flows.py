@@ -344,8 +344,9 @@ async def test_oa_ux2_s01_switched_off_no_dialog_menu_text_or_request(
 ) -> None:
     """OA-UX2-S01 (OA-UX-18, dark rule of the package): with the row switched
     off (B-101; offered since OA-ON) the list of accesses and the access
-    menus of L/A/AL stay as before, the menu of a stored key access offers none of its entries, every step
-    of the package leads to the main menu, the systems page has no notes,
+    menus of L/A/AL stay as before, the menu of a stored key access offers
+    none of its entries, every step of the package leads to the main menu,
+    the systems page has no notes,
     the status names no mode, the test of a key access sends nothing, the
     reconfiguration keeps its old text, and nothing is sent. RV-OA-UX2 KL-1:
     without a cloud "Add cloud access" goes straight to the brands, and a

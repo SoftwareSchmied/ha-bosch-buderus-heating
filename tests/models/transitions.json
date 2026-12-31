@@ -323,7 +323,8 @@
       "named_warnings": [],
       "named_added": [
         "@LOCAL_SINGLE_NEW",
-        "@BELOW_RANGE"
+        "@BELOW_RANGE",
+        "@RECORDINGS_NEW"
       ],
       "lost": "app_to_open_web_api"
     },

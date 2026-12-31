@@ -1361,7 +1361,7 @@ APP_VALUES_KEPT: Final = {
 async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
-    """OA-ON-3-S01 (H-1, 0f no. 31, OA-LL-N15/N16): after AL -> OL (T06),
+    """OA-ON-3-S01 (H-1, 0f no. 31, LL-N15/N16): after AL -> OL (T06),
     with every timer at its own time, the three paired readings the local
     access gives (0f no. 26) and the gateway of the Open Web API does not
     offer are never an available reading of the source of the Open Web API
@@ -1521,7 +1521,7 @@ def test_oa_on_3_s04_app_names_only_controls_no_source_has() -> None:
 
 
 def test_oa_on_3_s07_p6_finds_a_request_without_a_purpose() -> None:
-    """OA-ON-3-S07 (INV-36, OA-TOR-Z2): P6 fails when a request of the Open
+    """OA-ON-3-S07 (INV-36, TOR-Z2): P6 fails when a request of the Open
     Web API was asked for without a purpose (the request gates of the
     harness count them)."""
     e = _clean("OL")
@@ -1537,7 +1537,7 @@ def test_oa_on_3_s07_p6_finds_a_request_without_a_purpose() -> None:
 async def test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose(
     hass, enable_custom_integrations, hass_storage, tmp_path, mode
 ) -> None:
-    """OA-ON-3-S08 (INV-36, OA-TOR-Z2): in O and OL over an hour (the
+    """OA-ON-3-S08 (INV-36, TOR-Z2): in O and OL over an hour (the
     discovery, the probe of the fault sources, the main and slow readings)
     the request gate of the Open Web API admitted requests, none of them
     without a purpose; the rows of the table check the same in P6."""
