@@ -523,29 +523,6 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"(reached None, expected open_web_api"
         r"|no service call checked for open_web_api)$",
     ),
-    # (2) A row an outage of the cloud adds beside the local access (OL after
-    # a new start, AL): the entity of the setpoint of circuit 3 (a path the
-    # local access reads, 0f no. 26) is made only at the return of the cloud
-    # (P1 "new").
-    Gap(
-        check="P1",
-        owner="OA-ON (ON-3 finding B2)",
-        why="the outage of the Open Web API adds the entity of a reading the"
-        " local access gives after a new start of OL",
-        witness=(
-            "AL",
-            (
-                "cloud_change_to_open_web_api",
-                "remove_local",
-                "add_local",
-                "restart",
-                "outage_open_web_api",
-            ),
-        ),
-        starts=frozenset({"OL", "AL"}),
-        steps=frozenset({"outage_open_web_api", "outage_app"}),
-        pattern=r"^new: \('sensor', '\d+:heatingCircuits:hc\d+:currentRoomSetpoint'\)$",
-    ),
     # (B3) A cloud change from the app to the Open Web API after a reload or
     # new start: the Open Web API keeps the app's value of a paired reading
     # its gateway does not offer (404; current modulation, supply temperature
@@ -1503,7 +1480,17 @@ class HaChaos(ModelMachine):
             harness.outage(server, False)
 
         returned = self._run(lambda: harness.observe(back, caplog=caplog))
-        evidence = replace(returned, before=down.before, start=state.mode)
+        # Judged against the register before the outage: the paths the local
+        # access first read while the cloud was down count as well (ON-N1
+        # B2: the slow scan made the entity of the setpoint of circuit 3, a
+        # reading only the local access gives, 0f no. 26, during the outage;
+        # against the back phase alone it was "new").
+        evidence = replace(
+            returned,
+            before=down.before,
+            start=state.mode,
+            gap_reads=down.gap_reads | returned.gap_reads,
+        )
         evidence, _left = outage_line(evidence, left, earliest)
         self.check("mode", evidence.mode == state.mode, f"{evidence.mode} after {step}")
         self.verify(state.mode, step, evidence, named, CHANGE_CHECKS)

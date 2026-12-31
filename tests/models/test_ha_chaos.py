@@ -659,6 +659,34 @@ async def test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation(
     assert not set(ha_chaos._INSTALLATION_DATA) & hass.data.keys()
 
 
+async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-ON-N1-S02 (B2 of ON-3): the return from an outage of a cloud is
+    judged against the register before the outage, so the paths the local
+    access first read while the cloud was down are rows of its slow reads as
+    well: the entity of the setpoint of circuit 3, a reading only the local
+    access gives (0f no. 26), made during the outage, is no new row. Against
+    the reads of the return alone it was a finding of P1."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay(
+                "AL",
+                (
+                    "cloud_change_to_open_web_api",
+                    "remove_local",
+                    "add_local",
+                    "restart",
+                    "outage_open_web_api",
+                ),
+            ),
+        )
+    finally:
+        _clear()
+
+
 def _gap_id(gap: Gap) -> str:
     start, steps = gap.witness
     return f"{gap.check}-{start}-{'-'.join(steps)}"

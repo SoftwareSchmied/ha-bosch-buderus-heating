@@ -201,6 +201,16 @@
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-21",
+      "description": "ON-N1 B2: the return from an outage counts only the local reads of the return (a row the slow scan made while the cloud was down is new)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            gap_reads=down.gap_reads | returned.gap_reads,\n",
+      "replace": "            gap_reads=returned.gap_reads,\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
     }
   ]
 }
