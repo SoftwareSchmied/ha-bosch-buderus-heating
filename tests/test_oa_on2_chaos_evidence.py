@@ -18,6 +18,8 @@ in every suite: the model runs a due pass before it takes the register (now,
 the clock stays).
 OA-ON-2-S38: the evidence of a step of the model names the paths the clouds
 offer and those the local access first read in it, as the mode harness.
+OA-ON-2-S39/S40 (ON-2-T7, RV-ON-2 round 7 W-1): a due pass runs between two
+steps; one that withdraws a current reading fails P1 of the next step.
 
 Everything runs against the simulator of the mode harness.
 """
@@ -33,7 +35,8 @@ from homeassistant.helpers import entity_platform
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
-from tests.helpers.mode_harness import Register
+from tests.helpers.mode_harness import Named, Register, TransitionEvidence
+from tests.models.framework import InvariantBroken
 from tests.models.ha_chaos import (
     _DEEP_4,
     ChaosHarness,
@@ -140,7 +143,8 @@ async def test_oa_on_2_s32_a_current_local_reading_keeps_its_value_through_the_c
 ) -> None:
     """OA-ON-2-S32: the same sequence, but the change comes while the local
     single entity has a current reading: right after it the entity is the
-    same kind of object with the same value (no. 26, no. 27)."""
+    same kind of object with the same value (no. 26, no. 27), and a minute
+    later, its reading still current, the same object with that value."""
     harness = ChaosHarness(hass, START, hass_storage=hass_storage, tmp_path=tmp_path)
     async with harness:
         await harness.advance(300, step=60)
@@ -163,6 +167,12 @@ async def test_oa_on_2_s32_a_current_local_reading_keeps_its_value_through_the_c
         assert not getattr(entity, "sourceless", False)
         assert entity.available
         assert hass.states.get(SINGLE).state == value
+        local_single = type(entity)
+        assert local_single.__name__ == "BoschBuderusLocalOnlySensor"
+        await harness.advance(60, step=60)
+        assert _single(hass) is entity
+        assert not entity.sourceless and entity.available
+        assert hass.states.get(SINGLE).state == value
 
 
 class _Recorder(ChaosHarness):
@@ -182,6 +192,16 @@ class _Recorder(ChaosHarness):
         self._unavailable: set[str] = set()
         self.clock = SimpleNamespace(monotonic=lambda: 0.0)
         self.local = SimpleNamespace(reads=[])
+        self.withdrawn: list[str] = []
+        # The entities with a current reading before a pass, the states.
+        self.current: set[str] = set()
+        self.states: dict[str, str] = {}
+
+    def _current_objects(self) -> set[str]:
+        return set(self.current)
+
+    def _state_of(self, entity_id: str) -> str | None:
+        return self.states.get(entity_id)
 
     def _views(self) -> list[Any]:
         return [SimpleNamespace(_local_passes=self.pacer), SimpleNamespace()]
@@ -265,3 +285,74 @@ async def test_oa_on_2_s38_observe_gathers_the_paths_of_the_step() -> None:
     )
     assert evidence.gap_reads == frozenset({"/read/in/step"})
     assert evidence.cloud_paths == frozenset({"/offered"})
+
+
+@pytest.mark.parametrize("current", [True, False])
+async def test_oa_on_2_s39_a_due_pass_may_not_withdraw_a_current_reading(
+    current: bool,
+) -> None:
+    """OA-ON-2-S39: an entity a due pass makes unavailable is noted as
+    withdrawn when it showed a value and its object still reported a
+    current reading before the pass, not when its reading had already gone;
+    the machine fails P1 with a noted one at its next check."""
+    harness = _Recorder(due=True)
+    harness.states["sensor.a"] = "21.5"
+    if current:
+        harness.current.add("sensor.a")
+    harness.pacer._run = lambda paths: harness.states.update(
+        {"sensor.a": "unavailable"}
+    )
+    await harness.due_local_pass()
+    assert harness.states["sensor.a"] == "unavailable"
+    expected = ["sensor.a"] if current else []
+    assert harness.take_withdrawn() == expected
+    assert harness.take_withdrawn() == []
+    machine = type("Probe", (HaChaos,), {})()
+    machine.step("start in AL")
+    machine.harness = harness
+    same = Register({("sensor", "a"): _row("sensor.a")}, {"sensor.a": _state("1")}, {})
+    evidence = TransitionEvidence(mode="AL", before=same, after=same)
+    machine.verify("AL", "reload", evidence, Named(), ("P1",))
+    harness.withdrawn = ["sensor.a"]
+    caught: InvariantBroken | None = None
+    try:
+        machine.verify("AL", "reload", evidence, Named(), ("P1",))
+    except InvariantBroken as error:
+        caught = error
+    assert caught is not None and str(caught).startswith("MOD-04 P1 "), caught
+    assert "withdrew a current reading: ['sensor.a']" in str(caught)
+    assert harness.withdrawn == []
+
+
+async def test_oa_on_2_s40_a_due_pass_of_the_integration_keeps_current_readings(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-2-S40: with the integration in AL a trailing pass of local
+    readings (P71) for the path of a local single entity with a current
+    reading, due and run by the model, leaves it its value: nothing is noted
+    as withdrawn."""
+    harness = ChaosHarness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
+    async with harness:
+        await harness.advance(300, step=60)
+        await harness.complete_local_scan()
+        shown = [
+            entity
+            for platform in entity_platform.async_get_platforms(hass, DOMAIN)
+            for entity in platform.entities.values()
+            if type(entity).__name__ == "BoschBuderusLocalOnlySensor"
+            and entity.available
+            and hass.states.get(entity.entity_id).state
+            not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        ]
+        assert shown, "no local single entity with a current reading"
+        entity = shown[0]
+        value = hass.states.get(entity.entity_id).state
+        pacer = entity.coordinator._local_passes
+        paths = frozenset({entity._path})
+        pacer.changed(paths)
+        pacer.changed(paths)
+        assert pacer.waiting
+        await harness.due_local_pass()
+        assert not pacer.waiting
+        assert harness.take_withdrawn() == []
+        assert hass.states.get(entity.entity_id).state == value

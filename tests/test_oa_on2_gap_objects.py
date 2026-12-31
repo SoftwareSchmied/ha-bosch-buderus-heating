@@ -21,16 +21,26 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.helpers import entity_platform
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.connection_inventory import (
     ConnectionInventory,
     RetainedEntity,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.local_gap_fill import lost_gap_source
+from custom_components.bosch_buderus_heating.local_only_sensor import (
+    local_only_unique_id,
+)
+from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.mode_harness import _placeholders, _stood_in, mode_harness
-from tests.models.ha_chaos import ChaosHarness
+from tests.models.ha_chaos import _LONG_LOCAL_VIEW, ChaosHarness
+from tests.test_local_only import COMPRESSOR, coordinator_with, number, track
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -272,3 +282,105 @@ async def test_oa_on_2_s37_only_the_app_hands_the_row_of_a_gap_value_on(
             assert access.local is not None and access.active_cloud is not None
             expected = access.local if start == "AL" else access.active_cloud
             assert item.binding_id == expected, (start, item.resource_path)
+
+
+HUMIDITY = "sensor.heating_heating_circuit_1_current_humidity"
+
+
+def _unit(hass: Any, entity_id: str) -> tuple[str | None, str | None, str | None]:
+    """The unit of the registry entry, of the state and the class of the
+    object that shows the entity (a local single entity or its stand-in)."""
+    entry = er.async_get(hass).async_get(entity_id)
+    state = hass.states.get(entity_id)
+    holder = next(
+        (
+            entity
+            for platform in entity_platform.async_get_platforms(hass, DOMAIN)
+            if (entity := platform.entities.get(entity_id)) is not None
+        ),
+        None,
+    )
+    return (
+        entry.unit_of_measurement if entry is not None else None,
+        state.attributes.get("unit_of_measurement") if state is not None else None,
+        type(holder).__name__,
+    )
+
+
+async def test_oa_on_2_s41_a_local_single_entity_keeps_its_unit_when_the_app_joins(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-ON-2-S41 (ON-2-T7, 8C-c): when the app joins the local plant view
+    (the long local view of MOD-04: OL, reload, off_open_web_api, reload,
+    remove_open_web_api, add_app) the view of the app adds the local single
+    entity of the humidity of circuit 1 before its reading is current; Home
+    Assistant asks for its unit before the entity has its registry entry.
+    The unit stored with the last reading stays in the entry and in the
+    state of the entity or its stand-in (%, not None; 2026.12 lost it)."""
+    start, steps = _LONG_LOCAL_VIEW
+    harness = ChaosHarness(hass, start, hass_storage=hass_storage, tmp_path=tmp_path)
+    async with harness:
+        await harness.advance(300, step=60)
+        for step in steps:
+
+            async def act(step: str = step) -> None:
+                if step in ("reload", "restart"):
+                    await harness.reload_and_restart((step,))
+                else:
+                    await harness.run_step(step)
+
+            await harness.observe(act, caplog=caplog, write=False)
+            if step == "off_open_web_api":
+                assert _unit(hass, HUMIDITY)[:2] == ("%", "%")
+        assert harness.current_mode() == "AL"
+        entry_unit, state_unit, holder = _unit(hass, HUMIDITY)
+        assert holder in ("BoschBuderusLocalOnlySensor", "SourcelessEntity")
+        assert (entry_unit, state_unit) == ("%", "%"), holder
+
+
+async def _registering(hass: Any, reading: Any) -> tuple[Any, Any]:
+    """A local single entity of the compressor power with the unit W stored
+    with its last reading, as Home Assistant asks it while it registers the
+    entity again: its registry entry exists, the entity has none yet."""
+    coordinator = coordinator_with(hass, [reading])
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        local_only_unique_id("gateway-one", COMPRESSOR),
+        config_entry=coordinator.config_entry,
+    ).entity_id
+    registry.async_update_entity_options(entity_id, DOMAIN, {"native_unit": "W"})
+    (entity,) = track(coordinator)
+    entity.hass = hass
+    assert entity.registry_entry is None
+    return coordinator, entity
+
+
+@pytest.mark.parametrize("source", ["none", "cloud"])
+async def test_oa_on_2_s42_the_stored_unit_counts_before_the_entity_has_its_entry(
+    hass, source
+) -> None:
+    """OA-ON-2-S42 (ON-2-T7, 8C-c, OA-U-24): while Home Assistant registers
+    a local single entity again (no entry on the entity yet) the unit stored
+    with its last reading counts: without a current reading (``none``) and
+    for a cloud reading without a unit (``cloud``), as once it has its
+    entry."""
+    coordinator, entity = await _registering(hass, number(COMPRESSOR, 810.0, unit="W"))
+    coordinator.local_selection._runtime.observations.clear()
+    if source == "cloud":
+        resource = Resource(
+            COMPRESSOR,
+            value=800.0,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="floatValue"),
+        )
+        coordinator.resources[COMPRESSOR] = resource
+        coordinator.data[COMPRESSOR] = ResourceSnapshot(
+            resource, True, dt_util.utcnow()
+        )
+    assert entity.native_unit_of_measurement == "W"
+    if source == "cloud":
+        assert entity.native_value == 800.0
+        assert entity.device_class == SensorDeviceClass.POWER
+    await coordinator.async_shutdown()

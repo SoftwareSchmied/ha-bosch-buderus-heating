@@ -67,13 +67,20 @@ from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Final, TypeVar
 
-from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
+from homeassistant.const import (
+    MAJOR_VERSION,
+    MINOR_VERSION,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
 from hypothesis import note
 from hypothesis import strategies as st
 from hypothesis.errors import InvalidArgument
 from hypothesis.stateful import initialize, rule
 
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalTransportError,
@@ -536,27 +543,13 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         ends=frozenset({"L", "OL"}),
         pattern=_LOST_SCHEMA,
     ),
-    Gap(
-        "P3",
-        "OA-T1d",
-        "pace of the old test bridge, no product fault (follow-up OA-T1d-N7): "
-        "when the app joins after the local plant view ran with reloads, the "
-        "live humidity of heating circuit 1 (current for "
-        "3 x 60 s) is no longer current, so the app's view, which lacks it, "
-        "leaves it without its unit; the base without the read order after a "
-        "start is green. Whether the reading is still current depends on the "
-        "pace of the bridge under the Home Assistant release (on 2026.12 in "
-        "every run, on 2026.5 and 2026.9 now and then): a gap of the "
-        "long local view (also the fifth step of deep[4]), strict on 2026.12 "
-        "only. Until ON-2-T6 the finding of P1 at the same step (below) hid it "
-        "in the stage ci, so it was known in the long sequences only",
-        _LONG_LOCAL_VIEW,
-        starts=frozenset({"L"}),
-        steps=frozenset({"add_app"}),
-        ends=frozenset({"AL"}),
-        pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
-        releases=frozenset({"2026.12"}),
-    ),
+    # ON-2-T7 settled the gap of P3 at the same step (OA-T1d, "unit % -> None"
+    # of the humidity of circuit 1 on 2026.12, taken for the pace of the old
+    # test bridge): a product fault. The view of the app added the local
+    # single entity before its reading was current, and Home Assistant asked
+    # for its unit before the entity had its registry entry, so the unit
+    # stored with the last reading was not found (local_only_sensor
+    # _registry_row; OA-ON-2-S41/S42).
     # ON-2-T6 settled the gap of P1 at the same step (OA-T1d, pace of the old
     # test bridge: "lost its value" of the live average room temperature of
     # zone 1): its reading had expired and the trailing pass of local readings
@@ -722,6 +715,9 @@ class ChaosHarness(ModeHarness):
         # Monotonic test time when the last outage began.
         self.outage_began = 0.0
         self._stamps = RecordTimes(self.clock)
+        # ON-2-T7: entities a due pass of local readings withdrew a current
+        # reading from (due_local_pass), for the next check of P1.
+        self.withdrawn: list[str] = []
 
     async def __aenter__(self) -> ChaosHarness:
         logging.getLogger(INTEGRATION_LOGGER).addHandler(self._stamps)
@@ -763,14 +759,53 @@ class ChaosHarness(ModeHarness):
         shows a state the integration already withdrew (ON-2-T6, deep[4] of
         MOD-04: a local single entity whose reading had gone still showed it,
         and the next step counted its stand-in as a lost value). The clock
-        stays: the reads of the bridge keep their times."""
-        fired = False
-        for view in self._views():
-            if _pass_due(view):
-                _fire_due_pass(view._local_passes)
-                fired = True
-        if fired:
-            await self.quiesce()
+        stays: the reads of the bridge keep their times.
+
+        Such a pass runs between two steps, so no step judges what it writes
+        (ON-2-T7, RV-ON-2 round 7 W-1): it may only write what the entities
+        already report. An entity it makes unavailable that showed a value
+        and whose object still reported a current reading (available) before
+        it is noted in ``withdrawn``; the machine fails the next check of
+        P1 with it (HaChaos.verify)."""
+        views = [view for view in self._views() if _pass_due(view)]
+        if not views:
+            return
+        current = self._current_objects()
+        for view in views:
+            _fire_due_pass(view._local_passes)
+        await self.quiesce()
+        self.withdrawn.extend(
+            entity_id
+            for entity_id in sorted(current)
+            if self._state_of(entity_id) == STATE_UNAVAILABLE
+        )
+
+    def take_withdrawn(self) -> list[str]:
+        """The entities a due pass withdrew a current reading from since the
+        last call (due_local_pass)."""
+        found, self.withdrawn = self.withdrawn, []
+        return found
+
+    def _current_objects(self) -> set[str]:
+        """The entities of the entry that show a value and whose object
+        reports a current reading (available)."""
+        assert self.entry is not None
+        found: set[str] = set()
+        for platform in entity_platform.async_get_platforms(self.hass, DOMAIN):
+            entry = platform.config_entry
+            if entry is None or entry.entry_id != self.entry.entry_id:
+                continue
+            for entity_id, entity in platform.entities.items():
+                state = self._state_of(entity_id)
+                if state not in (None, STATE_UNAVAILABLE, STATE_UNKNOWN) and (
+                    entity.available
+                ):
+                    found.add(entity_id)
+        return found
+
+    def _state_of(self, entity_id: str) -> str | None:
+        state = self.hass.states.get(entity_id)
+        return None if state is None else state.state
 
     def _views(self) -> list[Any]:
         """The coordinators the entry shows: of each binding and of each
@@ -1373,7 +1408,17 @@ class HaChaos(ModelMachine):
         judged again. An entity that is a placeholder before a step and a
         real object after it (back) is judged against its last real object
         (``with_last_objects``; not in a half of a reload or new start: P10
-        judges what that half left, placeholders before it are inherited)."""
+        judges what that half left, placeholders before it are inherited).
+        A due pass of local readings the step began with may not have
+        withdrawn a current reading (ChaosHarness.due_local_pass, P1)."""
+        if self.harness is not None:
+            withdrawn = self.harness.take_withdrawn()
+            self.check(
+                "P1",
+                not withdrawn,
+                f"before {start}: {step}: a due pass of local readings withdrew "
+                f"a current reading: {withdrawn[:5]}",
+            )
         back: frozenset[str] = frozenset()
         if half is None:
             back = frozenset(

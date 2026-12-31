@@ -283,7 +283,7 @@ class BoschBuderusLocalOnlySensor(
     def _stored_shape(self) -> tuple[str | None, SensorDeviceClass | None] | None:
         """Unit and class of the unit stored with the last reading (8C-c), if
         it fits this entity's quantity; None otherwise."""
-        entry = self.registry_entry
+        entry = self._registry_row()
         stored = entry.options.get(OPTIONS_KEY) if entry is not None else None
         unit = stored.get(NATIVE_UNIT) if stored is not None else None
         if not isinstance(unit, str):
@@ -380,7 +380,7 @@ class BoschBuderusLocalOnlySensor(
             # LOE-2: a current reading without a (known) unit shows none; the
             # last unit is kept only while there is no reading (O30).
             return None
-        if self._held_unit is None and (entry := self.registry_entry) is not None:
+        if self._held_unit is None and (entry := self._registry_row()) is not None:
             # The unit stored with the last reading before a restart (8C-c).
             stored = entry.options.get(OPTIONS_KEY)
             unit = stored.get(NATIVE_UNIT) if stored is not None else None
@@ -414,20 +414,28 @@ class BoschBuderusLocalOnlySensor(
         return self._held_class
 
     def _registered_class(self) -> SensorDeviceClass | None:
+        entry = self._registry_row()
+        stored = entry.original_device_class if entry is not None else None
+        try:
+            return SensorDeviceClass(stored) if stored else None
+        except ValueError:
+            return None
+
+    def _registry_row(self) -> er.RegistryEntry | None:
+        """The registry entry of this entity. While Home Assistant registers
+        the entity it has no entry yet, but asks for unit and class first and
+        writes what it gets into the entry it keeps: then the entry of its
+        unique ID from before (ON-2-T7: else the stored unit was lost, the
+        entry and its later stand-in kept none)."""
         entry = self.registry_entry
         if entry is None and self.hass is not None and self.unique_id is not None:
-            # While Home Assistant registers the entity it has no entry yet.
             platform = getattr(getattr(self, "platform", None), "platform_name", None)
             registry = er.async_get(self.hass)
             entity_id = registry.async_get_entity_id(
                 "sensor", platform or DOMAIN, self.unique_id
             )
             entry = registry.async_get(entity_id) if entity_id is not None else None
-        stored = entry.original_device_class if entry is not None else None
-        try:
-            return SensorDeviceClass(stored) if stored else None
-        except ValueError:
-            return None
+        return entry
 
     async def async_update(self) -> None:
         """Local readings arrive by themselves; never start a cloud poll (P40)."""

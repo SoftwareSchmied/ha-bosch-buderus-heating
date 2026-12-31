@@ -740,28 +740,43 @@ def test_every_gap_names_a_package_a_check_and_a_way() -> None:
         ), gap
 
 
-def test_a_gap_bound_to_releases_is_strict_only_on_them() -> None:
+def test_a_gap_bound_to_releases_is_strict_only_on_them(monkeypatch) -> None:
     """OA-11c-S27: a gap with ``releases`` (a finding of the pace of the old
     test bridge, in every run on one release of Home Assistant, now and then
     on others) covers its findings on every release; its witness is a strict
     xfail only on those releases, a non-strict one elsewhere (it runs and is
     judged). The release under test is major.minor and one the gaps were
-    measured on: a new release fails here until it is measured."""
+    measured on: a new release fails here until it is measured. Since
+    ON-2-T7 no gap of MODEL_FOUND is bound to releases: a gap of this test."""
     assert f"{MAJOR_VERSION}.{MINOR_VERSION}" == ha_chaos.HA_RELEASE
     assert ha_chaos.HA_RELEASE in ha_chaos.MEASURED_RELEASES, (
         f"Home Assistant {ha_chaos.HA_RELEASE} is no measured release: run the "
         "stage deep there and set Gap.releases and MEASURED_RELEASES "
         "(tests/models/ha_chaos.py)"
     )
-    (gap,) = [item for item in MODEL_FOUND if item.releases is not None]
-    assert gap.releases is not None and gap.releases <= ha_chaos.MEASURED_RELEASES
+    assert all(
+        item.releases is None or item.releases <= ha_chaos.MEASURED_RELEASES
+        for item in MODEL_FOUND
+    )
     text = "sensor.heating_heating_circuit_1_current_humidity: unit % -> None"
+    gap = Gap(
+        "P3",
+        "OA-11c",
+        "self-test of a gap bound to releases",
+        ("L", ("add_app",)),
+        starts=frozenset({"L"}),
+        steps=frozenset({"add_app"}),
+        ends=frozenset({"AL"}),
+        pattern=r"^sensor\.heating_heating_circuit_1_current_humidity: unit % -> None$",
+        releases=frozenset({"2026.12"}),
+    )
     here = replace(gap, releases=frozenset({ha_chaos.HA_RELEASE}))
     elsewhere = replace(gap, releases=frozenset({"1999.1"}))
     assert here.strict_here and here.covers("L", "add_app", "AL", "P3", [text])
     assert not elsewhere.strict_here
     assert elsewhere.covers("L", "add_app", "AL", "P3", [text])
     assert replace(gap, releases=None).strict_here
+    monkeypatch.setitem(globals(), "MODEL_FOUND", (*MODEL_FOUND, gap))
     (marks,) = [
         param.marks for param in _gap_params(deep=gap.deep) if param.values[0] is gap
     ]
