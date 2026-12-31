@@ -1202,6 +1202,9 @@ async def test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value(
     harness = mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
+    # As S20: the Open Web API of the harness offers the heat demand (OA-ON
+    # P1b); here it refuses it (N17 was built before P1b reached the strand).
+    harness.simulator.gateway.drop(DEMAND)
     async with harness:
         await harness.advance(300, step=60)
         start = len(harness.simulator.journal)
