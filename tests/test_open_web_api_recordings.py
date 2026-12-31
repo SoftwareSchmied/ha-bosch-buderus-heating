@@ -577,7 +577,7 @@ class NoAppRecordings:
 async def test_oa_on_n2_a_to_o_asks_the_series_the_app_refused(
     hass: HomeAssistant, open_web_api, session
 ) -> None:
-    """OA-ON-N2 (0f Nr. 27, cloud change without a gap): the app answered
+    """ON-N2 (0f Nr. 27, cloud change without a gap): the app answered
     404 for every recording; after A→O and a new start the Open Web API's
     first run due asks the series its folders list at once, not only a day
     after the app's 404 (RECHECK_MISSING), and keeps them. Back on the app,

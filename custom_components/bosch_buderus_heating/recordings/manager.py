@@ -490,7 +490,7 @@ class RecordingsManager:
 
     @callback
     def _cancel_timers(self) -> None:
-        for unsub in self._unsubs:
+        for unsub in tuple(self._unsubs):
             unsub()
         self._unsubs.clear()
         if self._values_unsub is not None:
@@ -559,6 +559,32 @@ class RecordingsManager:
     def _due_confirm(self, _now: datetime) -> None:
         self.next_run = self._next_hourly()
         self._background("confirm")
+
+    @callback
+    def _start_after_cycle(
+        self, coordinator: BoschBuderusDataUpdateCoordinator
+    ) -> None:
+        """A start run that found the cloud unavailable (a new source before
+        its first cycle: after a cloud change or a new read plan) runs again
+        after the first update of that coordinator with the cloud, not only
+        with the hourly run up to an hour later (ON-N3)."""
+
+        @callback
+        def updated() -> None:
+            if self.running or coordinator.cloud_unavailable():
+                return
+            release()
+            self._background("start")
+
+        remove = coordinator.async_add_listener(updated)
+
+        @callback
+        def release() -> None:
+            if release in self._unsubs:
+                self._unsubs.remove(release)
+                remove()
+
+        self._unsubs.append(release)
 
     @callback
     def _due_hourly(self, now: datetime) -> None:
@@ -1024,6 +1050,14 @@ class RecordingsManager:
             ):
                 # Locally only: the cloud's reads stay spread over hours.
                 self._schedule_confirm()
+            if (
+                reason == "start"
+                and report.get("cloud") == "unavailable"
+                and coordinator is not None
+                and self._unsubs
+                and not self.stopped
+            ):
+                self._start_after_cycle(coordinator)
 
     def _local_drivers(self) -> list[Any]:
         coordinator = self.coordinator()

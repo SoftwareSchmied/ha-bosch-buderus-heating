@@ -1,0 +1,36 @@
+{
+  "package": "OA-ON",
+  "note": "Killer mutants of the packages ON-N2 and ON-N3 (OA-ON: recordings after a cloud change, the recordings start run after the first cycle, registered local single entities over a new start of the source). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-ON-23-01",
+      "description": "ON-N2: the refusals of the other cloud's recordings hold the new cloud back after a cloud change (RECHECK_MISSING)",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "        self._answers_of(access)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_recordings.py::test_oa_on_n2_a_to_o_asks_the_series_the_app_refused"
+      ]
+    },
+    {
+      "id": "M-OA-ON-23-02",
+      "description": "ON-N3: a start run that found the cloud unavailable waits for the hourly run",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "                self._start_after_cycle(coordinator)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_oa_on_n3.py::test_oa_on_n3_a_to_o_start_run_waits_for_the_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-ON-23-03",
+      "description": "ON-N3: a registered local single entity without a current reading becomes a stand-in without a source at a new start of the source",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            registered = at_start if local else frozenset()\n",
+      "replace": "            registered: frozenset[str] = frozenset()\n",
+      "killers": [
+        "tests/test_oa_on_n3.py::test_oa_on_n3_local_single_entity_keeps_its_object_over_a_new_start"
+      ]
+    }
+  ]
+}
