@@ -6,7 +6,7 @@ import asyncio
 import logging
 import sys
 from collections.abc import Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -239,7 +239,9 @@ class ConnectionInventory:
         return True
 
     @callback
-    def record_view(self, item: RetainedEntity) -> bool:
+    def record_view(
+        self, item: RetainedEntity, *, take_over: str | None = None
+    ) -> bool:
         """K-R2-1 of RV-OA-11b: an entity the view of a plant from its local
         readings shows. The view is no binding's source (no context); plan
         3.14 records the entity for its plant (a family shown per plant) with
@@ -248,11 +250,27 @@ class ConnectionInventory:
         row over (``record``), a row another binding wrote stays. The caller
         names the plant's local binding and the family of the plant's cloud
         (shown per plant). False when nothing was written.
+
+        ON-2-T5 (0f no. 26): with ``take_over``, the row of the same entity
+        (same plant, family and path) that binding wrote is taken over too: a
+        reading only the local access has, shown under the app's entity, is
+        delivered by the local binding (plan 3.14: the binding that delivers
+        a row writes it).
         """
         if self._removed:
             return False
         item = RetainedEntity.from_data(item.to_data())
         key = item.platform, item.unique_id
+        old = self._entities.get(key)
+        if (
+            take_over is not None
+            and old is not None
+            and old.binding_id == take_over
+            and replace(old, binding_id=item.binding_id) == item
+        ):
+            self._entities[key] = item
+            self._writable = True
+            return True
         if key in self._entities:
             return False
         if len(self._entities) >= MAX_ENTITY_RECORDS:

@@ -110,7 +110,8 @@
       "search": "            stack.enter_context(\n                _attribute(\n                    recordings_manager,\n                    \"async_track_time_change\",\n                    clocked_time_change(self.clock),\n                )\n            )\n",
       "replace": "",
       "killers": [
-        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date"
+        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date",
+        "tests/test_mode_harness.py::test_oa_t1d_s38_the_hourly_run_of_the_recordings_starts_at_its_minute"
       ]
     },
     {
@@ -675,6 +676,66 @@
       "replace": "                window = await self._window(hour=last or hour_between, step=WINDOW_STEP)\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-69",
+      "description": "the harness no longer puts Home Assistant's time on the test clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(coupled_time(lambda: self.bridge))\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-70",
+      "description": "the point-in-time timers of Home Assistant count their delay from the real time.time again (ON-2: an expiry fired late)",
+      "file": "tests/helpers/coupled_time.py",
+      "search": "        stack.enter_context(patch.object(ha_event, \"time\", SimpleNamespace(time=stamp)))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-71",
+      "description": "the coordinator stamps its cloud readings with the real time again",
+      "file": "tests/helpers/coupled_time.py",
+      "search": "        stack.enter_context(patch.object(coordinator, \"datetime\", Coupled))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-72",
+      "description": "the calls of the translation mock keep the Home Assistant of their test",
+      "file": "tests/conftest.py",
+      "search": "    strings.reset_mock()\n",
+      "replace": "    pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-73",
+      "description": "the thinned calls of the translation mock lose the file path the eviction needs",
+      "file": "tests/conftest.py",
+      "search": "SimpleNamespace(file_path=integration.file_path)",
+      "replace": "SimpleNamespace(file_path=None)",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-74",
+      "description": "the calls of the mock of the source address keep the Home Assistant of their test",
+      "file": "tests/conftest.py",
+      "search": "        source_ip.reset_mock()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
       ]
     },
     {

@@ -49,6 +49,32 @@ def fills_gap(path: str) -> bool:
     )
 
 
+def lost_gap_source(coordinator: Any, path: str | None) -> bool:
+    """ON-2-T5 (plan 3.16): whether the cloud entity of ``path`` in the view
+    of ``coordinator`` showed a reading only the local access has
+    (``showed_local_gap``) and no source of the plant delivers it any more:
+    no local access of the plant is configured and the cloud does not
+    deliver the path. Such an entity is without a source at once, as the
+    stand-in a reload or new start builds for its registry entry (rule of
+    existence; a local single entity alike, ``LocalOnlySensor.sourceless``).
+    An entity this view never filled from the local access keeps its rule
+    (Nr. 31: lost, unavailable)."""
+    selection = getattr(coordinator, "local_selection", None)
+    showed = getattr(coordinator, "showed_local_gap", None)
+    if (
+        path is None
+        or selection is None
+        or not callable(showed)
+        or selection.has_configured_local_access
+    ):
+        return False
+    return (
+        showed(path) is True
+        and path not in coordinator.resources
+        and path not in (coordinator.data or {})
+    )
+
+
 def gap_snapshots(coordinator: Any, memo: GapMemo) -> dict[str, ResourceSnapshot]:
     """The current local readings of paths the cloud of ``coordinator`` does
     not deliver, as snapshots of their cloud entities (source local)."""

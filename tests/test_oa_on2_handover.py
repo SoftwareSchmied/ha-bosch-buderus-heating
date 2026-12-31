@@ -11,14 +11,11 @@ is P6/P7 (K4_REST in tests/test_open_web_api_paired_plan.py), S02 names it."""
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, callback
-from homeassistant.helpers import event as ha_event
 
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     REFUSED,
@@ -40,7 +37,7 @@ from tests.helpers.mode_harness import (
     mode_harness,
     sourceless,
 )
-from tests.helpers.oa_on4_matrix import couple_ha_time, plant_coordinator
+from tests.helpers.oa_on4_matrix import plant_coordinator
 from tests.test_mode_harness import CLOUD_WAYS
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
@@ -82,24 +79,6 @@ P6_P7 = (
     "source and adds that of the new one when the published source changes, "
     "so the state unavailable is written for a moment (no time of the clock)"
 )
-
-
-def couple_timers(harness: ModeHarness, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The point-in-time timers of Home Assistant on the test clock as well
-    with ``couple_ha_time`` (RV-ON-2 W-1): they count from time.time, which
-    the test clock does not move, so a timer set after some test time fired
-    that much later."""
-    bridge = harness.bridge
-
-    def utcnow() -> datetime:
-        return bridge.start + timedelta(seconds=bridge.elapsed)
-
-    def stamp() -> float:
-        return utcnow().timestamp()
-
-    monkeypatch.setattr(ha_event, "time", SimpleNamespace(time=stamp))
-    monkeypatch.setattr(ha_event, "time_tracker_timestamp", stamp)
-    monkeypatch.setattr(ha_event, "time_tracker_utcnow", utcnow)
 
 
 def _spells(changes: list[tuple[float, str | None]], end: float) -> list[float]:
@@ -159,10 +138,9 @@ async def _through_the_change(
     # old bridge is enough there; over the hour after it a timer 0 to 1 s
     # late on the loop's real time made a spell depend on the load.
     harness.bridge.ordered = ordered
-    # RV-ON-2 W-1: Home Assistant's time follows the test clock, so a value
-    # held or carried over outlives its validity as on a running system.
-    couple_ha_time(harness, monkeypatch)
-    couple_timers(harness, monkeypatch)
+    # RV-ON-2 W-1: Home Assistant's time and its timers follow the test clock
+    # in every harness, so a value held or carried over outlives its validity
+    # as on a running system (tests/helpers/coupled_time.py).
     async with harness:
         await harness.advance(300, step=60)
         shown = {

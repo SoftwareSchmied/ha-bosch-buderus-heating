@@ -13,13 +13,9 @@ interface that answers a small, known plant (``MatrixLocal``):
   have);
 - the identity of the gateway; every other path is not found.
 
-Home Assistant's wall clock does not move in the harness (LoopBridge adds
-up its steps on its own), so a cloud reading would never outlive its
-validity there (coordinator._expired compares with dt_util.utcnow).
-``couple_ha_time`` lets dt_util.utcnow and datetime.now of the coordinator
-(the time a cloud reading was received) follow the test time of the bridge
-for one test: the validity of the cloud readings then runs out as on a
-running system. ``Run`` notes the watched states after every step and which
+Home Assistant's time follows the test time of the bridge in every harness
+(tests/helpers/coupled_time.py): the validity of the cloud readings runs out
+as on a running system. ``Run`` notes the watched states after every step and which
 paths the cloud of the entry read (the journal of the simulator, the
 counters of the app cloud); ``couple_gate_clock`` puts the binding of the
 request gate on the test clock as well.
@@ -31,7 +27,6 @@ import json
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, cast
 
@@ -41,7 +36,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.bosch_buderus_heating import coordinator, managed_open_web_api
+from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
 from custom_components.bosch_buderus_heating.local_api.models import ScalarValue
@@ -204,31 +199,6 @@ def count_on(
         local.documents[path]["values"] = on(local.documents[path]["values"])
 
 
-def couple_ha_time(harness: ModeHarness, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Let dt_util.utcnow follow the test time of the bridge (module
-    docstring); set before the harness starts."""
-    bridge = harness.bridge
-
-    def utcnow() -> datetime:
-        return bridge.start + timedelta(seconds=bridge.elapsed)
-
-    class Coupled(datetime):
-        """datetime whose now() is the test time of the bridge."""
-
-        @classmethod
-        def now(cls, tz: Any = None) -> Any:
-            moment = utcnow()
-            return (
-                moment.astimezone(tz)
-                if tz is not None
-                else moment.astimezone().replace(tzinfo=None)
-            )
-
-    monkeypatch.setattr(dt_util, "utcnow", utcnow)
-    # Only the coordinator: it stamps the cloud readings it received.
-    monkeypatch.setattr(coordinator, "datetime", Coupled)
-
-
 def larger_quota(harness: ModeHarness, quota: int) -> None:
     """The simulated account with a larger request quota of the day (its
     RateLimit header says so): the plan of the Open Web API runs with its
@@ -253,7 +223,7 @@ def matrix_harness(
 ) -> ModeHarness:
     """The harness of a run of the matrix, not started yet: the source of
     the Open Web API on, the ordered bridge, the matrix plant as the local
-    interface and Home Assistant's time on the test clock."""
+    interface (Home Assistant's time follows the test clock in every harness)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     harness = mode_harness(
         hass, mode, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
@@ -262,7 +232,6 @@ def matrix_harness(
     harness.local = local
     if quota is not None:
         larger_quota(harness, quota)
-    couple_ha_time(harness, monkeypatch)
     return harness
 
 

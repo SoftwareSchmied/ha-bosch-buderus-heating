@@ -608,7 +608,7 @@ What removal does and does not do:
   only K30/K30RF and K40/K40RF gateways. It reads less often than the app
   account, because all programs with a key of their own on the same gateway
   share its daily requests, and it changes up to 10 main settings; time
-  programs and holidays are not changeable through this access
+  programs and holidays are unavailable under it
   ([limits of the Open Web API](open-web-api.md#open-web-api-limits-renewing-the-key-common-problems)).
 - **Shown as cloud polling.** Home Assistant allows one connection class per
   integration, and this one is listed as *cloud polling*. A K40/MX400 or an
@@ -868,8 +868,9 @@ requested a pause: wait, then select **Submit**.
 ### Open Web API
 
 A key that is refused, a key that reaches no gateway, values that pause, a
-control that is not changeable through this access or **next change from**
-with a time: the causes and what helps are listed under
+control that is not changeable through this access, an entity that is
+unavailable under the Open Web API or **next change from** with a time: the
+causes and what helps are listed under
 [Common problems](open-web-api.md#common-problems). An expired or revoked key
 shows **Open Web API: new key needed**
 ([Renew the key](open-web-api.md#renew-the-key)).

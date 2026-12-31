@@ -154,6 +154,7 @@ from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidi
 from .i18n import localize
 from .icom_country import track_icom_country_sensor
 from .icom_profile import is_icom_gateway
+from .local_gap_fill import lost_gap_source
 from .local_load_sensors import track_local_load_sensors
 from .local_only import (
     MAX_STATES,
@@ -2479,6 +2480,13 @@ class BoschBuderusSensor(
         return switch_program_sensor.options(
             snapshot.resource, self.entity_description.translation_key
         )
+
+    @property
+    def sourceless(self) -> bool:
+        """ON-2-T5 (0f no. 26, plan 3.16): a reading only the local access had
+        (``local_gap_fill``) without a source once the local access is gone
+        (``lost_gap_source``), as after a reload or new start."""
+        return lost_gap_source(self.coordinator, self.entity_description.resource_path)
 
     @property
     def available(self) -> bool:

@@ -508,7 +508,7 @@ passt: [Welcher Zugang passt zu mir?](access-guide.de.md).
 | Weg | Werte | Änderungen | Gateways |
 | --- | --- | --- | --- |
 | **App-Konto und lokaler Zugang** | gepaarte Messwerte nach den Regeln oben; alles andere über das App-Konto | über das App-Konto (iCom: siehe [Schreiben](#schreiben)) | K40/K40RF, iCom |
-| **Open Web API und lokaler Zugang** | vom lokalen Zugang nach den Regeln oben; die Open Web API liest ihre Einstellungen und springt für gepaarte Messwerte ein, solange der lokale Zugang ausfällt, höchstens einmal je Hauptintervall | die bis zu 10 Einstellungen der Open Web API; alles andere ist gesperrt über diesen Zugang | K40/K40RF |
+| **Open Web API und lokaler Zugang** | vom lokalen Zugang nach den Regeln oben; die Open Web API liest ihre Einstellungen und springt für gepaarte Messwerte ein, solange der lokale Zugang ausfällt, höchstens einmal je Hauptintervall | die bis zu 10 Einstellungen der Open Web API; alles andere ist gesperrt über diesen Zugang oder ohne Quelle | K40/K40RF |
 | **App-Konto** | über das App-Konto | über das App-Konto | jedes Gateway und Gerät |
 | **Open Web API** | über die Open Web API im Rahmen der Anfragen des Tages des Gateways, Hauptwerte etwa alle 15 Minuten | die bis zu 10 Einstellungen der Open Web API | K30/K30RF, K40/K40RF |
 | **Nur lokaler Zugang** | vom lokalen Zugang | iCom: über den lokalen Zugang; K40/K40RF: keine | K40/K40RF, iCom |

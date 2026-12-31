@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1). ON-2-T2: the hand-over to the Open Web API carries no value of a path it does not offer or refused (K-4, P12, decision A). ON-2-T3: a guard of a heating circuit setting the active access does not deliver (positive list, REFUSED) counts as missing where B-044 releases it, else fail-closed; an offered guard still blocks; OA-ON-2-S01 leaves only entities of undelivered paths to the table.",
+  "note": "Killer mutants of package OA-ON-2 (OA-ON-A P1, P5; AENDERUNGEN 0f no. 26, INV-28/AK-07): a reading only the local access has fills the gap of the cloud with the cloud's entity (no counter, not before the cloud's paths are known, giving way once the cloud delivers the path, with the stored description where it fits, named as local, built with the first build of a view); at a cloud change the view of the old cloud is handed over to the new cloud of the plant, the new source carries its values and shows its controls as usable until its first own cycle, the runtime finds the view a removed binding handed to the new cloud; a reading the local plant view serves alone takes the unit and type of the stored cloud description when its local document has none of its own (plan 3.16), and a later such reading fits the entity; the facts of the notes of an Open Web API access have three states, a fresh provider reports what the store kept for its key epoch (or not known), the store and the connection keep them, and a new key refused in the dialog of an access refused for an hour ends the Open Web API (F-59 b); the recordings sensors of every source carry the unique ID of their gateway and series, so the Open Web API repeats no older sensor (no. 28); ON-2-N1: a hand-over holds each value only within its validity and ends at the latest after HAND_OVER_LIMIT, the carried values end at their validity with a timer of their own and are cleared (RV-ON-2 K-1/K-2, measured with coupled clocks, W-1). ON-2-T2: the hand-over to the Open Web API carries no value of a path it does not offer or refused (K-4, P12, decision A). ON-2-T3: a guard of a heating circuit setting the active access does not deliver (positive list, REFUSED) counts as missing where B-044 releases it, else fail-closed; an offered guard still blocks; OA-ON-2-S01 leaves only entities of undelivered paths to the table. ON-2-T6: the HA chaos model keeps paths and sources in the registers it builds anew and runs a due trailing pass of local readings (P71) before the register of a step (now, the clock stays; M-123 to M-126, M-133); the evidence of a step names the paths the clouds offer and those the local access first read, as the mode harness (M-131, M-132). ON-2-T6 (RV-ON-2 round 6 W-1): M-127 to M-130 hold the bounds of T5 (a configured local access, a path the cloud offers or delivers, only the app hands the row on). ON-2-T7 (RV-ON-2 round 7 W-1): a due pass the model runs between two steps may not withdraw a current reading; one that does fails P1 of the next step (M-134 to M-136). ON-2-T7 (product): a local single entity asked for its unit while Home Assistant registers it again finds the unit stored with its last reading (M-137, M-138). ON-2-T8: M-137 now switches off the lookup of the registry entry by unique ID itself (the native unit also goes through the checked stored shape); M-139/M-140 guard H-1 (the stored unit only where it fits; a unit stored as shown is mapped back to its reported spelling).",
   "mutants": [
     {
       "id": "M-OA-ON-2-1",
@@ -679,6 +679,244 @@
       "replace": "        return path in self.hass.data.get(REFUSED, {}).get(self.gateway.gateway_id, ())\n",
       "killers": [
         "tests/test_oa_on2_write_guards.py::test_oa_on_2_s27_refuses_sees_the_refusals_kept_over_a_new_start"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-118",
+      "description": "ON-2-T5 (MOD-04 deep[4]): a gap value shown under the app's entity is recorded with the app's binding (after the local access is gone and a new start it is a restored placeholder, no object)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "            and _gap_value(source.value, path)\n",
+      "replace": "            and False\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-119",
+      "description": "ON-2-T5: the local binding never takes over the row of a gap value the app's binding wrote",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "            and old.binding_id == take_over\n",
+      "replace": "            and False\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s29_the_local_binding_takes_over_the_row_of_a_gap_value"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-120",
+      "description": "ON-2-T5: the local binding takes over any row the app's binding wrote, also one of another plant",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "            and replace(old, binding_id=item.binding_id) == item\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s29_the_local_binding_takes_over_the_row_of_a_gap_value"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-121",
+      "description": "ON-2-T5 (MOD-04 deep[4] P10): a gap value keeps a source after the local access went (a real object live, a stand-in after a new start)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        showed(path) is True\n        and path not in coordinator.resources\n",
+      "replace": "        False\n        and path not in coordinator.resources\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-122",
+      "description": "ON-2-T5: a view forgets which paths it showed from the local access (a gap value keeps a source after the local access went)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        self._gaps_shown.update(gaps)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-123",
+      "description": "ON-2-T6 (MOD-04): a register the model builds anew (_strip) drops the paths and sources of the entities (P1 cannot tell a reading only the local access had)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        register.devices,\n        {key: path for key, path in register.paths.items() if key not in entity_ids},\n        {key: kind for key, kind in register.sources.items() if key not in entity_ids},\n    )\n",
+      "replace": "        register.devices,\n    )\n",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s30_a_register_built_anew_keeps_paths_and_sources"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-124",
+      "description": "ON-2-T6 (MOD-04): the register before a step with the last real objects (with_last_objects) drops the paths and sources",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return replace(before, states=states)\n",
+      "replace": "        return Register(before.entities, states, before.devices)\n",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s30_a_register_built_anew_keeps_paths_and_sources"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-125",
+      "description": "ON-2-T6 (MOD-04 deep[4]): observe takes the register of a step while a trailing pass of local readings (P71) is due (it shows a value the integration already withdrew)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        await self.due_local_pass()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s33_a_due_local_pass_runs_before_the_register[True]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-126",
+      "description": "ON-2-T6 (MOD-04 deep[4]): the model never sees a due trailing pass of local readings (P71)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    return getattr(pacer, \"waiting\", False) is True\n",
+      "replace": "    return False\n",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s33_a_due_local_pass_runs_before_the_register[True]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-127",
+      "description": "ON-2-T6 (RV-ON-2 round 6 W-1 a): a gap value loses its source also while a local access is configured (an outage, the access back)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        or selection.has_configured_local_access\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s35_only_a_gap_value_no_source_delivers_has_none",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s36_a_local_outage_leaves_a_gap_value_its_source",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s34_a_gap_value_is_live_again_with_the_local_access_back[AL-A-AL-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-128",
+      "description": "ON-2-T6 (W-1 b): a gap value whose path the cloud offers (resources) still counts as without a source",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        and path not in coordinator.resources\n        and path not in (coordinator.data or {})\n",
+      "replace": "        and path not in (coordinator.data or {})\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s35_only_a_gap_value_no_source_delivers_has_none"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-129",
+      "description": "ON-2-T6 (W-1 b): a gap value whose path the cloud delivers (data) still counts as without a source",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        and path not in (coordinator.data or {})\n    )\n",
+      "replace": "    )\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s35_only_a_gap_value_no_source_delivers_has_none"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-130",
+      "description": "ON-2-T6 (W-1 c): not only the app hands the row of a gap value to the local binding (O records it with the local binding too)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "            source.carried\n            and _gap_value(source.value, path)\n",
+      "replace": "            _gap_value(source.value, path)\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s37_only_the_app_hands_the_row_of_a_gap_value_on[OL]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-131",
+      "description": "ON-2-T6 (MOD-04): the evidence of a step of the model lacks the paths the test clouds offer (P1 passes the loss of every value of the local access)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            evidence.cloud_paths = self.cloud_paths()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s38_observe_gathers_the_paths_of_the_step"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-132",
+      "description": "ON-2-T6 (MOD-04): the evidence of a step of the model lacks the paths the local access first read in it (a gap value made by the slow local reads counts as a new row)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            evidence.gap_reads = _paths(self.local.reads[read:]) - _paths(\n                self.local.reads[:read]\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s38_observe_gathers_the_paths_of_the_step"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-133",
+      "description": "ON-2-T6 (MOD-04 deep[4]): observe cancels a due trailing pass of local readings (P71) but does not run it",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    cancel()\n    pacer._due()\n",
+      "replace": "    cancel()\n",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s33_a_due_local_pass_runs_before_the_register[True]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-134",
+      "description": "ON-2-T7 (RV-ON-2 round 7 W-1): a trailing pass of local readings (P71) withdraws the current readings of the local single entities of its paths (must fail P1 of the model, not pass between two steps)",
+      "file": "custom_components/bosch_buderus_heating/local_pacing.py",
+      "search": "            self._start(paths)\n        except Exception as error:\n",
+      "replace": "            selection = self._run.__self__.local_selection\n            selection._pass = {(\"local_only_reading\", path): None for path in paths}\n            try:\n                self._start(paths)\n            finally:\n                selection._pass = None\n        except Exception as error:\n",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s40_a_due_pass_of_the_integration_keeps_current_readings"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-135",
+      "description": "ON-2-T7: the model does not note an entity a due pass withdrew a current reading from",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self.withdrawn.extend(\n            entity_id\n            for entity_id in sorted(current)\n            if self._state_of(entity_id) == STATE_UNAVAILABLE\n        )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s39_a_due_pass_may_not_withdraw_a_current_reading[True]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-136",
+      "description": "ON-2-T7: the machine lets a withdrawn current reading of a due pass pass (P1)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                not withdrawn,\n                f\"before {start}: {step}: a due pass of local readings withdrew \"",
+      "replace": "                True,\n                f\"before {start}: {step}: a due pass of local readings withdrew \"",
+      "killers": [
+        "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s39_a_due_pass_may_not_withdraw_a_current_reading[True]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-137",
+      "description": "ON-2-T7 (8C-c): while Home Assistant registers a local single entity again, its registry entry is not looked up by its unique ID (the unit stored with the last reading is lost; the registry entry and its stand-in lose the unit, % -> None)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "        if entry is None and self.hass is not None and self.unique_id is not None:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s42_the_stored_unit_counts_before_the_entity_has_its_entry[none]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s41_a_local_single_entity_keeps_its_unit_when_the_app_joins"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-138",
+      "description": "ON-2-T7 (8C-c, OA-U-24): while Home Assistant registers a local single entity again, the stored unit is looked for only on the entity's own entry (none yet): neither without a reading nor for a cloud reading without a unit does it count",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "        it fits this entity's quantity; None otherwise.\"\"\"\n        entry = self._registry_row()\n",
+      "replace": "        it fits this entity's quantity; None otherwise.\"\"\"\n        entry = self.registry_entry\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s42_the_stored_unit_counts_before_the_entity_has_its_entry[cloud]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s42_the_stored_unit_counts_before_the_entity_has_its_entry[none]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-139",
+      "description": "ON-2-T8 (H-1, 8C-c): the unit stored with the last reading counts without checking that it fits the entity's quantity (a temperature unit on the compressor power)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "        if self._held_unit is None and (stored := self._stored_shape()) is not None:\n            # The unit stored with the last reading before a restart (8C-c),\n            # only where it fits this entity's quantity.\n            self._held_unit = stored[0]\n",
+      "replace": "        if self._held_unit is None and (entry := self._registry_row()) is not None:\n            stored = entry.options.get(OPTIONS_KEY)\n            unit = stored.get(NATIVE_UNIT) if stored is not None else None\n            self._held_unit = unit if isinstance(unit, str) else None\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s43_a_stored_unit_counts_only_where_it_fits[foreign]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-140",
+      "description": "ON-2-T8 (H-1, 8C-c, OA-U-24): a unit stored as Home Assistant shows it is checked as if reported (\"L/h\" does not fit a flow): the stored flow unit is lost",
+      "file": "custom_components/bosch_buderus_heating/local_only.py",
+      "search": "    return unit_and_class(definition, _REPORTED_UNITS.get(unit, unit))\n",
+      "replace": "    return unit_and_class(definition, unit)\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s43_a_stored_unit_counts_only_where_it_fits[flow]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s43_a_stored_unit_counts_only_where_it_fits[flow_cloud]"
       ]
     }
   ]

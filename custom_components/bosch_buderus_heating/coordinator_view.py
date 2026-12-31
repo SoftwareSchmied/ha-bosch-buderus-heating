@@ -120,6 +120,9 @@ class CoordinatorView(Protocol):
     # cloud coordinator (``local_gap_fill``; read by the sensor platforms),
     # and the stored descriptions they take where they fit.
     local_gaps: Callable[[], dict[str, ResourceSnapshot]]
+    # ON-2-T5: whether such a coordinator showed the reading of a path from
+    # the local access alone since it was built (``lost_gap_source``).
+    showed_local_gap: Callable[[str], bool]
     inventory: DiscoveryInventory | None
     # ON-2-T3: the paths the access of a cloud coordinator refused (the Open
     # Web API, REFUSED); read by the guards of a write (``write_guards``).

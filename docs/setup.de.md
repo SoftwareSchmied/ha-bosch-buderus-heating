@@ -672,7 +672,7 @@ Was das Entfernen bewirkt und was nicht:
   bedient nur K30/K30RF- und K40/K40RF-Gateways. Sie liest seltener als das
   App-Konto, weil alle Programme mit eigenem Schlüssel am selben Gateway seine
   Anfragen des Tages teilen, und sie ändert bis zu 10 Haupteinstellungen;
-  Zeitprogramme und Urlaube sind über diesen Zugang gesperrt
+  Zeitprogramme und Urlaube sind darunter nicht verfügbar
   ([Grenzen der Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder)).
 - **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration eine
   Verbindungsklasse, und diese Integration ist als *Cloud-Abfrage* (cloud
@@ -965,7 +965,8 @@ Cloud um eine Pause gebeten hat: Warte und wähle dann **OK**.
 ### Open Web API
 
 Ein abgelehnter Schlüssel, ein Schlüssel, der kein Gateway erreicht, Werte, die
-pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, oder
+pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, eine
+Entität, die unter der Open Web API nicht verfügbar ist, oder
 **nächste Änderung ab** mit einer Uhrzeit: Ursachen und was hilft, stehen unter
 [Fehlerbilder](open-web-api.de.md#fehlerbilder). Ein abgelaufener oder
 widerrufener Schlüssel zeigt **Open Web API: neuer Schlüssel nötig**

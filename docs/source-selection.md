@@ -453,7 +453,7 @@ Together with the local access this makes five ways. Which one suits a system:
 | Way | Values | Changes | Gateways |
 | --- | --- | --- | --- |
 | **App account and local access** | paired readings by the rules above; everything else through the app account | through the app account (iCom: see [Writes](#writes)) | K40/K40RF, iCom |
-| **Open Web API and local access** | from the local access, by the rules above; the Open Web API reads its settings and stands in for paired readings while the local access is down, at most once per main interval | the up to 10 settings of the Open Web API; everything else is not changeable through this access | K40/K40RF |
+| **Open Web API and local access** | from the local access, by the rules above; the Open Web API reads its settings and stands in for paired readings while the local access is down, at most once per main interval | the up to 10 settings of the Open Web API; everything else is not changeable through this access or has no source | K40/K40RF |
 | **App account** | through the app account | through the app account | every gateway and device |
 | **Open Web API** | through the Open Web API within the daily requests of the gateway, main values about every 15 minutes | the up to 10 settings of the Open Web API | K30/K30RF, K40/K40RF |
 | **Local access only** | from the local access | iCom: through the local access; K40/K40RF: none | K40/K40RF, iCom |

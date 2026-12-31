@@ -2,7 +2,8 @@
 an earlier test (OA-T1d-S29; no method of an ended harness either,
 OA-T1d-S30 in tests/test_mode_harness.py), none in a cache of one entry of
 Home Assistant (OA-T1d-S34) or a weak registry of the integration
-(OA-T1d-S35). Each kept the whole
+(OA-T1d-S35); the cleanup of the mocks of the test plugin takes hold
+(OA-T1d-S36). Each kept the whole
 runtime of its test (entities, coordinators, recordings, stores) until the
 worker ended; the workers of a full suite grew to 2.4 to 4.8 GB, and the
 out-of-memory killer ended runs on 29 and 30 Dec 2026."""
@@ -12,17 +13,23 @@ from __future__ import annotations
 import gc
 from unittest.mock import Mock
 
+from homeassistant import loader
+from homeassistant.components.network import util as network_util
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import aiohttp_client
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import translation as translation_helper
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.bosch_buderus_heating import derived_defrost, plant_inputs
+from custom_components.bosch_buderus_heating.const import DOMAIN
 from tests.conftest import (
     forget_resolver_calls,
     forget_singleton_caches,
+    forget_source_ip_calls,
     forget_stopped_registries,
+    forget_translation_calls,
     singleton_caches,
     weak_registries,
 )
@@ -109,3 +116,47 @@ async def test_oa_t1d_s35_a_weak_registry_drops_the_entries_of_a_stopped_home_as
         assert derived_defrost._MONITORS.get(running) is held_running
     finally:
         derived_defrost._MONITORS.pop(running, None)
+
+
+async def test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold(
+    hass, enable_custom_integrations
+) -> None:
+    """OA-T1d-S36 (RV-OA-T1d-N7 a): the cleanup of the translation mock and of
+    the mock of the source address takes hold, so a change of the test plugin
+    cannot switch it off unseen (forget_translation_calls and
+    forget_source_ip_calls skip what is no mock and keep only calls of four
+    arguments). The plugin wraps the reading of the component strings in a
+    mock that notes this Home Assistant with each call (hass, languages,
+    components, integrations); after the cleanup no call holds it, and the
+    components and the file path of each integration stay for the eviction
+    at the end of the module. The mock of the source address notes this Home
+    Assistant with each call; after the cleanup its calls are gone and its
+    answer stays."""
+    strings = translation_helper._async_get_component_strings
+    assert isinstance(strings, Mock), "the plugin no longer wraps the strings"
+    cache = translation_helper._async_get_translations_cache(hass).cache_data
+    for loaded in cache.loaded.values():
+        loaded.discard(DOMAIN)
+    mark = len(strings.mock_calls)
+    await translation_helper.async_get_translations(hass, "en", "entity", {DOMAIN})
+    asked = [entry for entry in strings.mock_calls[mark:] if DOMAIN in entry.args[2]]
+    assert asked, strings.mock_calls[mark:]
+    assert all(entry.args[0] is hass and len(entry.args) == 4 for entry in asked)
+    integration = await loader.async_get_integration(hass, DOMAIN)
+    forget_translation_calls()
+    assert not [
+        entry for entry in strings.mock_calls if any(arg is hass for arg in entry.args)
+    ]
+    kept = [entry for entry in strings.mock_calls if DOMAIN in entry.args[2]]
+    assert kept, strings.mock_calls
+    assert all(
+        entry.args[3][DOMAIN].file_path == integration.file_path for entry in kept
+    )
+    source_ip = network_util.async_get_source_ip
+    assert isinstance(source_ip, Mock), "the plugin no longer mocks the address"
+    answer = source_ip.return_value
+    source_ip(hass)
+    assert source_ip.call_args_list[-1].args == (hass,)
+    forget_source_ip_calls()
+    assert source_ip.call_args_list == []
+    assert source_ip.return_value is answer

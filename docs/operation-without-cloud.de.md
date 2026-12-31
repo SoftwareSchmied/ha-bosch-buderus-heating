@@ -33,9 +33,10 @@ Werte, und der andere Weg übernimmt, wenn der erste sie nicht annehmen kann
 
 Mit **Open Web API und lokalem Zugang** (K40/K40RF) kommen die Werte vom
 lokalen Zugang, und bis zu 10 Einstellungen werden über die Open Web API
-geändert; Zeitprogramme, Urlaube und die übrigen Einstellungen sind über diesen
-Zugang gesperrt ([Einstellungen, die du ändern
-kannst](open-web-api.de.md#einstellungen-die-du-ändern-kannst)).
+geändert; Zeitprogramme, Urlaube und die übrigen Einstellungen lassen sich
+darüber nicht ändern ([Einstellungen, die du ändern
+kannst](open-web-api.de.md#einstellungen-die-du-ändern-kannst) sagt, welche
+davon sichtbar bleiben).
 
 Ohne die Cloud (ausgeschaltet, neue Anmeldung nötig, pausiert, durch ein
 Ratenlimit begrenzt oder nicht erreichbar) zeigt eine Anlage mit lokalem Zugang

@@ -60,6 +60,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .legacy_holidays import reported_holiday
+from .local_gap_fill import lost_gap_source
 from .operation_setpoints import is_operation_setpoints
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
@@ -769,6 +770,12 @@ class BoschBuderusBinarySensor(
             coordinator, description.resource_path, display_name
         )
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{description.key}"
+
+    @property
+    def sourceless(self) -> bool:
+        """ON-2-T5 (0f no. 26, plan 3.16): a reading only the local access had
+        without a source once the local access is gone (``lost_gap_source``)."""
+        return lost_gap_source(self.coordinator, self.entity_description.resource_path)
 
     @property
     def available(self) -> bool:
