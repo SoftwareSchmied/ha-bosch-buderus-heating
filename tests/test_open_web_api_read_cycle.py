@@ -1747,3 +1747,137 @@ async def test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing(
     assert refusals.kept == {}
     assert coordinator._doubtful == set(described)
     assert set(described) <= set(discovered)
+
+
+# ============================================================ TOR-Z2
+MODE = "/heatingCircuits/hc1/operationMode"
+SETPOINT = "/heatingCircuits/hc1/manualRoomSetpoint"
+NOTIFICATIONS = "/notifications"
+# The available tokens of a gateway header that put the gate in each level.
+LEVEL_BUDGETS = {Level.NORMAL: 1000, Level.LOW: 220, Level.CRITICAL: 100}
+LEVELS = pytest.mark.parametrize("level", list(LEVEL_BUDGETS))
+
+
+class _OwaPlantCoordinator(OpenWebApiCoordinator):
+    """The coordinator of the Open Web API on the anonymized plant, built
+    like the plant's own: its steps around the requests the gate classifies
+    (INV-36), with only what they read of the binding."""
+
+    _plan = O_PLAN
+
+    def __init__(self, *args: Any) -> None:
+        self._views = None
+        self._view_read_only = False
+        self._owa_source = SimpleNamespace(
+            connection=SimpleNamespace(permission="unknown", gate=None)
+        )
+        self._answered_at = {}
+        BoschBuderusDataUpdateCoordinator.__init__(self, *args)
+        runtime = SimpleNamespace(connection_phase=lambda _connection: None)
+        self.source = SimpleNamespace(
+            current=lambda: True,
+            connection=SimpleNamespace(runtime=runtime, connection_id="owa"),
+        )
+
+
+@contextmanager
+def classified_plant(
+    hass: HomeAssistant, clock: Clock, level: Level
+) -> Iterator[tuple[Any, Cloud, list[tuple[float, Purpose, tuple[str, ...]]]]]:
+    """The gated plant (``owa_plant``) with the coordinator of the Open Web
+    API in ``level``; the gate pauses the gateway for 300 s (a 429)."""
+    with (
+        patch(
+            "tests.test_cloud_outages_plant.BoschBuderusDataUpdateCoordinator",
+            _OwaPlantCoordinator,
+        ),
+        owa_plant(hass, clock, gated=True) as (coordinator, cloud, sent),
+    ):
+        gated = coordinator.client.get_resources_bulk.side_effect
+
+        async def bulk(
+            gateway: str, paths: Any, subset: Subset = Subset.ALL, **_options: Any
+        ) -> Any:
+            return await gated(gateway, paths, subset)
+
+        coordinator.client.get_resources_bulk.side_effect = bulk
+        known(cloud.gate, LEVEL_BUDGETS[level], "gateway-1")
+        assert cloud.gate.level("gateway-1") is level
+        cloud.gate.observe("gateway-1", {"retry-after": "5"}, 429)
+        assert cloud.gate.paused_until("gateway-1") is not None
+        yield coordinator, cloud, sent
+
+
+@LEVELS
+async def test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure(
+    hass: HomeAssistant, level: Level
+) -> None:
+    """TOR-Z2 Z2-T1 (INV-36, P93): the search for a setpoint after a change
+    of the mode asks as the new check after a refusal in every level; the
+    gate holds it back in its pause: no failure of the reading, the next
+    wait asks again and reads it once the pause is over."""
+    clock = Clock()
+
+    async def wait(seconds: float) -> None:
+        clock.now += seconds
+
+    with (
+        classified_plant(hass, clock, level) as (coordinator, cloud, sent),
+        patch.object(_plant_clock, "_recovery_wait", wait),
+        patch.object(_plant_clock, "MANUAL_SETPOINT_RETRY_DELAYS", (3.0, 400.0)),
+    ):
+        assert coordinator.data[MODE].resource.value == "manual"
+        del coordinator.data[SETPOINT]
+        await coordinator._async_recover_manual_setpoint(MODE, SETPOINT)
+        assert [(purpose, paths) for purpose, _subset, paths in cloud.subsets] == [
+            (Purpose.PROBE_RECOVERY, (SETPOINT,))
+        ] * 2
+        assert [paths for _time, _purpose, paths in sent] == [(SETPOINT,)]
+        assert "request_failed" not in str(coordinator.capability_metrics(SETPOINT))
+        assert coordinator.data[SETPOINT].available
+        assert cloud.gate.unclassified == 0
+        await coordinator.async_shutdown()
+
+
+@LEVELS
+async def test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, level: Level
+) -> None:
+    """TOR-Z2 Z2-T2 (INV-36, X55): the probe of the fault sources after the
+    discovery and their later read ask as settings in every level, the only
+    requests of that cycle (the discovery's own carry their purpose); the
+    gate holds the probe back in its pause: no warning, the sources wait,
+    and the later read gets them once the pause is over."""
+    clock = Clock()
+    caplog.set_level(logging.WARNING, logger=INTEGRATION)
+    with classified_plant(hass, clock, level) as (coordinator, cloud, sent):
+        found = {
+            path: resource
+            for path, resource in coordinator.resources.items()
+            if path != NOTIFICATIONS
+        }
+
+        async def discover(**_options: Any) -> dict[str, Resource]:
+            return dict(found)
+
+        coordinator._discover_resources = discover
+        await coordinator._async_discover_data()
+        assert not [
+            record
+            for record in caplog.records
+            if "fault-resource discovery failed" in record.getMessage()
+        ]
+        waiting = coordinator._fault_candidates_pending
+        assert NOTIFICATIONS in waiting
+        assert sent == []
+        clock.now += 301.0
+        await coordinator._async_read_fault_candidates(dict(coordinator.data))
+        assert [(purpose, paths) for _time, purpose, paths in sent] == [
+            (Purpose.POLL_SETTINGS, waiting)
+        ]
+        assert {purpose for purpose, _subset, _paths in cloud.subsets} == {
+            Purpose.POLL_SETTINGS
+        }
+        assert NOTIFICATIONS in coordinator.resources
+        assert cloud.gate.unclassified == 0
+        await coordinator.async_shutdown()

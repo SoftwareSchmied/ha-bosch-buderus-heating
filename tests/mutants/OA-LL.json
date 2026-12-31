@@ -938,6 +938,66 @@
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing",
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing"
       ]
+    },
+    {
+      "id": "M-OA-LL-86",
+      "description": "TOR-Z2 (INV-36): the probe of the fault sources after the discovery asks without a purpose (unclassified, held back in the levels low and critical)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            data = await super()._async_discover_data(**options)\n",
+      "replace": "        if True:\n            data = await super()._async_discover_data(**options)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+      ]
+    },
+    {
+      "id": "M-OA-LL-87",
+      "description": "TOR-Z2 (INV-36): the later read of the fault sources asks without a purpose (unclassified)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            await super()._async_read_fault_candidates(snapshots)\n",
+      "replace": "        if True:\n            await super()._async_read_fault_candidates(snapshots)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88",
+      "description": "TOR-Z2 (INV-36, P93): the search for a setpoint after a change of the mode asks without a purpose (unclassified)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(SETPOINT_SEARCH):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-89",
+      "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                    except RequestDeferred:\n                        continue  # held back, not sent: the next wait asks again\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-90",
+      "description": "TOR-Z2 (INV-36): a probe of the fault sources the gate held back logs the warning of a failed discovery of the fault sources",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                if not isinstance(err, RequestDeferred):  # held back: no failure\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+      ]
+    },
+    {
+      "id": "M-OA-LL-91",
+      "description": "TOR-Z2 (INV-36, X55): fault sources whose probe the gate held back no longer wait for a later read",
+      "file": "custom_components/bosch_buderus_heating/cloud_results.py",
+      "search": "    if isinstance(error, RequestDeferred):\n        return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+      ]
     }
   ]
 }

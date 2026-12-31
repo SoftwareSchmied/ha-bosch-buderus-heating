@@ -17,6 +17,7 @@ from .pointt.exceptions import (
     NotFoundWave,
     ProtocolError,
     RefusalWave,
+    RequestDeferred,
     RequestTimeout,
     ServiceUnavailable,
     TransportError,
@@ -230,7 +231,10 @@ def _rate_limited_paths(
 def _unanswered_request(error: PointTError) -> bool:
     """X55: a request that got no answer for its readings: a timeout, no
     connection, a server error, a rate limit or an answer that could not be
-    read. An explicit client error is an answer."""
+    read; also one the request gate held back, never sent (INV-36). An
+    explicit client error is an answer."""
+    if isinstance(error, RequestDeferred):
+        return True
     status = error.status if isinstance(error, UnexpectedHttpStatus) else None
     return isinstance(error, TransportError | ProtocolError) and not (
         _explicit_client_error(status)
