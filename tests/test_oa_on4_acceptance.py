@@ -1040,3 +1040,105 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         later = len(harness.simulator.journal)
         await harness.advance(3600, step=300)
         assert {path: n for path, n in asked(later).items() if path != SUPPLY} == {}
+
+
+async def test_oa_on_4_s20_a_paired_reading_is_refused_by_its_first_own_404(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-ON-4-S20 (0f Nr. 31, 33; RV-OA-LL round 13): after a change
+    from AL to OL the start reads skip the heat demand, a paired reading the
+    local access gives, and the discovery leaves it as found by its stored
+    description although the Open Web API of the test plant refuses it. The
+    order is fixed: the source sees the local inventory only once its second
+    source (after the first complete discovery) built its read plan, so no
+    later plan reads it at its start (before, whether its refusal was seen
+    within the hour hung on that order). The first refusal of its own reading
+    refuses it: it is asked by the discovery and by that reading, then no
+    more. The refusal is kept over a new start of Home Assistant and nothing
+    asks it before a day has passed. A day later it is asked again; the
+    simulator now has it: it is no longer refused and the cloud's reading is
+    there. (The gap fill of Nr. 26 shows a current local reading meanwhile;
+    the harness reads the heat demand locally too seldom to check it here.)"""
+    monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
+    sources: list[Any] = []
+    changed: list[bool] = []
+    built = managed_open_web_api.OpenWebApiCoordinator.__init__
+
+    def build(self: Any, *args: Any, **kwargs: Any) -> None:
+        built(self, *args, **kwargs)
+        if changed:
+            sources.append(self)
+
+    monkeypatch.setattr(managed_open_web_api.OpenWebApiCoordinator, "__init__", build)
+    access = managed_open_web_api.OpenWebApiSource
+    published, skipped = access.local_published, access.local_skipped
+
+    def held() -> bool:
+        return bool(changed) and len(sources) < 2
+
+    monkeypatch.setattr(
+        access, "local_published", lambda self: not held() and published(self)
+    )
+    monkeypatch.setattr(
+        access,
+        "local_skipped",
+        lambda self, gateway, resources=None: (
+            frozenset() if held() else skipped(self, gateway, resources)
+        ),
+    )
+    harness = mode_harness(
+        hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        assert harness.entry is not None
+        entry_id = harness.entry.entry_id
+        await harness.advance(300, step=60)
+        start = len(harness.simulator.journal)
+        changed.append(True)
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        await harness.advance(3600, step=60)
+
+        def asked(since: int) -> list[float]:
+            return [
+                entry.monotonic
+                for entry in harness.simulator.journal[since:]
+                if entry.resource == DEMAND or DEMAND in entry.paths
+            ]
+
+        assert len(sources) == 2  # the order is fixed: no third plan
+        assert DEMAND in hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        assert len(asked(start)) == 2, asked(start)
+        inventory = inventory_of(hass, entry_id)
+        assert DEMAND in inventory.refused(GATEWAY_ID)
+        # A new start of Home Assistant: the last writes, then an empty memory.
+        await hass.config_entries.async_unload(entry_id)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+        hass.data.pop(managed_open_web_api.REFUSED)
+        hass.data.pop(_INVENTORIES)
+        await harness.fresh_budget()
+        restart = len(harness.simulator.journal)
+        mark = harness.counts()
+        assert await hass.config_entries.async_setup(entry_id)
+        await harness.settle(mark)
+        assert DEMAND in hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        await harness.advance(3 * 3600, step=300)
+        assert asked(restart) == []
+        # A day later (the inventory's times are moved back by a day); the
+        # simulator now has the heat demand.
+        inventory = inventory_of(hass, entry_id)
+        day_ago = dt_util.utcnow() - timedelta(days=1, minutes=1)
+        inventory.note_refused(GATEWAY_ID, inventory.refused(GATEWAY_ID), at=day_ago)
+        harness.simulator.gateway.add(DEMAND_DOCUMENT)
+        again = len(harness.simulator.journal)
+        await harness.advance(4 * 3600, step=300)
+        assert asked(again)
+        assert DEMAND not in hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        assert DEMAND not in inventory.refused(GATEWAY_ID)
+        coordinator = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
+        assert coordinator.data[DEMAND].available  # the cloud's reading

@@ -739,6 +739,79 @@
       "killers": [
         "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
       ]
+    },
+    {
+      "id": "M-OA-LL-67",
+      "description": "a path the Open Web API never answered in this source is refused only by the old rule (a doubtful path read now): a paired reading the discovery leaves as found by its stored description is not refused by the 404 of its own reading (0f Nr. 31, 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    or (read_now and path not in self._cloud_answered)\n",
+      "replace": "                    or (read_now and path in self._doubtful)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s20_a_paired_reading_is_refused_by_its_first_own_404",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-68",
+      "description": "any available snapshot read in the cycle counts as an answer of the Open Web API, also a stored description standing for a find or a local reading: a cycle without cloud answers refuses, and the paired reading counts as answered (0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if snapshot.source not in _NO_CLOUD_ANSWER:\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-69",
+      "description": "the real finds of the running discovery do not count as answered paths: a path the discovery found is refused by a later 404 as never answered (RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._cloud_answered.update(resources)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404"
+      ]
+    },
+    {
+      "id": "M-OA-LL-70",
+      "description": "the finds of the running discovery are no answer of the Open Web API in their cycle: a refusal in a discovery cycle with finds waits as doubtful (0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._found_now = self._found_now or bool(resources)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-71",
+      "description": "the finds of a discovery count as an answer also in every later cycle: a cycle without any answer refuses (a disturbance, 0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        answered, self._found_now = self._found_now, False\n",
+      "replace": "        answered = self._found_now\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-72",
+      "description": "a local reading counts as an answer of the Open Web API: a cycle with only local readings refuses (a disturbance, 0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "_NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY, SnapshotSource.LOCAL})\n",
+      "replace": "_NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY})\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-73",
+      "description": "a path the Open Web API answered in a cycle is not kept as answered: its later 404 refuses it as a path never read instead of failing as a known reading (RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    self._cloud_answered.add(path)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
     }
   ]
 }

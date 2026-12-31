@@ -73,6 +73,7 @@ from .coordinator import (
     _CLOUD_COPY_IN_USE,
     POLL_DUE_TOLERANCE_SECONDS,
     IdleAfterFailure,
+    SnapshotSource,
 )
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
@@ -212,6 +213,10 @@ _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
 # RV-OA-LL round 12 (0f Nr. 33): a refused path is asked again once this
 # long after its last refusal.
 REFUSAL_RETRY: Final = timedelta(hours=24)
+# RV-OA-LL round 13: snapshots that are no answer of the Open Web API in a
+# cycle: a stored description standing for a find (the discovery reports its
+# real finds, _discovery_answered) and a reading of the local access.
+_NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY, SnapshotSource.LOCAL})
 
 
 def source_offered() -> bool:
@@ -915,6 +920,11 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._requery_added: set[str] = set()
         # Paths refused in a cycle without any answer (a disturbance?).
         self._doubtful: set[str] = set()
+        # RV-OA-LL round 13: the paths the Open Web API answered in this
+        # source, and whether the running discovery found any since the last
+        # cycle.
+        self._cloud_answered: set[str] = set()
+        self._found_now = False
         self._built_counts = source.plan_counts(gateway)
         self._plan = source.read_plan(gateway, self._built_counts)
         self._plan_quota = source.connection.quota(gateway.gateway_id)
@@ -1488,6 +1498,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         now = _plant_clock.monotonic()
         for path in resources:
             self._answered_at.setdefault(path, now)
+        self._cloud_answered.update(resources)
+        self._found_now = self._found_now or bool(resources)
 
     async def _async_discover_data(self, **options: Any) -> Any:
         """OA-LL-N2: the readings of a discovery count with the time of their
@@ -1580,24 +1592,32 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         reading answered (many refusals at once with no answer are a
         disturbance, not a day-long refusal: those paths wait for a cycle
         with answers, ``_doubtful``); it is kept with its time over a new
-        start of Home Assistant."""
+        start of Home Assistant. Round 13: "answered" and "not read yet" go
+        by the answers of the Open Web API in this source, not by the snapshot
+        being available: a path the discovery leaves as found by its stored
+        description (in OL a paired reading the local access gives, which the
+        start reads skip) is refused by the first refusal of its own reading
+        (0f Nr. 31, 33); one the Open Web API answered before fails as a known
+        reading."""
         if not isinstance(data, Mapping) or self.inventory is None:
             return
         gateway_id = self.gateway.gateway_id
         refused = self._refused()
         candidates = []
-        answered = False
+        answered, self._found_now = self._found_now, False
         for path, snapshot in data.items():
             old = before.get(path)
             read_now = old is None or snapshot.last_attempt != old.last_attempt
             if snapshot.available and read_now:
-                answered = True
+                if snapshot.source not in _NO_CLOUD_ANSWER:
+                    answered = True
+                    self._cloud_answered.add(path)
                 self._doubtful.discard(path)
             elif (
                 old is not None
                 and (
                     old.last_error_category == "startup_inventory"
-                    or (path in self._doubtful and read_now)
+                    or (read_now and path not in self._cloud_answered)
                 )
                 and snapshot.last_error_category in _REFUSALS
                 and self.inventory.origin(gateway_id, path) is None

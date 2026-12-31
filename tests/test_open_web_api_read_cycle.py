@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.bosch_buderus_heating import coordinator as _plant_clock
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+    SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     ORIGIN_OPEN_WEB_API,
@@ -1072,6 +1073,9 @@ def _refusing_coordinator(
     coordinator._requeried = {}
     coordinator._requery_added = set()
     coordinator._doubtful = set()
+    coordinator._cloud_answered = set()
+    coordinator._found_now = False
+    coordinator._answered_at = {}
     coordinator._refused_loaded = False
     coordinator._capability_metrics = {}
     coordinator._poll_group = lambda _resource: PollGroup.SLOW
@@ -1082,10 +1086,17 @@ def _refusing_coordinator(
 
 
 def _snapshot(
-    category: str | None, *, available: bool = False, attempt: int = 0
+    category: str | None,
+    *,
+    available: bool = False,
+    attempt: int = 0,
+    source: SnapshotSource = SnapshotSource.BATCH,
 ) -> Any:
     return SimpleNamespace(
-        last_error_category=category, available=available, last_attempt=attempt
+        last_error_category=category,
+        available=available,
+        last_attempt=attempt,
+        source=source,
     )
 
 
@@ -1094,17 +1105,21 @@ ANSWERED = "/dhwCircuits/dhw1/actualTemp"
 
 
 @pytest.mark.parametrize(
-    ("before", "after", "origin", "refused"),
+    ("before", "after", "origin", "answered_before", "refused"),
     [
-        ("startup_inventory", "http_404", None, True),
-        ("startup_inventory", "http_403", None, True),
-        ("startup_inventory", "http_406", None, True),
+        ("startup_inventory", "http_404", None, False, True),
+        ("startup_inventory", "http_403", None, False, True),
+        ("startup_inventory", "http_406", None, False, True),
         # Its own reading before: a 404 is a failure of a known reading.
-        (None, "http_404", None, False),
+        (None, "http_404", None, True, False),
+        # RV-OA-LL round 13: found only by its stored description, never
+        # answered by the Open Web API: its first refusal counts.
+        (None, "http_404", None, False, True),
         # The Open Web API described it itself: its 404 counts as usual.
-        ("startup_inventory", "http_404", ORIGIN_OPEN_WEB_API, False),
+        ("startup_inventory", "http_404", ORIGIN_OPEN_WEB_API, False, False),
         # No refusal: a server error stays a failure.
-        ("startup_inventory", "http_500", None, False),
+        ("startup_inventory", "http_500", None, False, False),
+        (None, "http_500", None, False, False),
     ],
 )
 def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
@@ -1112,6 +1127,7 @@ def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
     before: str | None,
     after: str,
     origin: str | None,
+    answered_before: bool,
     refused: bool,
 ) -> None:
     """OA-LL-S16 (OA-ON-2-S03): after a change from the app the first cycle
@@ -1123,6 +1139,10 @@ def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
     the failed reading stays what it is (no value is made up)."""
     monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
     coordinator = _refusing_coordinator({APP_ONLY: origin})
+    if answered_before:
+        coordinator._note_refused(
+            {}, {APP_ONLY: _snapshot(None, available=True, attempt=0)}
+        )
     failed = _snapshot(after, attempt=1)
     answer = _snapshot(None, available=True, attempt=1)
     data = {APP_ONLY: failed, ANSWERED: answer}
@@ -1380,3 +1400,109 @@ def test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day(
     assert coordinator._refused() == set()
     assert refusals.kept == {}
     assert APP_ONLY in coordinator.resources
+
+
+# RV-OA-LL round 13: in OL a paired reading the local access gives (the start
+# reads skip it, the discovery leaves it as found by its stored description),
+# a path the discovery found and another path.
+PAIRED_PATH = "/heatSources/actualHeatDemand"
+FOUND = "/heatSources/returnTemperature"
+OTHER = "/system/sensors/temperatures/outdoor_t1"
+
+
+def test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S25 (0f Nr. 31, 33; RV-OA-LL round 13): the discovery leaves a
+    paired reading as found by its stored description (available, but no
+    answer of the Open Web API). The first refusal of its own reading, in a
+    cycle in which the Open Web API answered another reading, refuses it and
+    keeps it with its time (before, it was refused only by the start reads
+    of a later source, and nothing held over a new start until then). A path
+    the Open Web API answered in this source (a find of the discovery, a
+    reading) fails as a known reading."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator(
+        {PAIRED_PATH: None, FOUND: None, ANSWERED: None}, refusals
+    )
+    # The cycle of the discovery: it found one path, the stored descriptions
+    # stand for the others.
+    coordinator._discovery_answered({FOUND: Resource(path=FOUND)})
+    discovered = {
+        path: _snapshot(
+            None, available=True, attempt=1, source=SnapshotSource.DISCOVERY
+        )
+        for path in (PAIRED_PATH, FOUND, ANSWERED)
+    }
+    coordinator._note_refused(
+        {path: _snapshot("startup_inventory") for path in discovered}, discovered
+    )
+    assert coordinator._refused() == set()
+    assert coordinator._cloud_answered == {FOUND}
+    # A later cycle: both refused, another reading answers.
+    later = {
+        PAIRED_PATH: _snapshot("http_404", attempt=2),
+        FOUND: _snapshot("http_404", attempt=2),
+        ANSWERED: _snapshot(None, available=True, attempt=2),
+    }
+    coordinator._note_refused(discovered, later)
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert set(refusals.kept) == {PAIRED_PATH}
+    assert coordinator._negative_until == {PAIRED_PATH: 4600.0}
+    # The reading that answered before fails as a known reading.
+    third = {
+        **later,
+        ANSWERED: _snapshot("http_404", attempt=3),
+        FOUND: _snapshot(None, available=True, attempt=3),
+    }
+    coordinator._note_refused(later, third)
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert set(refusals.kept) == {PAIRED_PATH}
+
+
+def test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S26 (RV-OA-LL round 12 check 6, round 13): a cycle in which only
+    stored descriptions stand and the local access gives a value has no
+    answer of the Open Web API: a refusal in it is a possible disturbance and
+    waits (an available snapshot is no answer). A find of the running
+    discovery is an answer, for its own cycle only."""
+    monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
+    refusals = _Refusals()
+    coordinator = _refusing_coordinator(
+        {PAIRED_PATH: None, OTHER: None, ANSWERED: None}, refusals
+    )
+    stored = {
+        path: _snapshot(None, available=True, source=SnapshotSource.DISCOVERY)
+        for path in (PAIRED_PATH, OTHER, ANSWERED)
+    }
+    quiet = {
+        PAIRED_PATH: _snapshot("http_404", attempt=1),
+        ANSWERED: _snapshot(
+            None, available=True, attempt=1, source=SnapshotSource.DISCOVERY
+        ),
+        OTHER: _snapshot(None, available=True, attempt=1, source=SnapshotSource.LOCAL),
+    }
+    coordinator._note_refused(stored, quiet)
+    assert coordinator._refused() == set()
+    assert refusals.kept == {}
+    assert coordinator._doubtful == {PAIRED_PATH}
+    # The next cycle: the discovery found a path, the path is refused again.
+    coordinator._discovery_answered({ANSWERED: Resource(path=ANSWERED)})
+    found = {
+        **quiet,
+        PAIRED_PATH: _snapshot("http_404", attempt=2),
+        ANSWERED: _snapshot(
+            None, available=True, attempt=2, source=SnapshotSource.DISCOVERY
+        ),
+    }
+    coordinator._note_refused(quiet, found)
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert set(refusals.kept) == {PAIRED_PATH}
+    # A cycle after it without an answer: another refusal waits again.
+    after = {**found, OTHER: _snapshot("http_404", attempt=3)}
+    coordinator._note_refused(found, after)
+    assert coordinator._refused() == {PAIRED_PATH}
+    assert coordinator._doubtful == {OTHER}
