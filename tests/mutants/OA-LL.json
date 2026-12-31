@@ -942,11 +942,12 @@
     {
       "id": "M-OA-LL-86",
       "description": "TOR-Z2 (INV-36): the probe of the fault sources after the discovery asks without a purpose (unclassified, held back in the levels low and critical)",
-      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            data = await super()._async_discover_data(**options)\n",
-      "replace": "        if True:\n            data = await super()._async_discover_data(**options)\n",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                with request_purpose(Purpose.POLL_SETTINGS):  # INV-36: /notifications\n",
+      "replace": "                if True:\n",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure"
       ]
     },
     {
@@ -956,7 +957,9 @@
       "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            await super()._async_read_fault_candidates(snapshots)\n",
       "replace": "        if True:\n            await super()._async_read_fault_candidates(snapshots)\n",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
       ]
     },
     {
@@ -966,7 +969,9 @@
       "search": "        with request_purpose(SETPOINT_SEARCH):\n",
       "replace": "        if True:\n",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
       ]
     },
     {
@@ -976,7 +981,9 @@
       "search": "                    except RequestDeferred:\n                        continue  # held back, not sent: the next wait asks again\n",
       "replace": "",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
       ]
     },
     {
@@ -986,7 +993,9 @@
       "search": "                if not isinstance(err, RequestDeferred):  # held back: no failure\n",
       "replace": "                if True:\n",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
       ]
     },
     {
@@ -996,7 +1005,39 @@
       "search": "    if isinstance(error, RequestDeferred):\n        return True\n",
       "replace": "",
       "killers": [
-        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later"
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-92",
+      "description": "N17 (0f Nr. 31, P12): a path the discovery left in doubt (a wave) shows the app's stored description as an available reading until its own reading",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path in (self._doubtful - self._cloud_answered).intersection(data):\n",
+      "replace": "        for path in ():\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value"
+      ]
+    },
+    {
+      "id": "M-OA-LL-93",
+      "description": "N17 (0f Nr. 31): the doubt about a path belongs to one source: the next source of the binding takes the stored description for a find",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(\n            gateway.gateway_id, set()\n        )\n",
+      "replace": "        self._doubtful = set()\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value"
+      ]
+    },
+    {
+      "id": "M-OA-LL-94",
+      "description": "RV-OA-LL round 16 (spin guard): a publication whose next change is the one the expiry timer looks at wakes the timer (every local reading woke it)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/service.py",
+      "search": "        if self._next_change + RENEW_MARGIN < self._expiry_at:\n",
+      "replace": "        if self._next_change < self._expiry_at:\n",
+      "killers": [
+        "tests/test_local_access_robustness.py::test_a_publication_without_an_earlier_change_lets_the_timer_sleep"
       ]
     }
   ]

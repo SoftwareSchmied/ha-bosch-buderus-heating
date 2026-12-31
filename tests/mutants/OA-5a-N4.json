@@ -262,8 +262,8 @@
       "id": "M-OA-5a-117",
       "description": "round N2: the deadlines after a discovery stay at its end (the main readings wait up to the length of the discovery longer)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        data = await super()._async_discover_data(**options)\n        self._deadlines_from_answers()\n",
-      "replace": "        data = await super()._async_discover_data(**options)\n",
+      "search": "        self._deadlines_from_answers()\n        return data\n",
+      "replace": "        return data\n",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
       ]
