@@ -152,6 +152,7 @@ from custom_components.bosch_buderus_heating.recordings import (
 from custom_components.bosch_buderus_heating.save_rules import checked_save
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import until
+from tests.helpers.coupled_time import coupled_time
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import HOT_GAS, ReadClient, probe_exchange
 from tests.helpers.old_code_process import load_fixture
@@ -669,6 +670,11 @@ class ShortWaitBridge(LoopBridge):
             remaining -= part
 
 
+# Less than any wait of a timer: what the test clock may lie off a moment it
+# was moved to (float seconds, clocked_time_change).
+_CLOCK_SLACK: Final = timedelta(milliseconds=1)
+
+
 def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]:
     """async_track_time_change of the recordings manager on the test clock
     and its date: the hourly run (at its minute of the hour, Home
@@ -695,7 +701,10 @@ def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]
             )
             if hour is not None:
                 due = due.replace(hour=int(hour))
-            while due <= now:
+            # Fired at its moment, the clock may show it a microsecond early
+            # (float seconds): that moment is not due again (the ordered
+            # bridge ran the hourly run twice, OA-T1d-S38).
+            while due <= now + _CLOCK_SLACK:
                 due += timedelta(hours=1 if hour is None else 24)
             timers.append(clock.call_later((due - now).total_seconds(), fire))
 
@@ -917,6 +926,12 @@ class ModeHarness:
                 stack.enter_context(
                     _attribute(managed_open_web_api, "source_offered", lambda: True)
                 )
+            # Home Assistant's time and its point-in-time timers on the test
+            # time of the bridge, as on a running system: a cloud reading
+            # outlives its validity, a timer fires at its moment (OA-T1d-N7
+            # part 2; tests/helpers/coupled_time.py). The bridge is looked up
+            # at each call (a long run puts in its own before the start).
+            stack.enter_context(coupled_time(lambda: self.bridge))
             yield
 
     def _counted_refresh(self) -> Callable[..., Any]:

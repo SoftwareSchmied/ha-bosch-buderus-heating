@@ -23,7 +23,7 @@ import threading
 import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
 from unittest.mock import patch
@@ -33,6 +33,7 @@ import pytest
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
+    async_track_point_in_utc_time,
     async_track_state_change_event,
     async_track_time_interval,
 )
@@ -44,6 +45,7 @@ from custom_components.bosch_buderus_heating import (
     managed_open_web_api,
     writes,
 )
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating.access_types import inventory_family
 from custom_components.bosch_buderus_heating.configuration import ConfigurationError
 from custom_components.bosch_buderus_heating.connection_inventory import RetainedEntity
@@ -2154,6 +2156,40 @@ def _local(entry: JournalEntry) -> datetime:
     return dt_util.as_local(dt_util.utc_from_timestamp(entry.wall))
 
 
+async def test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock(
+    hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any
+) -> None:
+    """OA-T1d-S37 (N7 part 2, RV-ON-2 W-1): in every harness Home Assistant's
+    time follows the test time of the bridge (dt_util.utcnow and the time the
+    coordinator stamps a cloud reading with), and a point-in-time timer of
+    Home Assistant fires at its moment of the test time: one set at 60 s for
+    120 s later fires at 180 s (with Home Assistant's time alone it counted
+    its delay from time.time and fired 60 s late, at 420 s in ON-2)."""
+    harness = mode_harness(hass, "A", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        begin = dt_util.utcnow()
+        started = harness.bridge.elapsed
+        await harness.advance(60, step=60)
+        assert dt_util.utcnow() - begin == timedelta(seconds=60)
+        assert coordinator_module.datetime.now(UTC) == dt_util.utcnow()
+        fired: list[float] = []
+        set_at = harness.bridge.elapsed
+
+        @callback
+        def note(_now: datetime) -> None:
+            fired.append(harness.bridge.elapsed)
+
+        async_track_point_in_utc_time(
+            hass, note, dt_util.utcnow() + timedelta(seconds=120)
+        )
+        await harness.advance(300, step=60)
+        assert set_at - started == 60
+        # Within the real time between the timer's reckoning and its note by
+        # the bridge (measured 0.2 ms).
+        assert fired == [pytest.approx(set_at + 120, abs=0.01)], fired
+
+
 async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
     hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any
 ) -> None:
@@ -2171,9 +2207,10 @@ async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
         start = dt_util.as_local(harness.clock.now())
         first = start.date()
         until = datetime.combine(first + timedelta(days=1), time(2), start.tzinfo)
-        # Steps of ten minutes: a run starts at the end of the step its
-        # minute falls in.
-        await harness.advance((until - start).total_seconds(), step=600)
+        # Steps of twenty minutes from the full hour: a run starts at the end
+        # of the step its minute falls in, and the minute of the runs (20)
+        # is the end of a step (TL-20: 13.9 s alone in steps of ten minutes).
+        await harness.advance((until - start).total_seconds(), step=1200)
         journal = harness.simulator.journal
         series = [e.resource for e in recordings_read(journal, first)]
         assert series, "the start read no recordings"
@@ -2195,7 +2232,7 @@ async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
         assert len(hourly) >= 8, hourly
         for day in (first + timedelta(days=1), first + timedelta(days=2)):
             if day > until.date():
-                await harness.advance(24 * 3600, step=600)
+                await harness.advance(24 * 3600, step=1200)
             reads = recordings_read(journal, day)
             assert sorted(e.resource for e in reads) == sorted(set(series)), reads
             assert len(reads) <= plan.reads_per_day
@@ -2213,6 +2250,35 @@ async def test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date(
         assert len(recordings_read(journal, first + timedelta(days=1))) == len(
             set(series)
         )
+
+
+async def test_oa_t1d_s38_the_hourly_run_of_the_recordings_starts_at_its_minute(
+    hass: Any, enable_custom_integrations: Any, hass_storage: Any, tmp_path: Any
+) -> None:
+    """OA-T1d-S38 (N7 part 2, RV-OA-T1d-N7 b): the hourly run of the
+    recordings starts at its minute of the test clock to the second (each
+    timer at its own test time). Home Assistant's own tracker would plan it
+    on Home Assistant's time, which starts at the real time and so lies off
+    the test clock by the seconds and minutes of the start; OA-T1d-S11 runs
+    in steps of twenty minutes and cannot see that."""
+    harness = mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(1800, step=60)
+        hourly = [
+            dt_util.as_local(dt_util.utc_from_timestamp(run["at"]))
+            for manager in harness.recordings_managers
+            for run in manager.runs
+            if run["reason"] == "hourly"
+        ]
+    # One run, at its minute to the millisecond (the clock moves in float
+    # seconds: it may show the moment a microsecond early).
+    assert len(hourly) == 1, hourly
+    (at,) = hourly
+    due = at.replace(minute=OPEN_WEB_API_RECORDINGS.run_minute, second=0, microsecond=0)
+    assert abs((at - due).total_seconds()) < 0.001, hourly
 
 
 async def test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back(

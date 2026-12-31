@@ -4,7 +4,8 @@ G-W5, plan 8.1 "Budget-Laeufe").
 A long run is the mode harness of OA-T1c (tests/helpers/mode_harness.py):
 one config entry in O or OL with its coordinator, the simulator of OA-T0
 (tests/helpers/open_web_api_server.py) and Home Assistant's timers on one
-test clock (SteadyClock with LoopBridge); nothing goes to a network and
+test clock (SteadyClock with LoopBridge, Home Assistant's time with it,
+tests/helpers/coupled_time.py); nothing goes to a network and
 nothing waits in real time. The source of the Open Web API stays dark until
 OA-ON (managed_open_web_api.source_offered); a long run switches it on for
 the test only, as tests/test_open_web_api_source.py does. Nothing of the
@@ -676,7 +677,8 @@ async def long_run(
     ``own_task`` the harness starts and stops in a task of its own (the
     measure of a blockade leaves out the steps of the test itself).
     ``prepare`` sees the harness once its bridge is final, before it starts
-    (OA-P-19: the time of Home Assistant follows the test clock)."""
+    (Home Assistant's time follows the test clock in every harness,
+    tests/helpers/coupled_time.py)."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     harness = long_run_harness(
         hass,
