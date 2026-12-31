@@ -30,7 +30,7 @@ from unittest.mock import patch
 
 import aiohttp
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
@@ -1555,6 +1555,24 @@ async def test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose(
         unclassified = harness.unclassified()
     assert booked > 0, "the gate admitted nothing"
     assert unclassified == 0, unclassified
+
+
+async def test_oa_on_3_s09_the_open_web_api_shows_the_heat_demand(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-3-S09 (OA-ON P1b): the Open Web API of the test plant offers
+    /heatSources/actualHeatDemand (the example document of its spec), so a
+    plant on the Open Web API alone shows the heat demand. Without the
+    document the reading is excused in the rows of the table (the offer of
+    the test cloud is the yardstick of H-1), so this checks it directly."""
+    demand = "sensor.heating_heat_generator_current_heat_demand"
+    async with mode_harness(
+        hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
+    ) as harness:
+        await harness.advance(600, step=60)
+        state = hass.states.get(demand)
+    assert state is not None, demand
+    assert state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN), state
 
 
 # ------------------------------------------------------ OA-T-29 (INV-28)

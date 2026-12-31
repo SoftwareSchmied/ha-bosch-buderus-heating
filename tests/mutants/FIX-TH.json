@@ -158,8 +158,8 @@
       "id": "M-FIX-TH-17",
       "description": "the gate keeps the system clock (as before part B)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.clock})\n",
-      "replace": "        return _OPEN_WEB_API_GATE(*args, **kwargs)\n",
+      "search": "        gate = _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.gate_clock})\n",
+      "replace": "        gate = _OPEN_WEB_API_GATE(*args, **kwargs)\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock"
       ]
@@ -168,8 +168,8 @@
       "id": "M-FIX-TH-17-1",
       "description": "the gate runs on a clock of its own, not the harness clock",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.clock})\n",
-      "replace": "        return _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": SteadyClock()})\n",
+      "search": "        gate = _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": self.gate_clock})\n",
+      "replace": "        gate = _OPEN_WEB_API_GATE(*args, **{**kwargs, \"clock\": SteadyClock()})\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock"
       ]

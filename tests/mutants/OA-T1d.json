@@ -179,8 +179,8 @@
       "id": "M-OA-T1d-18",
       "description": "the matrix with the source on runs with the source dark",
       "file": "tests/helpers/mode_harness.py",
-      "search": "            if self.source_on:\n",
-      "replace": "            if False:\n",
+      "search": "                    managed_open_web_api, \"source_offered\", lambda: self.source_on\n",
+      "replace": "                    managed_open_web_api, \"source_offered\", lambda: False\n",
       "killers": [
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T02-OA-T-02-L-OL]"
       ]

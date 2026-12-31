@@ -37,7 +37,7 @@
       "description": "H-1 product, lost direction: a path the Open Web API delivers (the outdoor temperature) counts as refused, its entity goes unavailable",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
       "search": "        refused = known.setdefault(self.gateway.gateway_id, set())\n",
-      "replace": "        refused = known.setdefault(\n            self.gateway.gateway_id, {\"/system/sensors/temperatures/outdoor_t1\"}\n        )\n",
+      "replace": "        refused = known.setdefault(self.gateway.gateway_id, set())\n        refused.add(\"/system/sensors/temperatures/outdoor_t1\")\n",
       "killers": [
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
       ]
@@ -69,8 +69,7 @@
       "search": "        self.simulator.gateway.add(HEAT_DEMAND_DOCUMENT)\n",
       "replace": "",
       "killers": [
-        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T04-OA-T-04-L-O]",
-        "tests/test_mode_harness.py::test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on[T04-OA-T-04-L-O]"
+        "tests/test_mode_harness.py::test_oa_on_3_s09_the_open_web_api_shows_the_heat_demand"
       ]
     },
     {
@@ -137,7 +136,7 @@
       "id": "M-ON3-14",
       "description": "P9 takes every refused call for a finding again, also one refused with a translated message (the write limit of the Open Web API)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        and not (\n            server is None\n            and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
+      "search": "        and not (\n            server is None and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
@@ -155,10 +154,10 @@
     },
     {
       "id": "M-ON3-16",
-      "description": "INV-36 (OA-TOR-Z2 undone): the probe of the fault sources after the discovery asks without a purpose",
-      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            data = await super()._async_discover_data(**options)\n",
-      "replace": "        if True:\n            data = await super()._async_discover_data(**options)\n",
+      "description": "INV-36 (OA-TOR-Z2 undone): the readings of the running cycle of the Open Web API ask without a purpose (the main and slow readings in O and OL)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        with request_purpose(purpose), reading(mark):\n",
+      "replace": "        with reading(mark):\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
       ]

@@ -137,8 +137,8 @@
       "id": "M-OA-T1c-14",
       "description": "the table marks no change as growing (an added access counts as new IDs)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "            any(step.startswith(\"add_\") for step in item[\"steps\"]),\n",
-      "replace": "            False,\n",
+      "search": "            grows=any(step.startswith(\"add_\") for step in item[\"steps\"]),\n",
+      "replace": "            grows=False,\n",
       "killers": [
         "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T01-OA-T-01-L-AL]"
       ]

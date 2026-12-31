@@ -228,8 +228,8 @@
       "id": "M-OA-MOD4-23",
       "description": "the down phase of an outage is not checked",
       "file": "tests/models/ha_chaos.py",
-      "search": "        self.verify(state.mode, f\"{step} (down)\", down, named, DOWN_CHECKS)\n",
-      "replace": "        self.verify(state.mode, f\"{step} (down)\", down, named, ())\n",
+      "search": "        self.verify(state.mode, f\"{step} (down)\", down, down_named, DOWN_CHECKS)\n",
+      "replace": "        self.verify(state.mode, f\"{step} (down)\", down, down_named, ())\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_an_outage_that_loses_an_entity_fails_p1[down]"
       ]
