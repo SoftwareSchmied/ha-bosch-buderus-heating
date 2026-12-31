@@ -1176,21 +1176,23 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discove
         assert coordinator.data[DEMAND].available  # the cloud's reading
 
 
-async def test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value(
+async def test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OA-ON-4-S21 (0f Nr. 26, 31, P12; RV-OA-LL round 16): as S20,
-    but the refusal the discovery gets lies in a wave (X150, judged like a
-    power cut): it refuses nothing, the heat demand waits in doubt, also
-    for the second source of the binding, and its entity never shows the
-    app's stored description as an available reading (before it did for
-    about 40 minutes, until the refusal of its own reading); a current
-    local reading is shown. The first refusal of its own reading refuses
-    it, with no request more than before."""
+    """OA-ON-4-S21 (0f Nr. 26, 27, 31, P12; RV-OA-LL rounds 16 and 17): as
+    S20, but the refusal the discovery gets lies in a wave (X150, judged
+    like a power cut): it refuses nothing, the heat demand waits in doubt,
+    also for the second source of the binding. Like a value held in a wave
+    its entity shows the app's value (the one carried over, else the stored
+    description) at most one validity from the beginning of the doubt, never
+    later (before round 16 it did for about 40 minutes, until the refusal of
+    its own reading); a current local reading comes first (Nr. 26). The
+    first refusal of its own reading refuses it, with no request more than
+    before."""
     sources, changed = plan_after_first_discovery(monkeypatch)
     judged = managed_open_web_api.judged_refusals
 
@@ -1202,6 +1204,9 @@ async def test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value(
     harness = mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
+    # As in S20: the Open Web API of the harness offers the heat demand (OA-ON
+    # P1b); here it refuses it.
+    harness.simulator.gateway.drop(DEMAND)
     async with harness:
         await harness.advance(300, step=60)
         start = len(harness.simulator.journal)
@@ -1230,10 +1235,157 @@ async def test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value(
             if DEMAND in local:
                 assert shown is not None and shown.source is SnapshotSource.LOCAL
                 local_shown += 1
-            else:  # never the app's stored description as a reading (P12)
-                assert shown is None or not shown.available, shown
+            elif shown is not None and shown.available:
+                # The app's value, held from the doubt on within its validity.
+                doubts = hass.data.get(managed_open_web_api.DOUBTFUL, {})
+                since = doubts.get(GATEWAY_ID, {}).get(DEMAND)
+                assert since is not None, shown
+                limit = source.validity_limit(replace(shown, last_success=since))
+                assert limit is not None, shown
+                assert dt_util.utcnow() - since <= limit, (shown, since, limit)
         assert len(sources) == 2
         assert local_shown
         # Its own reading asked it once and refused it.
         assert len(asked()) == 2, asked()
         assert DEMAND in refused[GATEWAY_ID]
+
+
+# The entities a wave in the first discovery after a cloud change from A or AL
+# left without a value (RV-OA-LL round 17, W-1: up to 63 minutes in O, 38 in
+# OL), though the Open Web API of the harness offers their paths.
+WAVE_HELD: Final = (
+    "climate.heating_heating_circuit_1",
+    "water_heater.heating_hot_water_1",
+    "number.heating_heating_circuit_1_manual_setpoint",
+    "number.heating_hot_water_1_extra_hot_water_duration",
+    "select.heating_heat_pump_auxiliary_heater_operation_mode",
+    "select.heating_heating_circuit_1_operating_mode",
+    "select.heating_hot_water_1_operating_mode",
+    "switch.heating_hot_water_1_extra_hot_water",
+    "switch.heating_system_away_mode",
+    "sensor.heating_system_outdoor_temperature",
+    "sensor.heating_hot_water_1_hot_water_temperature",
+    "sensor.heating_heat_pump_return_to_the_heat_source",
+    "sensor.heating_heat_pump_system_pressure",
+    "sensor.heating_heat_pump_current_heat_demand",
+    "sensor.heating_heat_pump_operating_time_cooling",
+    "sensor.heating_heat_pump_operating_time_heating",
+    "sensor.heating_heat_pump_operating_time_hot_water",
+    "sensor.heating_heat_pump_operating_time_total",
+    "sensor.heating_heat_pump_total_electric_auxiliary_heater_consumption",
+    "sensor.heating_heat_pump_total_electricity_consumption",
+    "sensor.heating_heat_pump_total_environmental_energy_calculated",
+    "sensor.heating_heat_pump_total_heat_produced",
+    "sensor.heating_heat_pump_total_heat_pump_electricity_consumption",
+)
+
+
+@pytest.mark.parametrize("start", ["A", "AL"])
+async def test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    start: str,
+) -> None:
+    """OA-ON-4-S22 (X150, K-4, 0f Nr. 27 and 31; RV-OA-LL round 17): a wave
+    of 404 answers (every document of the gateway but the basic information
+    and the recordings) for the first five minutes of a cloud change from A
+    to O and from AL to OL. The first discovery judges the refusals of the
+    wave as doubtful, not as refused: a doubtful path keeps its value (the
+    app's view carried over, else the stored description) until the end of
+    its validity from the beginning of the doubt, and the second source of
+    the binding takes the carried values of the first on. None of the
+    entities that showed a value before the change goes unavailable in the
+    90 minutes after it (before round 17's fix none of WAVE_HELD showed one
+    for 18 to 63 minutes). The fault entities, which blink for one cycle at
+    the start of a source also without a wave, and the readings of the Open
+    Web API alone, which the wave hides from the first discovery, are not
+    part of WAVE_HELD."""
+    harness = mode_harness(
+        hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        await harness.advance(300, step=60)
+
+        def gaps() -> set[str]:
+            return {
+                entity_id
+                for entity_id in WAVE_HELD
+                if (state := hass.states.get(entity_id)) is None
+                or state.state == STATE_UNAVAILABLE
+            }
+
+        assert not gaps(), gaps()
+        gateway = harness.simulator.gateway
+        saved = set(gateway.missing)
+        gateway.missing |= {
+            path
+            for path in gateway.documents
+            if not path.startswith("/recordings") and path != "/system/basicInfo"
+        }
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == ("O" if start == "A" else "OL")
+        doubted: set[str] = set()
+        found: dict[str, list[int]] = {}
+        for minute in range(1, 91):
+            await harness.advance(60, step=60)
+            if minute == 5:
+                gateway.missing = saved
+            doubted |= set(hass.data[managed_open_web_api.DOUBTFUL][GATEWAY_ID])
+            for entity_id in gaps():
+                found.setdefault(entity_id, []).append(minute)
+        assert PRESSURE in doubted, sorted(doubted)
+        assert not found, found
+
+
+# The readings the Open Web API of the harness lacks (404) that the app's view
+# carries over (OA-ON-3 finding B3).
+LACKED: Final = (
+    "/heatSources/actualModulation",
+    "/heatSources/actualSupplyTemperature",
+    "/dhwCircuits/dhw1/overallStatus",
+)
+
+
+async def test_oa_on_4_s23_a_carried_value_ends_with_the_first_refusal(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+) -> None:
+    """OA-ON-4-S23 (0f Nr. 27, K-4; OA-ON-3 finding B3): a plant had the
+    Open Web API beside the local access, then the local access alone, then
+    the app beside it, then the app alone, and Home Assistant reloaded the
+    entry. On the cloud change to the Open
+    Web API the discovery is not due (the inventory of the plant is
+    complete), so the refusals of the readings its gateway lacks come from
+    the first cycle. The app's values carried over show until then and not
+    a cycle longer: every refusal (of the discovery or of a cycle) ends the
+    carried value of its path (before, the app's value stayed up to seven
+    minutes, to the end of its validity)."""
+    harness = mode_harness(
+        hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    async with harness:
+        await harness.advance(300, step=60)
+        for step in ("remove_open_web_api", "add_app", "remove_local"):
+            await harness.run_step(step)
+            await harness.advance(120, step=60)
+        await harness.reload_and_restart(("reload",))
+        await harness.advance(120, step=60)
+        assert harness.current_mode() == "A"
+        await harness.run_step("cloud_change_to_open_web_api")
+        source = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
+        for path in LACKED:
+            shown = source.display_snapshot(path)
+            assert shown is not None and shown.available, (path, shown)
+            assert shown.source is SnapshotSource.BATCH, (path, shown)
+        refused = hass.data[managed_open_web_api.REFUSED]
+        for _ in range(10):
+            await harness.advance(60, step=60)
+            source = harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]
+            for path in LACKED:
+                assert path in refused[GATEWAY_ID], path
+                shown = source.display_snapshot(path)
+                assert shown is None or not shown.available, (path, shown)

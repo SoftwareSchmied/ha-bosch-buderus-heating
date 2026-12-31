@@ -575,8 +575,8 @@
       "id": "M-OA-ON-2-107",
       "description": "ON-2-T2 K-4 (P12): the hand-over carries the values of all paths of the app's view again, also of paths the Open Web API does not offer or refused",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        super().carry_over(previous)\n        if not self._carried:\n            return\n",
-      "replace": "        super().carry_over(previous)\n        return\n",
+      "search": "        if not self._carried:\n            return\n        refused = self._refused()\n",
+      "replace": "        return\n        refused = self._refused()\n",
       "killers": [
         "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s23_no_value_of_a_path_the_open_web_api_lacks_is_carried"
       ]
