@@ -688,3 +688,31 @@ async def test_oa_5b_s19_a_held_back_single_read_ends_the_existing_discovery() -
         )
     assert client.single == ["/system/a"]
     assert report.stop_reason == "deferred"
+
+
+async def test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for(
+    open_web_api, session
+) -> None:
+    """OA-LL-S30 (RV-OA-LL round 14, H-2): a run reports the leaves the Open
+    Web API refused (403, 404, 406) besides its finds, so the source can
+    judge them like a refusal of its own reading; a leaf with a server error
+    is no refusal (the run asks it again), and no find is a refusal."""
+    sim = open_web_api
+    item = discovery(build(sim, session), sim, MemoryProgress())
+    statuses = {
+        "/heatingCircuits/hc1/operationMode": 404,
+        "/dhwCircuits/dhw1/actualTemp": 403,
+        "/heatSources/actualSupplyTemperature": 406,
+    }
+    sim.gateway.entry_status.update(statuses)
+    result = await item.async_run()
+    assert result.state == "complete"
+    assert set(statuses) <= result.refused
+    assert not result.refused & set(result.found)
+    assert "/heatSources/returnTemperature" in result.found
+    leaf = "/heatSources/returnTemperature"
+    sim.gateway.entry_status[leaf] = 500
+    sim.clock.advance(60)
+    again = await item.async_run(fresh=True)
+    assert (again.state, again.reason) == ("failed", "incomplete")
+    assert leaf not in again.refused

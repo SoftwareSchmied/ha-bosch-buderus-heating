@@ -218,6 +218,9 @@ class DiscoveryResult:
     sent: int = 0
     reason: str | None = None
     shape: PlantShape | None = None
+    # RV-OA-LL round 14: the leaves this run got a refusal for (403, 404,
+    # 406); the source judges them like the refusal of its own reading.
+    refused: set[str] = field(default_factory=set)
 
 
 @dataclass(frozen=True, slots=True)
@@ -582,6 +585,7 @@ class OpenWebApiDiscovery:
                 [path for _part, path in chunk], result, subset=subset
             )
             found += sum(item.resource is not None for item in answered)
+            result.refused.update(item.path for item in answered if _refusal(item))
             final = {item.path for item in answered if _final(item)}
             for part, path in chunk:
                 left[part] -= 1
@@ -648,6 +652,16 @@ def _final(item: BatchItemResult) -> bool:
     if status is None or status in (408, 429):
         return False
     return 400 <= status < 500
+
+
+def _refusal(item: BatchItemResult) -> bool:
+    """Whether an entry is a refusal of the reading (403, 404, 406): no
+    resource and the Open Web API says it does not give the path."""
+    if item.resource is not None:
+        return False
+    if isinstance(item.error, (ResourceNotFound, ResourceForbidden)):
+        return True
+    return item.status in (403, 404, 406)
 
 
 def _expand(template: str, values: Mapping[str, Iterable[str]]) -> list[str]:
