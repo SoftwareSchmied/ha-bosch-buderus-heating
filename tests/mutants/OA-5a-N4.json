@@ -292,8 +292,8 @@
       "id": "M-OA-5a-120",
       "description": "round N2: the answers of an earlier discovery count for the next one",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        self._answered_at = {}\n        data = await super()._async_discover_data(**options)\n",
-      "replace": "        data = await super()._async_discover_data(**options)\n",
+      "search": "        self._answered_at = {}\n",
+      "replace": "",
       "killers": [
         "tests/test_open_web_api_paired_plan.py::test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer"
       ]

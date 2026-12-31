@@ -215,6 +215,9 @@ _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
 # RV-OA-LL round 12 (0f Nr. 33): a refused path is asked again once this
 # long after its last refusal.
 REFUSAL_RETRY: Final = timedelta(hours=24)
+# INV-36: the purpose of the search for a setpoint after a change of the mode
+# (P93): the new check after a refusal; one line to change it.
+SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY
 # RV-OA-LL round 13: snapshots that are no answer of the Open Web API in a
 # cycle: a stored description standing for a find (the discovery reports its
 # real finds, _discovery_answered) and a reading of the local access.
@@ -1561,9 +1564,29 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         discovery moved the first plan reading of the main readings up to
         1455 s after their answer, above 1.1 main intervals)."""
         self._answered_at = {}
-        data = await super()._async_discover_data(**options)
+        # INV-36: the probe of the fault sources after the discovery reads
+        # /notifications, a setting (the discovery's own requests carry
+        # their purpose, set inside).
+        with request_purpose(Purpose.POLL_SETTINGS):
+            data = await super()._async_discover_data(**options)
         self._deadlines_from_answers()
         return data
+
+    async def _async_read_fault_candidates(
+        self, snapshots: dict[str, ResourceSnapshot]
+    ) -> None:
+        """INV-36: the later read of the fault sources (/notifications) is
+        one of the settings, also in the levels low and critical."""
+        with request_purpose(Purpose.POLL_SETTINGS):
+            await super()._async_read_fault_candidates(snapshots)
+
+    async def _async_recover_manual_setpoint(
+        self, mode_path: str, setpoint_path: str
+    ) -> None:
+        """INV-36: the search for a setpoint after a change of the mode (P93)
+        asks again for what the other mode refused (``SETPOINT_SEARCH``)."""
+        with request_purpose(SETPOINT_SEARCH):
+            await super()._async_recover_manual_setpoint(mode_path, setpoint_path)
 
     def _deadlines_from_answers(self) -> None:
         """The deadline of each group: at the latest one interval of the

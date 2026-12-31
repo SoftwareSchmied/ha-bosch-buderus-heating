@@ -1622,8 +1622,9 @@ class BoschBuderusDataUpdateCoordinator(
                         )
                         self._request_reauthentication()
                         return
-                    except PointTError as err:
-                        # Transport problems remain subject to normal polling.
+                    except RequestDeferred:
+                        continue  # held back, not sent: the next wait asks again
+                    except PointTError as err:  # transport: left to normal polling
                         self._record_capability(
                             setpoint_path, _pointt_result(err), SnapshotSource.BATCH
                         )
@@ -1635,8 +1636,7 @@ class BoschBuderusDataUpdateCoordinator(
                         now_monotonic=monotonic(),
                         source=SnapshotSource.BATCH,
                     )
-                    # A targeted read must not clear an unrelated failed main
-                    # cycle or reset the coordinator's normal polling timer.
+                    # A targeted read keeps a failed main cycle and the polling timer.
                     self.data = snapshots
                     self.async_update_listeners()
                     for result in results:
@@ -6039,18 +6039,18 @@ class BoschBuderusDataUpdateCoordinator(
             except AuthenticationError as err:
                 raise ConfigEntryAuthFailed from err
             except PointTError as err:
-                # A rate limit (also one the targeted reads met before): the
-                # fault sources are read after the pause. X55: no answer at
-                # all (a timeout, a server error): read again later.
+                # A rate limit (also of the targeted reads): read after the pause.
+                # X55: no answer (timeout, server error, held back): read later.
                 kept = self._keep_fault_candidates(
                     candidates if _unanswered_request(err) else (),
                     rate_limited=isinstance(err, RateLimited),
                 )
                 self.faults.record_unread_sources(candidates, read_again=bool(kept))
-                _LOGGER.warning(
-                    "Optional PointT fault-resource discovery failed; "
-                    "continuing with the main resource tree"
-                )
+                if not isinstance(err, RequestDeferred):  # held back: no failure
+                    _LOGGER.warning(
+                        "Optional PointT fault-resource discovery failed; "
+                        "continuing with the main resource tree"
+                    )
             else:
                 waiting = self._keep_fault_candidates(
                     _unanswered_candidates(candidates, probe_results),
