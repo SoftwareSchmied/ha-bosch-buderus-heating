@@ -314,6 +314,8 @@ class ManagedPointTCoordinator(
         self._local_pass_context: tuple[bool, bool] | None = None
         # 0f no. 26: the readings only the local access has (per path).
         self._gap_memo: GapMemo = {}
+        # ON-2-T5: the paths this view showed from the local access alone.
+        self._gaps_shown: set[str] = set()
 
     def _counter_origin(self, source: str) -> str | None:
         """B-079 (plan 3.15): the adapter the counters of ``source`` are read
@@ -337,9 +339,18 @@ class ManagedPointTCoordinator(
         selection = self.local_selection
         if selection is None:
             return {}
-        return selection._cached(
+        gaps = selection._cached(
             ("local_gaps", id(self)), lambda: gap_snapshots(self, self._gap_memo)
         )
+        self._gaps_shown.update(gaps)
+        return gaps
+
+    def showed_local_gap(self, path: str) -> bool:
+        """ON-2-T5: whether this view showed the reading of ``path`` from the
+        local access alone (``local_gaps``) since it was built; such an
+        entity is without a source once the local access is gone
+        (``lost_gap_source``)."""
+        return path in self._gaps_shown
 
     def icom_supplement(self, path: str) -> ResourceSnapshot | None:
         """P69, and a reading only the local access has (0f no. 26): its

@@ -680,6 +680,59 @@
       "killers": [
         "tests/test_oa_on2_write_guards.py::test_oa_on_2_s27_refuses_sees_the_refusals_kept_over_a_new_start"
       ]
+    },
+    {
+      "id": "M-OA-ON-2-118",
+      "description": "ON-2-T5 (MOD-04 deep[4]): a gap value shown under the app's entity is recorded with the app's binding (after the local access is gone and a new start it is a restored placeholder, no object)",
+      "file": "custom_components/bosch_buderus_heating/managed_platforms.py",
+      "search": "            and _gap_value(source.value, path)\n",
+      "replace": "            and False\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-119",
+      "description": "ON-2-T5: the local binding never takes over the row of a gap value the app's binding wrote",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "            and old.binding_id == take_over\n",
+      "replace": "            and False\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s29_the_local_binding_takes_over_the_row_of_a_gap_value"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-120",
+      "description": "ON-2-T5: the local binding takes over any row the app's binding wrote, also one of another plant",
+      "file": "custom_components/bosch_buderus_heating/connection_inventory.py",
+      "search": "            and replace(old, binding_id=item.binding_id) == item\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s29_the_local_binding_takes_over_the_row_of_a_gap_value"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-121",
+      "description": "ON-2-T5 (MOD-04 deep[4] P10): a gap value keeps a source after the local access went (a real object live, a stand-in after a new start)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        showed(path) is True\n        and path not in coordinator.resources\n",
+      "replace": "        False\n        and path not in coordinator.resources\n",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-2-122",
+      "description": "ON-2-T5: a view forgets which paths it showed from the local access (a gap value keeps a source after the local access went)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        self._gaps_shown.update(gaps)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-reload]",
+        "tests/test_oa_on2_gap_objects.py::test_oa_on_2_s28_a_gap_value_keeps_its_object_without_the_local_access[AL-A-restart]"
+      ]
     }
   ]
 }

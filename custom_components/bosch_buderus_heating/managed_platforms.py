@@ -96,6 +96,13 @@ class _Attachment:
         self.listeners.clear()
 
 
+def _gap_value(value: object, path: str | None) -> bool:
+    """0f no. 26: whether a cloud view shows the reading of ``path`` from the
+    local access only (``local_gap_fill``); False for any other source."""
+    gaps = getattr(value, "local_gaps", None)
+    return path is not None and callable(gaps) and path in gaps()
+
+
 def _plant_view_of(runtime: object, target_id: str, view: object) -> str | None:
     """K-R2-1 of RV-OA-11b: the plant a view records inventory rows for:
     only the view of a plant from its local readings (``target_views``),
@@ -762,6 +769,17 @@ class _Platform:
         binding = context.runtime.snapshot.bindings[binding_id]
         description = getattr(entity, "entity_description", None)
         path = getattr(description, "resource_path", None)
+        # ON-2-T5 (0f no. 26, plan 3.14): a reading only the local access has,
+        # shown under the app's entity (``local_gap_fill``), is delivered by
+        # the plant's local binding and recorded with it, so after the local
+        # access is gone it still counts as delivered by another source of the
+        # plant (``_carried``): a stand-in, never a restored placeholder.
+        if (
+            source.carried
+            and _gap_value(source.value, path)
+            and self._record_view(entity, binding.target_id, take_over=binding_id)
+        ):
+            return True
         try:
             self.owner.inventory.record(
                 RetainedEntity(
@@ -786,16 +804,21 @@ class _Platform:
             )
         return True
 
-    def _record_view(self, entity: Entity, target_id: str) -> None:
+    def _record_view(
+        self, entity: Entity, target_id: str, *, take_over: str | None = None
+    ) -> bool:
         """K-R2-1 of RV-OA-11b: an entity of the view of a plant from its
         local readings, recorded for the plant with its local binding
         (``ConnectionInventory.record_view``), so after a new start under the
         app it still counts as delivered by another source of the plant
-        (``_carried``). The view's coordinator reads the plant's resources."""
+        (``_carried``). The view's coordinator reads the plant's resources.
+        ON-2-T5: also a gap value shown under the app's entity, whose row
+        the app's binding (``take_over``) may have written. False: the plant
+        has no local binding."""
         assert entity.unique_id is not None
         local = self.owner.connections.plant_access(target_id).local
         if local is None:
-            return
+            return False
         description = getattr(entity, "entity_description", None)
         try:
             self.owner.inventory.record_view(
@@ -809,7 +832,8 @@ class _Platform:
                     inventory_family(LEGACY_CLOUD_ADAPTER) or "",
                     entity.unique_id,
                     getattr(description, "resource_path", None),
-                )
+                ),
+                take_over=take_over,
             )
         except ConfigurationError as error:
             self._record_problem(
@@ -817,6 +841,7 @@ class _Platform:
                 "An entity could not be recorded in the entity inventory; it is "
                 "added anyway",
             )
+        return True
 
     def _record_problem(self, code: str, message: str) -> None:
         if code in self._record_logged:
