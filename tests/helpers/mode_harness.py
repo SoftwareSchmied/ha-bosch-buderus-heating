@@ -670,6 +670,11 @@ class ShortWaitBridge(LoopBridge):
             remaining -= part
 
 
+# Less than any wait of a timer: what the test clock may lie off a moment it
+# was moved to (float seconds, clocked_time_change).
+_CLOCK_SLACK: Final = timedelta(milliseconds=1)
+
+
 def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]:
     """async_track_time_change of the recordings manager on the test clock
     and its date: the hourly run (at its minute of the hour, Home
@@ -696,7 +701,10 @@ def clocked_time_change(clock: SteadyClock) -> Callable[..., Callable[[], None]]
             )
             if hour is not None:
                 due = due.replace(hour=int(hour))
-            while due <= now:
+            # Fired at its moment, the clock may show it a microsecond early
+            # (float seconds): that moment is not due again (the ordered
+            # bridge ran the hourly run twice, OA-T1d-S38).
+            while due <= now + _CLOCK_SLACK:
                 due += timedelta(hours=1 if hour is None else 24)
             timers.append(clock.call_later((due - now).total_seconds(), fire))
 

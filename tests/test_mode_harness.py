@@ -2273,10 +2273,12 @@ async def test_oa_t1d_s38_the_hourly_run_of_the_recordings_starts_at_its_minute(
             for run in manager.runs
             if run["reason"] == "hourly"
         ]
-    assert hourly, "no hourly run within half an hour"
-    assert {(at.minute, at.second) for at in hourly} == {
-        (OPEN_WEB_API_RECORDINGS.run_minute, 0)
-    }, hourly
+    # One run, at its minute to the millisecond (the clock moves in float
+    # seconds: it may show the moment a microsecond early).
+    assert len(hourly) == 1, hourly
+    (at,) = hourly
+    due = at.replace(minute=OPEN_WEB_API_RECORDINGS.run_minute, second=0, microsecond=0)
+    assert abs((at - due).total_seconds()) < 0.001, hourly
 
 
 async def test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back(
