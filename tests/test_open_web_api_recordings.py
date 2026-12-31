@@ -619,6 +619,92 @@ async def test_oa_on_n2_a_to_o_asks_the_series_the_app_refused(
     release()
 
 
+class FirstCycleCoordinator(Coordinator):
+    """A new source before its first cycle: without the cloud until its
+    first update with it (``cycle``), which it tells its listeners."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self.unavailable = True
+        self.listeners: list[Any] = []
+
+    def cloud_unavailable(self) -> bool:
+        return self.unavailable
+
+    def async_add_listener(self, update: Any) -> Any:
+        self.listeners.append(update)
+        return lambda: self.listeners.remove(update)
+
+    def cycle(self) -> None:
+        self.unavailable = False
+        for update in tuple(self.listeners):
+            update()
+
+
+async def test_oa_on_n3_a_start_run_without_the_cloud_runs_after_the_first_cycle(
+    hass: HomeAssistant, open_web_api, session
+) -> None:
+    """ON-N3 point 3 (RV-ON-N2N3, fixed order): the start run of a running
+    manager comes before the first cycle of a new source and finds the cloud
+    unavailable; it runs again after the first update of that source with
+    the cloud and reads, not only with the hourly run up to an hour later.
+    Its listener goes with that run. (Which of the two comes first in the
+    mode harness depends on the Home Assistant release.)"""
+    sim = open_web_api
+    gateway_id = sim.gateway.gateway_id
+    rec = await plant(hass, sim, session)
+    first = rec._test_coordinator  # type: ignore[attr-defined]
+    await rec.async_close()
+    new = FirstCycleCoordinator(hass, rec.entry, first.client, gateway_id)
+    manager = RecordingsManager(hass, rec.entry, gateway_id, now=sim.clock.now)
+    manager.attach(new)
+    hass.data.setdefault(_MANAGERS, {})[(rec.entry.entry_id, gateway_id)] = manager
+    await manager.async_start()
+    release = recordings_view(hass, gateway_id).acquire()
+    sim.journal.clear()
+    await manager.async_run("start")
+    assert manager.runs[-1].get("cloud") == "unavailable", manager.runs
+    assert not recordings_asked(sim) and new.listeners
+    new.cycle()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [run["reason"] for run in manager.runs] == ["start", "start"]
+    assert manager.runs[-1]["outcomes"].get("cloud_ok"), manager.runs[-1]
+    assert recordings_asked(sim) and not new.listeners
+    release()
+    await manager.async_close()
+
+
+async def test_oa_on_n2_a_store_without_the_form_holds_the_apps_refusals(
+    hass: HomeAssistant, hass_storage: dict[str, Any], open_web_api, session
+) -> None:
+    """RV-ON-N2N3 finding 4 (ON-N2): a store of a version before the field
+    (no "cloud_form") holds the app's answers, as only the app read
+    recordings then. After a new start on the app the series it refused
+    (404) are not asked again before RECHECK_MISSING."""
+    sim = open_web_api
+    gateway_id = sim.gateway.gateway_id
+    rec = await plant(hass, sim, session)
+    coordinator = rec._test_coordinator  # type: ignore[attr-defined]
+    app_client = NoAppRecordings()
+    coordinator.read_plan, coordinator.client = APP_READ_PLAN, app_client
+    await rec.async_run("start")
+    assert app_client.asked
+    await rec.async_close()
+    (key,) = [key for key in hass_storage if key.startswith(f"{DOMAIN}.recordings.")]
+    stored = hass_storage[key]["data"]
+    assert stored.pop("cloud_form") == "interval"
+    # The new start reads the store without the field.
+    app_client.asked.clear()
+    again = RecordingsManager(hass, rec.entry, gateway_id, now=sim.clock.now)
+    again.attach(coordinator)
+    hass.data.setdefault(_MANAGERS, {})[(rec.entry.entry_id, gateway_id)] = again
+    await again.async_start(schedule=False)
+    sim.clock.advance(3600)
+    await again.async_run("hourly")
+    assert again.cloud_form == "interval"
+    assert app_client.asked == [], app_client.asked
+
+
 @pytest.mark.parametrize(
     ("day", "slots", "end"),
     [

@@ -1,6 +1,6 @@
 {
   "package": "OA-ON",
-  "note": "Killer mutants of the packages ON-N2 and ON-N3 (OA-ON: recordings after a cloud change, the recordings start run after the first cycle, registered local single entities over a new start of the source). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "note": "Killer mutants of the packages ON-N2 and ON-N3 (OA-ON: recordings after a cloud change, the recordings start run after the first cycle, registered local single entities over a new start of the source, the stored form of the cloud answers). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
   "mutants": [
     {
       "id": "M-OA-ON-23-01",
@@ -19,6 +19,7 @@
       "search": "                self._start_after_cycle(coordinator)\n",
       "replace": "                pass\n",
       "killers": [
+        "tests/test_open_web_api_recordings.py::test_oa_on_n3_a_start_run_without_the_cloud_runs_after_the_first_cycle",
         "tests/test_oa_on_n3.py::test_oa_on_n3_a_to_o_start_run_waits_for_the_first_cycle"
       ]
     },
@@ -30,6 +31,26 @@
       "replace": "            registered: frozenset[str] = frozenset()\n",
       "killers": [
         "tests/test_oa_on_n3.py::test_oa_on_n3_local_single_entity_keeps_its_object_over_a_new_start"
+      ]
+    },
+    {
+      "id": "M-OA-ON-23-04",
+      "description": "RV-ON-N2N3 finding 4: the stored form of the cloud answers is not read (a new start under O forgets the refusals of the Open Web API)",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "            form if form in tuple(RecordingForm) else RecordingForm.INTERVAL.value\n",
+      "replace": "            RecordingForm.INTERVAL.value\n",
+      "killers": [
+        "tests/test_oa_on_n3.py::test_oa_on_n3_o_keeps_the_refusals_of_the_open_web_api_over_a_new_start"
+      ]
+    },
+    {
+      "id": "M-OA-ON-23-05",
+      "description": "RV-ON-N2N3 finding 4: a store without the form is taken for the Open Web API's (a new start on the app forgets the app's refusals)",
+      "file": "custom_components/bosch_buderus_heating/recordings/manager.py",
+      "search": "            form if form in tuple(RecordingForm) else RecordingForm.INTERVAL.value\n",
+      "replace": "            form if form in tuple(RecordingForm) else RecordingForm.SPAN.value\n",
+      "killers": [
+        "tests/test_open_web_api_recordings.py::test_oa_on_n2_a_store_without_the_form_holds_the_apps_refusals"
       ]
     }
   ]
