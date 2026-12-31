@@ -436,8 +436,8 @@
       "id": "M-OA-LL-37",
       "description": "a refusal of a path of the app's description the source had not read yet is forgotten: the path is read again in every interval and after each new start of the source, and its stored description stands for a discovery again, showing the app's old values as a fresh reading (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            refused.update(candidates)\n",
-      "replace": "            pass\n",
+      "search": "        self._refused().update(paths)\n",
+      "replace": "        pass\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
       ]
@@ -659,7 +659,7 @@
       "id": "M-OA-LL-59",
       "description": "a refusal is not kept in the inventory: after a new start of Home Assistant every refused path is asked again and the calculated supply overshoot comes back (0f Nr. 33, RV-OA-LL round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            self.inventory.note_refused(gateway_id, candidates)\n",
+      "search": "        self.inventory.note_refused(self.gateway.gateway_id, paths)\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant",
@@ -714,8 +714,8 @@
       "id": "M-OA-LL-64",
       "description": "refusals in a cycle without any answer (a disturbance) are kept for a day (RV-OA-LL round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if answered:\n            refused.update(candidates)\n",
-      "replace": "        if True:\n            refused.update(candidates)\n",
+      "search": "        if answered:\n            self._refuse(candidates)\n",
+      "replace": "        if True:\n            self._refuse(candidates)\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s21_refusals_without_any_answer_wait_for_a_cycle_with_answers"
       ]
@@ -838,8 +838,8 @@
       "id": "M-OA-LL-76",
       "description": "a refusal of the discovery counts also in a run that found nothing: a disturbance refuses for a day (0f Nr. 33, RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if result.found:\n            self._refused().update(refusals)\n",
-      "replace": "        if True:\n            self._refused().update(refusals)\n",
+      "search": "        if result.found:\n            self._refuse(refusals)\n",
+      "replace": "        if True:\n            self._refuse(refusals)\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
       ]
@@ -900,11 +900,12 @@
       "id": "M-OA-LL-82",
       "description": "a refusal of the discovery leaves the value carried over from the app's view: the app's old value of a refused path is shown up to the limit of the hand-over and stays with a source replaced before it (K-4, P12, RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            if not self._carried.keys().isdisjoint(refusals):\n",
-      "replace": "            if False:\n",
+      "search": "        if not self._carried.keys().isdisjoint(paths):\n",
+      "replace": "        if False:\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered",
-        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s19_carried_values_go_once_the_new_source_read_them"
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s19_carried_values_go_once_the_new_source_read_them",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s23_a_carried_value_ends_with_the_first_refusal"
       ]
     },
     {
@@ -932,7 +933,7 @@
       "id": "M-OA-LL-85",
       "description": "the paths of a wave in the discovery do not wait as doubtful: they are judged by no later cycle with answers (0f Nr. 33, RV-OA-LL round 15 W-1)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        self._doubtful.update(app_paths(waved))\n",
+      "search": "        self._doubt(app_paths(waved))\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing",
@@ -1012,22 +1013,23 @@
     },
     {
       "id": "M-OA-LL-92",
-      "description": "N17 (0f Nr. 31, P12): a path the discovery left in doubt (a wave) shows the app's stored description as an available reading until its own reading",
+      "description": "RV-OA-LL round 17 W-1 (0f Nr. 27, 31; X150): a path the discovery left in doubt (a wave) shows the stored description as a find, not the value carried over from the app's view, and beyond one validity from the beginning of the doubt",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        for path in (self._doubtful - self._cloud_answered).intersection(data):\n",
+      "search": "        for path in (self._doubtful.keys() - self._cloud_answered) & data.keys():\n",
       "replace": "        for path in ():\n",
       "killers": [
-        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value"
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
       ]
     },
     {
       "id": "M-OA-LL-93",
-      "description": "N17 (0f Nr. 31): the doubt about a path belongs to one source: the next source of the binding takes the stored description for a find",
+      "description": "RV-OA-LL round 16 (0f Nr. 31): the doubt about a path belongs to one source: the next source of the binding takes the stored description for a find",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(\n            gateway.gateway_id, set()\n        )\n",
-      "replace": "        self._doubtful = set()\n",
+      "search": "        self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(\n            gateway.gateway_id, {}\n        )\n",
+      "replace": "        self._doubtful = {}\n",
       "killers": [
-        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_never_shows_the_app_value"
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
       ]
     },
     {
@@ -1038,6 +1040,89 @@
       "replace": "        if self._next_change < self._expiry_at:\n",
       "killers": [
         "tests/test_local_access_robustness.py::test_a_publication_without_an_earlier_change_lets_the_timer_sleep"
+      ]
+    },
+    {
+      "id": "M-OA-LL-95",
+      "description": "RV-OA-LL round 17 W-1 (K-4 chain): the second source of the binding does not take over the values the first still carried over: after a cloud change in a wave the entities of the app's view have a gap until the own readings answer",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if chained:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s35_the_next_source_takes_the_carried_values_on"
+      ]
+    },
+    {
+      "id": "M-OA-LL-96",
+      "description": "RV-OA-LL round 17 W-1 (X150): a path in doubt holds no value: after a cloud change in a wave its entity is unavailable until its own reading answers",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if _shows_value(held.resource) and not self._expired(held, now):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-97",
+      "description": "RV-OA-LL round 17 W-1 (0f Nr. 27): a path in doubt holds its value beyond its validity: the app's value of a reading the Open Web API refuses stays until the refusal of its own reading",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if _shows_value(held.resource) and not self._expired(held, now):\n",
+      "replace": "        if _shows_value(held.resource):\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-98",
+      "description": "RV-OA-LL round 17 W-1 (X150): a read in vain of a path in doubt ends the value carried over from the app's view: a gap at the start of the source in a wave",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if path not in self._doubtful or not _shows_value(carried.resource):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-99",
+      "description": "RV-OA-LL round 17 W-1: a value of the energy collections (a list of values) is no value to hold in a wave: the counters have a gap after a cloud change in a wave",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    return holds_value(resource) or bool(resource.has_values and resource.values)\n",
+      "replace": "    return holds_value(resource)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-100",
+      "description": "RV-OA-LL round 17 W-1: a value held in doubt counts as an answer of its own reading and ends the doubt: the app's value shows beyond one validity",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    self._cloud_answered.add(path)\n                    # The doubt ends with an answer of its own reading (not\n                    # with a value held in it, _held_in_doubt).\n                    self._doubtful.pop(path, None)\n",
+      "replace": "                    self._cloud_answered.add(path)\n                self._doubtful.pop(path, None)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-101",
+      "description": "OA-ON-3 finding R12(a) (0f Nr. 32, 33): a registered calculated sensor does not keep the input path of the Open Web API it is made from: it loses its object after a reload once the sensor of the path is deleted",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        re.compile(r\"(/heatSources)/actualSupplyTemperature\"),\n",
+      "replace": "        re.compile(r\"(/heatSources)/actualSupplyTemperatureNone\"),\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-102",
+      "description": "RV-OA-LL round 17 hint H: a change from the app's view keeps the doubt of an earlier source of the Open Web API: its old beginning ends the hold of a new wave at once",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                self._doubtful.clear()\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s35_the_next_source_takes_the_carried_values_on"
       ]
     }
   ]

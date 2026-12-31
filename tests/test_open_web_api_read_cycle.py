@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating import coordinator as _plant_clock
 from custom_components.bosch_buderus_heating import local_gap_fill
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+    ResourceSnapshot,
     SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.discovery_inventory import (
@@ -42,6 +43,9 @@ from custom_components.bosch_buderus_heating.faults import FaultTracker
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
+)
+from custom_components.bosch_buderus_heating.managed_pointt import (
+    ManagedPointTCoordinator,
 )
 from custom_components.bosch_buderus_heating.open_web_api.client import QUERY_PATH
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
@@ -1078,7 +1082,7 @@ def _refusing_coordinator(
     coordinator._refusal_pause = lambda _path, _status: timedelta(hours=1)
     coordinator._requeried = {}
     coordinator._requery_added = set()
-    coordinator._doubtful = set()
+    coordinator._doubtful = {}
     coordinator._cloud_answered = set()
     coordinator._found_now = False
     coordinator._answered_at = {}
@@ -1145,6 +1149,9 @@ def test_oa_ll_s16_a_refused_app_description_is_not_read_again(
     the failed reading stays what it is (no value is made up)."""
     monkeypatch.setattr(_plant_clock, "monotonic", lambda: 1000.0)
     coordinator = _refusing_coordinator({APP_ONLY: origin})
+    # A source that took the refusals of the inventory already (once per
+    # source, _refused): its own refusal counts at once.
+    coordinator._refused()
     if answered_before:
         coordinator._note_refused(
             {}, {APP_ONLY: _snapshot(None, available=True, attempt=0)}
@@ -1347,7 +1354,7 @@ def test_oa_ll_s21_refusals_without_any_answer_wait_for_a_cycle_with_answers(
     )
     assert coordinator._refused() == {APP_ONLY}
     assert set(refusals.kept) == {APP_ONLY}
-    assert coordinator._doubtful == set()
+    assert set(coordinator._doubtful) == set()
 
 
 @pytest.mark.parametrize("stored", [True, False])
@@ -1494,7 +1501,7 @@ def test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle(
     coordinator._note_refused(stored, quiet)
     assert coordinator._refused() == set()
     assert refusals.kept == {}
-    assert coordinator._doubtful == {PAIRED_PATH}
+    assert set(coordinator._doubtful) == {PAIRED_PATH}
     # The next cycle: the discovery found a path, the path is refused again.
     coordinator._discovery_answered({ANSWERED: Resource(path=ANSWERED)})
     found = {
@@ -1511,7 +1518,7 @@ def test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle(
     after = {**found, OTHER: _snapshot("http_404", attempt=3)}
     coordinator._note_refused(found, after)
     assert coordinator._refused() == {PAIRED_PATH}
-    assert coordinator._doubtful == {OTHER}
+    assert set(coordinator._doubtful) == {OTHER}
 
 
 async def test_oa_ll_s27_finds_of_a_failed_cycle_are_no_answer_of_the_next(
@@ -1542,7 +1549,7 @@ async def test_oa_ll_s27_finds_of_a_failed_cycle_are_no_answer_of_the_next(
     await coordinator._async_update_data()
     assert coordinator._refused() == set()
     assert refusals.kept == {}
-    assert coordinator._doubtful == {PAIRED_PATH}
+    assert set(coordinator._doubtful) == {PAIRED_PATH}
 
 
 def _refused_item(path: str) -> BatchItemResult:
@@ -1628,7 +1635,7 @@ async def test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered(
     _refusing_discovery(coordinator, (), {OTHER})
     discovered = await coordinator._discover_resources()
     assert coordinator._refused() == {PAIRED_PATH}
-    assert coordinator._doubtful == {OTHER}
+    assert set(coordinator._doubtful) == {OTHER}
     assert OTHER in discovered
 
 
@@ -1697,7 +1704,7 @@ async def test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing(
     discovered = await coordinator._discover_resources()
     assert coordinator._refused() == set()
     assert refusals.kept == {}
-    assert coordinator._doubtful == set(wave)
+    assert set(coordinator._doubtful) == set(wave)
     assert set(wave) <= set(discovered)
     # The same 404 next to data in its query: refused.
     coordinator._discovery_answered = lambda resources: None
@@ -1745,7 +1752,7 @@ async def test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing(
     discovered = await coordinator._discover_resources()
     assert coordinator._refused() == set()
     assert refusals.kept == {}
-    assert coordinator._doubtful == set(described)
+    assert set(coordinator._doubtful) == set(described)
     assert set(described) <= set(discovered)
 
 
@@ -1777,7 +1784,7 @@ class _OwaPlantCoordinator(OpenWebApiCoordinator):
             connection=SimpleNamespace(permission="unknown", gate=None)
         )
         self._answered_at = {}
-        self._doubtful: set[str] = set()
+        self._doubtful: dict[str, Any] = {}
         self._cloud_answered: set[str] = set()
         BoschBuderusDataUpdateCoordinator.__init__(self, *args)
         runtime = SimpleNamespace(connection_phase=lambda _connection: None)
@@ -1997,3 +2004,126 @@ async def test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure(
         assert cloud.subsets[-1][0] is Purpose.POLL_SETTINGS
         assert sent == []
         await coordinator.async_shutdown()
+
+
+def _held_snapshot(path: str, value: Any, at: datetime, **fields: Any) -> Any:
+    return ResourceSnapshot(
+        resource=Resource(
+            path=path, value=value, has_value=value is not None, **fields
+        ),
+        available=True,
+        last_success=at,
+        last_attempt=at,
+    )
+
+
+async def test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S34 (0f Nr. 27, 31; X150, RV-OA-LL round 17 W-1): a path the
+    discovery left in doubt (a wave) is no find, but like a value held in a
+    wave it keeps the value it showed: the one carried over from the view
+    before (K-4), else its stored description (also a list of values, the
+    heat demand), for one validity from the beginning of the doubt. After
+    that, and without a value to hold, it shows none until its own reading
+    answers, like a start from the inventory. A path the Open Web API
+    answered in this source is not held."""
+    now = dt_util.utcnow()
+    begun = now - timedelta(minutes=20)
+    carried, stored, demand, empty, late, answered = (
+        "/heatSources/systemPressure",
+        "/dhwCircuits/dhw1/actualTemp",
+        "/heatSources/actualHeatDemand",
+        "/system/sensors/temperatures/outdoor_t1",
+        "/heatSources/returnTemperature",
+        "/heatSources/hs1/actualModulation",
+    )
+    paths = (carried, stored, demand, empty, late, answered)
+    coordinator = _refusing_coordinator(dict.fromkeys(paths))
+    validity = timedelta(minutes=30)
+    coordinator._expired = lambda snapshot, at: at - snapshot.last_success > validity
+    coordinator._deadlines_from_answers = lambda: None
+    coordinator._carried = {carried: _held_snapshot(carried, 1.8, now)}
+    coordinator._doubtful = dict.fromkeys(paths, begun)
+    coordinator._doubtful[late] = now - timedelta(minutes=40)
+    coordinator._cloud_answered = {answered}
+    found = {
+        carried: _held_snapshot(carried, 1.5, now),
+        stored: _held_snapshot(stored, 48.0, now),
+        demand: _held_snapshot(demand, None, now, values=("ch",), has_values=True),
+        empty: _held_snapshot(empty, None, now),
+        late: _held_snapshot(late, 30.0, now),
+        answered: _held_snapshot(answered, 40.0, now),
+    }
+
+    async def discovered(self: Any, **_options: Any) -> dict[str, Any]:
+        return dict(found)
+
+    monkeypatch.setattr(
+        ManagedPointTCoordinator, "_async_discover_data", discovered, raising=False
+    )
+    data = await coordinator._async_discover_data()
+    for path, value in ((carried, 1.8), (stored, 48.0), (demand, None)):
+        assert data[path].available, path
+        assert data[path].resource.value == value, path
+        assert data[path].last_success == begun, path
+    assert data[demand].resource.values == ("ch",)
+    for path in (empty, late):
+        assert not data[path].available, path
+        assert data[path].last_error_category == "startup_inventory", path
+    assert data[answered] is found[answered]
+
+
+def test_oa_ll_s35_the_next_source_takes_the_carried_values_on() -> None:
+    """OA-LL-S35 (K-4, 0f Nr. 31; RV-OA-LL round 17 W-1): the source of a new
+    read plan of the binding takes over the values its source before still
+    carried over from the app's view, with their ends (the chain of K-4); a
+    value the source before no longer showed is not taken. The new source
+    keeps the doubt of the one before. Hint H: a change from the app's view
+    begins without an old doubt (its old beginning would end the hold of a
+    new wave at once)."""
+    now = dt_util.utcnow()
+    shown, ended, doubted = (
+        "/heatSources/systemPressure",
+        "/dhwCircuits/dhw1/actualTemp",
+        "/heatSources/actualHeatDemand",
+    )
+    offered = SimpleNamespace(gateway=SimpleNamespace(offers=lambda _path: True))
+
+    def source() -> Any:
+        coordinator = _refusing_coordinator(dict.fromkeys((shown, ended, doubted)))
+        coordinator.view_capabilities = offered
+        coordinator._handing_over = True
+        coordinator._carried = {}
+        coordinator._carried_ends = {}
+        return coordinator
+
+    first = source()
+    earlier = now - timedelta(minutes=5)
+    first._carried = {
+        shown: _held_snapshot(shown, 1.8, earlier),
+        ended: _held_snapshot(ended, 48.0, earlier),
+    }
+    first._carried_ends = {
+        shown: now + timedelta(minutes=10),
+        ended: now - timedelta(minutes=1),
+    }
+    second = source()
+    second.hass = first.hass
+    second._doubtful = {doubted: earlier}
+    second.carry_over(first)
+    assert set(second._carried) == {shown}
+    assert second._carried[shown] is first._carried[shown]
+    assert second._carried_ends == {shown: first._carried_ends[shown]}
+    assert second._doubtful == {doubted: earlier}
+    # A change from the app's view.
+    app = object.__new__(ManagedPointTCoordinator)
+    app.gateway = SimpleNamespace(gateway_id="gw")
+    app._handing_over = True
+    app.data = {}
+    app._carried = {}
+    app._carried_ends = {}
+    third = source()
+    third._doubtful = {doubted: now - timedelta(hours=2)}
+    third.carry_over(app)
+    assert third._doubtful == {}

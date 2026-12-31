@@ -35,11 +35,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -82,6 +83,7 @@ from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
 from .managed_cloud_source import ManagedCloudSource
 from .managed_pointt import ManagedPointTCoordinator
+from .null_reading import holds_value
 from .open_web_api._spec_catalog import (
     K30_WEB,
     K40_WEB,
@@ -212,8 +214,9 @@ PROBE_ANSWERED: Final = frozenset({403, 404, 406})
 # of the source; a discovery that finds one takes it back.
 REFUSED: Final[HassKey[dict[str, set[str]]]] = HassKey(f"{DOMAIN}.open_web_api_refused")
 # 0f Nr. 31: per gateway the paths in doubt (refused without any answer, or in
-# a wave), over the sources of a binding until their own reading decides.
-DOUBTFUL: Final[HassKey[dict[str, set[str]]]] = HassKey(
+# a wave), with the time the doubt began, over the sources of a binding until
+# their own reading decides.
+DOUBTFUL: Final[HassKey[dict[str, dict[str, datetime]]]] = HassKey(
     f"{DOMAIN}.open_web_api_doubtful"
 )
 _REFUSALS: Final = frozenset(f"http_{status}" for status in PROBE_ANSWERED)
@@ -222,6 +225,28 @@ _REFUSED_RESULTS: Final = frozenset({"forbidden", "not_found"})
 # RV-OA-LL round 12 (0f Nr. 33): a refused path is asked again once this
 # long after its last refusal.
 REFUSAL_RETRY: Final = timedelta(hours=24)
+# RV-OA-LL round 12 P3 (0f Nr. 33, P10): the stored paths a calculated sensor
+# is made from (derived_sensors._found, derived_air_solar.candidates), with
+# the name in its unique ID ``<gateway>:<key of the first group>:<name>``: a
+# registered one keeps them over a start from the inventory like an entity of
+# the path itself. A calculated sensor of a path itself (the net heat, the
+# air quality) starts its unique ID with the path's key anyway.
+CALCULATED_FROM: Final = (
+    (
+        re.compile(r"(/heatSources)/actualSupplyTemperature"),
+        "calculated_supply_overshoot",
+    ),
+    (
+        re.compile(r"(/heatingCircuits/hc\d+)/actualSupplyTemp(?:erature)?"),
+        "calculated_supply_overshoot",
+    ),
+    (re.compile(r"(/heatingCircuits/hc\d+)/operationMode"), "calculated_activity"),
+    (
+        re.compile(r"(/heatSources/hs\d+)/(?:workingTime|numberOfStarts)"),
+        "calculated_run_time_per_start_heating",
+    ),
+    (re.compile(r"(/solarCircuits/[^/]+)/pumpModulation"), "calculated_solar_state"),
+)
 # INV-36: the purpose of the search for a setpoint after a change of the mode
 # (P93): the new check after a refusal; one line to change it.
 SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY
@@ -942,7 +967,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         super().__init__(cast(Any, source), client, gateway)
         # Paths refused without any answer (a disturbance?), for the gateway.
         self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(
-            gateway.gateway_id, set()
+            gateway.gateway_id, {}
         )
         # Plan 3.9: the option "local values" counts as on while paired
         # readings are skipped (LocalSelection.enabled, one place).
@@ -1458,35 +1483,74 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 and inventory.origin(gateway_id, path) is None
             ]
 
-        self._doubtful.update(app_paths(waved))
+        self._doubt(app_paths(waved))
         refusals = app_paths(refused)
-        if not refusals:
-            return
         if result.found:
-            self._refused().update(refusals)
-            self._doubtful.difference_update(refusals)
-            self.inventory.note_refused(gateway_id, refusals)
-            if not self._carried.keys().isdisjoint(refusals):
-                # K-4, P12: nor does the value carried over from the app's
-                # view stand for it (``carry_over`` leaves out the refused).
-                self._carried = {
-                    path: snapshot
-                    for path, snapshot in self._carried.items()
-                    if path not in refusals
-                }
-                self._carried_ends = {
-                    path: self._carried_ends[path] for path in self._carried
-                }
+            self._refuse(refusals)
         else:
-            self._doubtful.update(refusals)
+            self._doubt(refusals)
+
+    def _doubt(self, paths: Iterable[str]) -> None:
+        """0f Nr. 31: these paths are in doubt from now on, unless they are
+        already (the doubt keeps the time it began)."""
+        now = dt_util.utcnow()
+        for path in paths:
+            self._doubtful.setdefault(path, now)
+
+    def _refuse(self, paths: Sequence[str]) -> None:
+        """OA-ON-2-S03, 0f Nr. 31, 33 (P12): the Open Web API refuses these
+        paths of the app's description, for this gateway and over a new
+        start; neither their stored description nor a value carried over
+        from the app's view stands for them any more (``carry_over``
+        leaves out the refused), whether a discovery or a cycle got the
+        refusal (ON-3 finding B3)."""
+        if not paths or self.inventory is None:
+            return
+        self._refused().update(paths)
+        for path in paths:
+            self._doubtful.pop(path, None)
+        self.inventory.note_refused(self.gateway.gateway_id, paths)
+        if not self._carried.keys().isdisjoint(paths):
+            self._carried = {
+                path: snapshot
+                for path, snapshot in self._carried.items()
+                if path not in paths
+            }
+            self._carried_ends = {
+                path: self._carried_ends[path] for path in self._carried
+            }
 
     def carry_over(self, previous: object) -> None:
         """K-4, P12 (RV-OA-LL round 10 point 3): a value of a path the Open
         Web API does not offer (outside its positive list) or refused is not
         carried over from the app's view: it would show the app's number up
         to HAND_OVER_LIMIT although this source never reads the path; its
-        entity is unavailable from the first publication on (decision A)."""
+        entity is unavailable from the first publication on (decision A).
+
+        RV-OA-LL round 17: the source of a new read plan takes over also the
+        values the source before it still carried over (the chain of K-4).
+        Hint H: a change from the app's view begins without an old doubt."""
         super().carry_over(previous)
+        if (
+            isinstance(previous, ManagedPointTCoordinator)
+            and previous._handing_over
+            and previous.gateway.gateway_id == self.gateway.gateway_id
+        ):
+            if not isinstance(previous, OpenWebApiCoordinator):
+                self._doubtful.clear()
+            now = dt_util.utcnow()
+            chained = {
+                path: snapshot
+                for path, snapshot in previous._carried.items()
+                if path not in self._carried
+                and previous._carried_shown(path, snapshot, now)
+            }
+            if chained:
+                self._carried = {**chained, **self._carried}
+                self._carried_ends = {
+                    **{path: previous._carried_ends[path] for path in chained},
+                    **self._carried_ends,
+                }
         if not self._carried:
             return
         refused = self._refused()
@@ -1499,6 +1563,22 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if len(kept) != len(self._carried):
             self._carried = kept
             self._carried_ends = {path: self._carried_ends[path] for path in kept}
+
+    def _carried_shown(
+        self, path: str, carried: ResourceSnapshot, now: datetime
+    ) -> bool:
+        """X150 (RV-OA-LL round 17): a read in vain that left its path in
+        doubt (a wave: no answer of the Open Web API in that cycle) is no
+        answer about the path; the value carried over stays shown up to its
+        end, as a value of its own would be held in the wave (only a value,
+        ``_wave_held``)."""
+        if path not in self._doubtful or not _shows_value(carried.resource):
+            return super()._carried_shown(path, carried, now)
+        own = (self.data or {}).get(path)
+        end = self._carried_ends.get(path)
+        return (
+            end is not None and now <= end and not (own is not None and own.available)
+        )
 
     def _expected_resources(self) -> dict[str, Resource]:
         """OA-ON-2-S03: a refused path of the app's description is no part the
@@ -1574,19 +1654,34 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         1455 s after their answer, above 1.1 main intervals)."""
         self._answered_at = {}
         data = await super()._async_discover_data(**options)
-        # 0f Nr. 31, P12: a path the discovery left in doubt (a wave) is no
-        # find; like one of a start from the inventory it shows no value
-        # until its own reading answers, and a refusal of it refuses it.
-        for path in (self._doubtful - self._cloud_answered).intersection(data):
-            data[path] = replace(
-                data[path],
-                available=False,
-                freshness=Freshness.STALE,
-                last_error_category="startup_inventory",
-                ended=True,
-            )
+        now = dt_util.utcnow()
+        for path in (self._doubtful.keys() - self._cloud_answered) & data.keys():
+            data[path] = self._held_in_doubt(data[path], self._doubtful[path], now)
         self._deadlines_from_answers()
         return data
+
+    def _held_in_doubt(
+        self, snapshot: ResourceSnapshot, since: datetime, now: datetime
+    ) -> ResourceSnapshot:
+        """0f Nr. 27, 31 (X150, RV-OA-LL round 17): a path the discovery left
+        in doubt (a wave) is no find. Like a value held in a wave it keeps the
+        value it showed, the one carried over from the view before (K-4) or
+        else its stored description, for one validity from the beginning of
+        the doubt (a cloud change in a wave has no gap); after that, like one
+        of a start from the inventory, it shows no value until its own
+        reading answers; so does one without a value to hold (as a reading
+        in a wave, ``_wave_held``). A refusal of its own reading refuses
+        it."""
+        carried = self._carried.get(snapshot.resource.path)
+        held = replace(
+            snapshot,
+            resource=snapshot.resource if carried is None else carried.resource,
+            last_success=since,
+            last_attempt=since,
+        )
+        if _shows_value(held.resource) and not self._expired(held, now):
+            return held
+        return _unread(snapshot)
 
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
@@ -1697,7 +1792,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if not isinstance(data, Mapping) or self.inventory is None:
             return
         gateway_id = self.gateway.gateway_id
-        refused = self._refused()
         candidates = []
         answered, self._found_now = self._found_now, False
         for path, snapshot in data.items():
@@ -1707,7 +1801,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 if snapshot.source not in _NO_CLOUD_ANSWER:
                     answered = True
                     self._cloud_answered.add(path)
-                self._doubtful.discard(path)
+                    # The doubt ends with an answer of its own reading (not
+                    # with a value held in it, _held_in_doubt).
+                    self._doubtful.pop(path, None)
             elif (
                 old is not None
                 and (
@@ -1719,11 +1815,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             ):
                 candidates.append(path)
         if answered:
-            refused.update(candidates)
-            self._doubtful.difference_update(candidates)
-            self.inventory.note_refused(gateway_id, candidates)
+            self._refuse(candidates)
         else:
-            self._doubtful.update(candidates)
+            self._doubt(candidates)
         self._judge_requeried()
         self._hold_refused()
 
@@ -1994,8 +2088,27 @@ def registered_paths(
     return tuple(path for path in stored if not keys.isdisjoint(_path_keys(path)))
 
 
+def _unread(snapshot: ResourceSnapshot) -> ResourceSnapshot:
+    """P12: a stored description that is no find: like one of a start from
+    the inventory it shows no value until its own reading answers."""
+    return replace(
+        snapshot,
+        available=False,
+        freshness=Freshness.STALE,
+        last_error_category="startup_inventory",
+        ended=True,
+    )
+
+
+def _shows_value(resource: Resource) -> bool:
+    """Whether a resource has a value to hold in a wave: one value, or a
+    list of values (the energy collections, the heat demand)."""
+    return holds_value(resource) or bool(resource.has_values and resource.values)
+
+
 def _path_keys(path: str) -> set[str]:
-    """The keys an entity of the path can start its unique ID with."""
+    """The keys an entity of the path can start its unique ID with, and the
+    keys of the calculated sensors made from it (``CALCULATED_FROM``)."""
     return {
         semantic_key(path, None),
         semantic_key(canonical_supply_path(path), None),
@@ -2003,6 +2116,11 @@ def _path_keys(path: str) -> set[str]:
             f"gateway:{key}"
             for (legacy, _part), key in LEGACY_KEYS.items()
             if legacy == path
+        ),
+        *(
+            f"{semantic_key(match[1], None)}:{name}"
+            for pattern, name in CALCULATED_FROM
+            if (match := pattern.fullmatch(path)) is not None
         ),
     }
 

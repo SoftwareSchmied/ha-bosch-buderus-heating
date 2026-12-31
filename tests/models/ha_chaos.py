@@ -523,17 +523,21 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"(reached None, expected open_web_api"
         r"|no service call checked for open_web_api)$",
     ),
-    # (B3) A cloud change from the app to the Open Web API after a reload or
-    # new start: the Open Web API keeps the app's value of a paired reading
-    # its gateway does not offer (404; current modulation, supply temperature
-    # t0, operating status of the hot water), 7 min after the change still
-    # shown (H-1, 0f no. 31; N16 refuses such a path only at the first
-    # discovery of a plant, ON-3-S01 without a reload passes).
+    # (B3) A cloud change from the app to the Open Web API after a plant had
+    # the local access alone (L -> A, a reload): the check names the values
+    # the Open Web API of the test plant lacks by their entity IDs under the
+    # heat pump (LOST_REASONS), but after L -> A the device is the heat
+    # generator and so are the IDs; the entities of the current modulation
+    # and of the supply temperature t0 exist under those IDs, unavailable.
+    # A finding of the check, not of the product: the app's value of such a
+    # reading, carried over from the app's view, ends with the first refusal
+    # of its own reading (managed_open_web_api, OpenWebApiCoordinator._refuse;
+    # before, it stayed up to the end of its validity).
     Gap(
         check="P1",
-        owner="OA-ON (ON-3 finding B3)",
-        why="after a reload the Open Web API keeps the app's value of a"
-        " reading its gateway refuses",
+        owner="OA-ON (ON-N1, the lost values of the check by entity ID)",
+        why="the check looks for the lost values under the entity IDs of the"
+        " heat pump, after L -> A they have those of the heat generator",
         witness=(
             "OL",
             (
