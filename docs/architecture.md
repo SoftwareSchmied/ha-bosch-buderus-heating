@@ -54,7 +54,9 @@ request gate are described in
 - Only curated capabilities become entities; unknown resources stay diagnostic.
 - Batch item failures do not discard successful items or last good values.
 - A discovered resource returning 404 becomes unavailable until its next valid
-  response, with a new attempt at the next regular group poll.
+  response, with a new attempt at the next regular group poll. Under the Open
+  Web API a refused path is stored with the inventory and asked again once a
+  day.
 - A rate limit opens a global brake and never triggers an individual-request
   storm.
 - `assess_control` derives each discovered resource's current write contract;

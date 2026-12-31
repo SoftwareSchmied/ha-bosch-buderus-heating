@@ -31,8 +31,9 @@ takes over when the first cannot take them ([writing](icom-local-access.md#writi
 
 With the **Open Web API and local access** (K40/K40RF), the readings come from
 the local access and up to 10 settings are changed through the Open Web API;
-time programs, holidays and the other settings are not changeable through this
-access ([settings you can change](open-web-api.md#settings-you-can-change)).
+time programs, holidays and the other settings cannot be changed through it
+([settings you can change](open-web-api.md#settings-you-can-change) says which
+of them stay visible).
 
 Without the cloud (switched off, a new sign-in needed, paused, rate-limited or
 unreachable), a system with a local access always shows its readings from the
