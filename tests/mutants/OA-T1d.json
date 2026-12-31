@@ -149,8 +149,8 @@
       "id": "M-OA-T1d-15",
       "description": "the stub answers the heat demand as a number again",
       "file": "tests/helpers/local_answers.py",
-      "search": "        typed = TYPED.get(request.path)\n",
-      "replace": "        typed = None\n",
+      "search": "        typed = TYPED.get(request.path) or (\n",
+      "replace": "        typed = None or (\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_heat_demand_answers_as_a_list_of_texts"
       ]

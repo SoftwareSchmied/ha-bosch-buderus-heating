@@ -1575,6 +1575,38 @@ async def test_oa_on_3_s09_the_open_web_api_shows_the_heat_demand(
     assert state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN), state
 
 
+async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-N1-S01 (B4 of ON-3): the local plant of the harness answers the
+    operating status of a circuit as the capture of a K40 has it (a text of
+    its enum, ``TEXTS_ANSWERED``), so once the app leaves and the local plant
+    view serves it alone (A -> AL -> L, two reloads) the sensor keeps the
+    device class enum and its options and gets no state class. Answered as
+    the number 21 it became a measurement sensor without its enum (P3), and
+    a later change to the Open Web API logged an undeclared enum value (P7)."""
+    status = "sensor.heating_heating_circuit_1_operating_status"
+    harness = mode_harness(hass, "A", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(300, step=60)
+        before = er.async_get(hass).async_get(status)
+        assert before is not None and before.original_device_class == "enum"
+        for step in ("add_local", "remove_app"):
+            await harness.run_step(step)
+            await harness.advance(300, step=60)
+        for _ in range(2):
+            await harness.reload_and_restart(("reload",))
+            await harness.advance(300, step=60)
+        row = er.async_get(hass).async_get(status)
+        state = hass.states.get(status)
+    assert harness.current_mode() == "L"
+    assert row is not None and row.original_device_class == "enum", row
+    assert row.capabilities == before.capabilities, row.capabilities
+    assert state is not None and state.state in state.attributes["options"], state
+    assert "state_class" not in state.attributes, state
+
+
 # ------------------------------------------------------ OA-T-29 (INV-28)
 CLOUD_WAYS = {
     "AL-OL": ("AL", ("cloud_change_to_open_web_api",)),

@@ -191,6 +191,16 @@
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-20",
+      "description": "ON-N1 B4: the local plant of the harness answers the operating status as the number 21 again (no text of the capture)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    {\"/heatingCircuits/hcN/overallStatus\", \"/dhwCircuits/dhwN/overallStatus\"}\n",
+      "replace": "    {\"/dhwCircuits/dhwN/overallStatus\"}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
     }
   ]
 }

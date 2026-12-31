@@ -572,57 +572,16 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"^still shown: sensor\.\w+ \(on the positive list of the Open Web"
         r" API, but the gateway of the test plant has no document of the path",
     ),
-    # (B4) A plant that had the Open Web API, then the app beside the local
-    # access and then the local access alone: after a reload (or within the
-    # hour after it) the operating status of the circuits (an enum the cloud
-    # description gave) has no device class and a state class, a new
-    # statistic (P3).
-    Gap(
-        check="P3",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status of the local plant view loses its enum"
-        " after a plant had both clouds",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "outage_local",
-                "reload",
-                "reload",
-                "remove_app",
-                "reload",
-            ),
-        ),
-        starts=frozenset({"L"}),
-        pattern=r"^sensor\.\w+_operating_status: (new statistic \(measurement\)"
-        r"|device_class enum -> None)$",
-        deep=True,
-    ),
-    # The same description at a later cloud change to the Open Web API (the
-    # gateway of the test plant does not offer the operating status): the
-    # value it shows is no value of the enum (P7, deep[4]; in the hour after
-    # OL: reload, off_open_web_api, reload, remove_open_web_api, add_app,
-    # restart, cloud_change_to_open_web_api as well).
-    Gap(
-        check="P7",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status reports a value outside its enum after a"
-        " plant had both clouds",
-        witness=_DEEP_4,
-        starts=frozenset({"AL", "OL"}),
-        pattern=r"^warning: Reading /(heatingCircuits/\{hc\}|dhwCircuits/\{dhw\})"
-        r"/overallStatus reported an undeclared enum value",
-        deep=True,
-    ),
-    # The same fault: a later reload leaves these sensors without an object
-    # (P10); with them the readings only the local access gives that the old
-    # bridge reads late after a reload (the pace of gap (3a)).
+    # (3b) The same limit after a reload of L (ON-N1, formerly part of B4):
+    # the local plant view reads the operating status of the circuits and the
+    # readings only it gives again one path per step, so after a second reload
+    # they have no object yet (P10). The ordered bridge shows them throughout
+    # (measured ON-N1: A, add_local, remove_app, reload, reload).
     Gap(
         check="P10",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status of the local plant view has no object after a"
-        " reload once it lost its enum",
+        owner="OA-T1d",
+        why="limit of the old bridge: after a reload of L the local plant view"
+        " reads the operating status and the readings only it gives late",
         witness=(
             "OL",
             (
