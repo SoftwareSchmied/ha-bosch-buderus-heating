@@ -9,7 +9,7 @@ talk to the simulated Open Web API (tests/helpers/open_web_api_server.py,
 synthetic values, real HTTP on 127.0.0.1); the diagnostics come from an
 entry of the mode harness. Nothing reaches the Open Web API, the
 manufacturer cloud or a heating, and no real key is used. The registry row
-of the Open Web API stays dark in the product; the tests switch it on.
+of the Open Web API offers it since OA-ON; the tests switch it on themselves.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """ON-2 (OA-ON P5, INV-28/AK-07): no value goes unavailable while the cloud
 of a plant changes, with the source of the Open Web API switched on as after
 OA-ON (OA-T-29 over all eight ways; its table in tests/test_mode_harness.py
-still runs with the source dark until package ON-3).
+runs with the source on since ON-3 and names the moment, K4_REST).
 
 The old view keeps its entities until the new source published, then they
 are hung over (K-4). The entity platform still removes the entity of the old

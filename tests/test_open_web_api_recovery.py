@@ -3,7 +3,7 @@
 An O or OL entry of the mode harness (tests/helpers/mode_harness.py) with
 the real client of the Open Web API against the simulator of OA-T0, every
 timer on one test clock: no network, no real wait. The source of the Open
-Web API stays dark until OA-ON; these tests switch it on for the test only.
+Web API is offered since OA-ON (ON-3); these tests switch it on themselves.
 
 - B1: past the hold limit the probe of an unavailable gateway is one single
   GET of /system/basicInfo (never a bulk query, which the client refuses

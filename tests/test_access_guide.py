@@ -3,9 +3,9 @@
 
 The expected recommendations are written out by hand from the rule of
 recommendation of the plan (6.2), not derived from access_matrix.py. The
-guide is dark until the Open Web API is switched on (Plan 7.1): the tests
-switch its menu entry on, and stand in for the registry row of the Open Web
-API and its first setup step, which later packages add.
+guide shows the Open Web API once its registry row offers it (Plan 7.1,
+offered since OA-ON): the tests switch its menu entry on themselves, and
+stand in for its first setup step.
 """
 
 from __future__ import annotations

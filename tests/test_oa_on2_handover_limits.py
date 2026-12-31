@@ -61,6 +61,8 @@ SERVED_AFTER_A_RELOAD: frozenset[str] = frozenset(
         "/dhwCircuits/dhw1/charge",
         "/dhwCircuits/dhw1/chargeDuration",
         "/dhwCircuits/dhw1/operationMode",
+        # The test plant offers the heat demand since OA-ON P1b.
+        "/heatSources/actualHeatDemand",
         "/heatSources/additionalHeater/operationMode",
         "/heatSources/emon/totalConsumption",
         "/heatSources/hs1/workingTime",

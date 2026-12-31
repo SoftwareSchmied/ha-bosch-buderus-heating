@@ -519,7 +519,7 @@ async def test_an_outage_reaches_the_entry_and_ends_with_the_return(
     does not deliver (the app cloud's reads fail, the local source is not
     ready), and after the return it delivers and its values come back (no entity of
     it without an object); the Open Web API answers 503 while it is down
-    (its source is dark until OA-ON: the key check fails) and answers again
+    (the key check fails while it is down) and answers again
     after the return. The pauses of the local access stay in the test's
     directory."""
     mode = {"app": "AL", "local": "AL", "open_web_api": "OL"}[server]

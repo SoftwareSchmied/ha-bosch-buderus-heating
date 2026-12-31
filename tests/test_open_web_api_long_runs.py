@@ -9,8 +9,8 @@ takes seconds and runs in every suite. Each counts the requests per purpose (the
 purpose of the ticket of the request gate), the 429 answers of the
 simulator and the most requests in a sliding window of 24 h.
 
-The Open Web API stays dark (the registry row does not offer it until
-OA-ON): the runs switch the source on for the test only. What cannot hold
+The Open Web API is offered since OA-ON (ON-3): the runs switch the
+source on themselves. What cannot hold
 before a later package is a known gap (``known_gap``): the test checks
 everything else first and then is an expected failure with the owner and
 the reason; once the gap is closed it fails ("remove the known gap"), so a

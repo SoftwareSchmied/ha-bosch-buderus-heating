@@ -3,8 +3,8 @@
 
 The entries are synthetic (tests/models/configuration_model.py, the key a
 marker); the network is a spy that never answers or refuses; nothing is
-sent to the Open Web API, a cloud or a heating. The source is dark until
-the registry row offers the kind (OA-ON); these tests switch it on.
+sent to the Open Web API, a cloud or a heating. The registry row
+offers the kind since OA-ON; these tests switch it on themselves.
 """
 
 from __future__ import annotations

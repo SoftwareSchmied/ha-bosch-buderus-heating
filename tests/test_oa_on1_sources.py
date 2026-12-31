@@ -3,7 +3,7 @@
 An O, OL or A entry of the mode harness (tests/helpers/mode_harness.py) with
 the real client of the Open Web API against the simulator of OA-T0, every
 timer on one test clock: no network, no real wait. The source of the Open
-Web API stays dark until OA-ON; these tests switch it on for the test only
+Web API is offered since OA-ON (ON-3); these tests switch it on themselves
 (as tests/test_open_web_api_recovery.py), in real cycles.
 
 - The firmware update list is a function of the app account: a view whose

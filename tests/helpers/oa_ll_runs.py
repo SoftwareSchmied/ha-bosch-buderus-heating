@@ -6,9 +6,9 @@ one config entry in O or OL with its coordinator, the simulator of OA-T0
 (tests/helpers/open_web_api_server.py) and Home Assistant's timers on one
 test clock (SteadyClock with LoopBridge, Home Assistant's time with it,
 tests/helpers/coupled_time.py); nothing goes to a network and
-nothing waits in real time. The source of the Open Web API stays dark until
-OA-ON (managed_open_web_api.source_offered); a long run switches it on for
-the test only, as tests/test_open_web_api_source.py does. Nothing of the
+nothing waits in real time. The source of the Open Web API is offered since
+OA-ON (managed_open_web_api.source_offered); a long run switches it on
+itself, as tests/test_open_web_api_source.py does. Nothing of the
 shared helpers is changed: the harness gets its simulator and its booked
 session as attributes of its own instance.
 

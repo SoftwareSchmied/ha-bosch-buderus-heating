@@ -7,8 +7,8 @@ matrix plant of tests/helpers/oa_on4_matrix.py: real cycles of the
 coordinators and of the local scheduler against the app loopback, the
 simulator of the Open Web API and a local interface that can fail, every
 timer on one test clock, Home Assistant's time with it. The source of the
-Open Web API stays dark until the switch of package ON-3; these tests switch
-it on for the test only.
+Open Web API is offered since package ON-3; these tests switch it on
+themselves.
 
 - (a) a reading of both sources: the local value comes first while it is
   valid; when the local access fails, the cloud value follows within one
@@ -392,14 +392,18 @@ async def test_oa_on_4_s03_a_reading_only_the_local_access_has(
     unavailable after its validity and the cloud never reads it."""
     path, unique_id = ONLY_LOCAL[mode]
     local = MatrixLocal()
-    async with matrix_harness(
+    harness = matrix_harness(
         hass,
         mode,
         hass_storage=hass_storage,
         tmp_path=tmp_path,
         monkeypatch=monkeypatch,
         local=local,
-    ) as harness:
+    )
+    # The Open Web API of the harness offers the heat demand since OA-ON P1b:
+    # here its gateway lacks it, as on a plant whose gateway does not offer it.
+    harness.simulator.gateway.drop(HEAT_DEMAND)
+    async with harness:
         run = Run.watch(hass, harness, [PAIRED_ENTITY, unique_id], [path])
         await settled(run)
         expected = HEAT_DEMAND_SHOWN if path == HEAT_DEMAND else SHOWN_LOCAL[path]
