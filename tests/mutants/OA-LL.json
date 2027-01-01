@@ -1529,6 +1529,98 @@
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s49_a_wave_and_a_held_back_rest_leave_the_core_parts_open"
       ]
+    },
+    {
+      "id": "M-OA-LL-143",
+      "description": "RV-OA-LL round 21 point 8 (1): a discovery the gate holds back fails like an error (cycle_failure, failed cycle, an attempt)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except RequestDeferred as err:\n            raise DiscoveryHeld(\"A request gate held the discovery back\") from err\n",
+      "replace": "",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it",
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate",
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
+    },
+    {
+      "id": "M-OA-LL-144",
+      "description": "RV-OA-LL round 21 point 8 (2): a firmware discovery the gate holds back counts as an attempt",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        self.attempts -= 1\n        self.due, self.result = now + gap, \"deferred\"\n",
+      "replace": "        self.due, self.result = now + gap, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-145",
+      "description": "RV-OA-LL round 21 point 8 (2): a held firmware discovery asks the gate in every cycle instead of after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        self.due, self.result = now + gap, \"deferred\"\n",
+      "replace": "        self.due, self.result = now, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-146",
+      "description": "RV-OA-LL round 21 point 8 (3): after a hold the firmware discovery starts anew instead of going on with the run it began",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        return self.result is None\n",
+      "replace": "        return True\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-147",
+      "description": "RV-OA-LL round 21 point 8 (1): a held firmware discovery counts as a failed cycle",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except DiscoveryHeld:\n            watch.hold(",
+      "replace": "        except DiscoveryHeld:\n            self._discovery_cycle_failed = True\n            watch.hold(",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-148",
+      "description": "RV-OA-LL round 21 point 8 (2): the discovery after an inventory start counts a hold as an attempt",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        self.attempts -= 1\n        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "replace": "        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-149",
+      "description": "RV-OA-LL round 21 point 8 (2): after a hold the discovery after an inventory start waits for the step of the schedule (up to a day), not the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "replace": "        self.failed(now)\n        self.result = \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-150",
+      "description": "RV-OA-LL round 21 point 8 (2): a rescan the gate holds back is dropped instead of asking again after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            self._rescan_due = monotonic() + MIN_RECOVERY_GAP_SECONDS\n",
+      "replace": "            self._rescan_due = None\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
+    },
+    {
+      "id": "M-OA-LL-151",
+      "description": "RV-OA-LL round 21 point 8 (3): after a hold the rescan starts anew instead of going on with the run it began",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        fresh = self.rescan_result != \"deferred\"  # goes on after a hold\n",
+      "replace": "        fresh = True\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
     }
   ]
 }

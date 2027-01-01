@@ -10,11 +10,17 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.discovery_inventory import (
+    MIN_RECOVERY_GAP_SECONDS,
     RECOVERY_SCHEDULE,
 )
 from custom_components.bosch_buderus_heating.pointt import (
+    RequestTimeout,
     Resource,
     ResourceMetadata,
+)
+from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
+    HeldBack,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import (
     FIRMWARE_PATHS,
@@ -417,6 +423,177 @@ async def test_local_firmware_change_below_the_minimum_pauses_access(
         assert (service.snapshot().problem == "firmware_update_required") is blocked
     finally:
         await service.close()
+
+
+# RV-OA-LL round 21 point 8 (P1, P7): a discovery a request gate holds back
+# for longer than the day of the schedule, and the counter-check with a
+# discovery that fails for real (a timeout).
+HELD_FOR = RECOVERY_SCHEDULE[-1] + 3600
+STEP = 60
+
+
+def holding(held: bool) -> HeldBack | RequestTimeout:
+    return HeldBack(HELD_BY_LEVEL) if held else RequestTimeout()
+
+
+def with_new_part(firmware: str) -> dict[str, Resource]:
+    tree = plant(firmware)
+    tree["/heatSources"] = container("/heatSources", MODULATION, NEW)
+    tree[NEW] = Resource(
+        NEW,
+        value="heating",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+    return tree
+
+
+async def cycles_while(coordinator, clock: Clock, seconds: float) -> list[bool]:
+    """Cycles one STEP apart for ``seconds``; whether each one counted as a
+    working cycle (``startup_data.healthy``)."""
+    healthy = []
+    end = clock.now + seconds
+    while clock.now < end:
+        clock.now += STEP
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success  # the values stay
+        healthy.append(coordinator.startup_data.healthy)
+    return healthy
+
+
+def spy_fresh(coordinator) -> list[object]:
+    """The ``fresh`` option of each discovery the coordinator starts."""
+    calls: list[object] = []
+    discover = coordinator._discover_resources
+
+    async def recorded(**options):
+        if "fresh" in options:  # not the searches of missing parts
+            calls.append(options["fresh"])
+        return await discover(**options)
+
+    coordinator._discover_resources = recorded
+    return calls
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["held", "failed"])
+async def test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it(
+    hass: HomeAssistant, clock: Clock, held: bool
+) -> None:
+    """OA-LL-S50 (RV-OA-LL round 21 point 8; P1, P7, P8): a request gate
+    holds the discovery after a firmware change back for longer than the day
+    of the schedule. Nothing was sent: no attempt, no postponement, no failed
+    cycle, and the discovery asks the gate again after the minimum gap
+    (``deferred``), so it never gives up. Once the gate lets it go, the new
+    capabilities arrive within the minimum gap. Only the first run starts
+    anew; after a hold the discovery goes on with the run it began
+    (coordinator decision). The counter-check: a timeout uses its attempts
+    and gives up after the day, and its cycles count as failed."""
+    cloud = Cloud(plant())
+    coordinator = _coordinator(hass, cloud)
+    await coordinator.async_refresh()
+    fresh = spy_fresh(coordinator)
+    cloud.tree = with_new_part("5.31")
+    cloud.request_errors["/gateway"] = holding(held)
+    clock.now += 15 * 60
+    await coordinator.async_refresh()  # the change is seen
+    watch = coordinator.firmware
+    assert watch.due is not None
+    healthy = await cycles_while(coordinator, clock, HELD_FOR)
+    failure = coordinator.last_failed_refresh.diagnostics()
+    if not held:
+        assert watch.result == "given_up"
+        assert watch.attempts == len(RECOVERY_SCHEDULE)
+        assert not all(healthy)
+        assert failure is not None and failure["cycle_failed"]
+        return
+    assert all(healthy) and failure is None
+    assert (watch.result, watch.attempts, watch.postponed) == ("deferred", 0, 0)
+    report = watch.diagnostics(clock.now)
+    assert 0 < report["next_discovery_in_seconds"] <= MIN_RECOVERY_GAP_SECONDS
+    asked = cloud.requested("/gateway")
+    assert len(RECOVERY_SCHEDULE) < asked <= HELD_FOR // MIN_RECOVERY_GAP_SECONDS + 1
+    assert NEW not in coordinator.resources
+    del cloud.request_errors["/gateway"]
+    await cycles_while(coordinator, clock, MIN_RECOVERY_GAP_SECONDS)
+    assert NEW in coordinator.resources
+    assert (watch.result, watch.attempts) == ("success", 1)
+    assert fresh[0] is True and len(fresh) > 2 and not any(fresh[1:]), fresh
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["held", "failed"])
+async def test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate(
+    hass: HomeAssistant, clock: Clock, held: bool
+) -> None:
+    """OA-LL-S51 (RV-OA-LL round 21 point 8; P1, P7): the discovery after a
+    start with the saved inventory is held back by a request gate for longer
+    than the day of the schedule: no attempt, no failed cycle, asked again
+    after the minimum gap (``deferred``). Once the gate lets it go, it runs
+    within the minimum gap, not after the step of the schedule (up to a day).
+    The counter-check: a timeout uses its attempts, and after the release the
+    discovery still waits for the step of the schedule."""
+    from datetime import UTC, datetime
+
+    inventory = _inventory(hass)
+    first = _coordinator(hass, Cloud(with_new_part("5.27")), inventory)
+    await first.async_refresh()
+    stored = inventory.resources(first.gateway.gateway_id)
+    cloud = Cloud(with_new_part("5.27"))
+    cloud.request_errors["/gateway"] = holding(held)
+    coordinator = _coordinator(hass, cloud, inventory)
+    coordinator.start_from_inventory(
+        stored,
+        reason="gateway_list_timeout",
+        age_seconds=600,
+        seen=dict.fromkeys(stored, datetime(2026, 11, 5, tzinfo=UTC)),
+    )
+    healthy = await cycles_while(coordinator, clock, HELD_FOR)
+    report = coordinator.startup_inventory_diagnostics(clock.now)
+    if held:
+        assert all(healthy[1:]), healthy  # after the first poll of the start
+        assert (report["discovery_result"], report["discovery_attempts"]) == (
+            "deferred",
+            0,
+        )
+        assert 0 < report["next_discovery_in_seconds"] <= MIN_RECOVERY_GAP_SECONDS
+    else:
+        assert not all(healthy[1:])
+        assert report["discovery_result"] == "failed"
+        assert report["discovery_attempts"] > 1
+    del cloud.request_errors["/gateway"]
+    await cycles_while(coordinator, clock, MIN_RECOVERY_GAP_SECONDS)
+    result = coordinator.startup_inventory_diagnostics(clock.now)["discovery_result"]
+    assert result == ("success" if held else "failed")
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["held", "failed"])
+async def test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred(
+    hass: HomeAssistant, clock: Clock, held: bool
+) -> None:
+    """OA-LL-S52 (RV-OA-LL round 21 point 8; P1, P7, P4): a requested
+    discovery the gate holds back is ``deferred``, not ``failed``: it stays
+    planned, asks the gate again after the minimum gap and goes on with the
+    run it began; its cycle is no failed cycle. Once the gate lets it go, it
+    runs. The counter-check: a timeout ends it as ``failed``."""
+    cloud = Cloud(plant())
+    coordinator = _coordinator(hass, cloud)
+    await coordinator.async_refresh()
+    fresh = spy_fresh(coordinator)
+    cloud.tree = with_new_part("5.27")
+    cloud.request_errors["/gateway"] = holding(held)
+    assert coordinator.request_rescan() == "planned"
+    healthy = await cycles_while(coordinator, clock, 2 * MIN_RECOVERY_GAP_SECONDS)
+    if not held:
+        assert coordinator.rescan_result == "failed"
+        assert not all(healthy) and fresh == [True]
+        return
+    assert all(healthy)
+    assert coordinator.rescan_result == "deferred"
+    assert coordinator.rescan_state() == "running"  # still planned
+    del cloud.request_errors["/gateway"]
+    await cycles_while(coordinator, clock, MIN_RECOVERY_GAP_SECONDS)
+    assert coordinator.rescan_result == "success"
+    assert NEW in coordinator.resources
+    assert fresh[0] is True and len(fresh) > 2 and not any(fresh[1:]), fresh
 
 
 async def _respond(client, result):
