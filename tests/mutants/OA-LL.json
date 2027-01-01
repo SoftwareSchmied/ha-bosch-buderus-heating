@@ -1130,20 +1130,22 @@
       "id": "M-OA-LL-103",
       "description": "RV-OA-LL round 18 F-1 (0f Nr. 27, K-4): a hand-over passes no confirmation of the faults on: the fault entities of the next source are unavailable until its first read of the faults",
       "file": "custom_components/bosch_buderus_heating/faults.py",
-      "search": "            self._handed_confirmation = (\n                self._confirmed_at if self._has_valid_state or self.held else None\n            )\n",
-      "replace": "            self._handed_confirmation = None\n",
+      "search": "            if confirmed is not None:\n                handed[self._store.key] = confirmed\n",
+      "replace": "",
       "killers": [
-        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source",
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
       ]
     },
     {
       "id": "M-OA-LL-104",
       "description": "RV-OA-LL round 18 F-1: the next source does not hold the confirmation a hand-over passed on",
       "file": "custom_components/bosch_buderus_heating/faults.py",
-      "search": "                    self._confirmed_at, self._hold = at, True\n",
-      "replace": "                    pass\n",
+      "search": "            self._confirmed_at, self._hold = confirmed, True\n",
+      "replace": "            pass\n",
       "killers": [
-        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source",
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
       ]
     },
     {
@@ -1169,12 +1171,13 @@
     },
     {
       "id": "M-OA-LL-107",
-      "description": "RV-OA-LL round 18 F-2: the parts a wave left open are asked with the purpose of a discovery (its share), not of a search of missing parts",
+      "description": "RV-OA-LL round 19 W-1 (E-U5, 0f Nr. 42): the continuation after a wave asks with the purpose of a recovery probe: in critical it takes the slot of the probe of the pause (one request per half hour) instead of waiting",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "        purpose = Purpose.DISCOVERY if finished is None else Purpose.PROBE_RECOVERY\n",
-      "replace": "        purpose = Purpose.DISCOVERY\n",
+      "search": "            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY, subset=subset\n",
+      "replace": "            self._gateway_id,\n            list(paths),\n            purpose=Purpose.PROBE_RECOVERY\n            if self.completed_at() is not None\n            else Purpose.DISCOVERY,\n            subset=subset,\n",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s42_in_critical_the_continuation_waits_for_the_probe_slot",
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
       ]
     },
@@ -1213,7 +1216,7 @@
       "id": "M-OA-LL-111",
       "description": "RV-OA-LL round 18 F-2: a run of the search of missing parts marks the discovery complete anew (its week starts again)",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "        if purpose is Purpose.PROBE_RECOVERY:\n            return  # open parts of a finished run: no new search (F-59)\n",
+      "search": "        if continuing:\n            return\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
@@ -1263,9 +1266,9 @@
     {
       "id": "M-OA-LL-116",
       "description": "RV-OA-LL round 18 (one source): the paths the dew point is made from are not read: a registered dew point loses its object after a reload once the sensors of its paths are deleted",
-      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "    return (*made_from(), *DEW_POINT_MADE_FROM)\n",
-      "replace": "    return made_from()\n",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "        *DEW_POINT_MADE_FROM,\n",
+      "replace": "",
       "killers": [
         "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
       ]
@@ -1294,7 +1297,7 @@
       "id": "M-OA-LL-119",
       "description": "RV-OA-LL round 18 F-2 (REFUSAL_RETRY): a search of missing parts asks the paths the source refused again (three more series of 404 within the hour)",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()\n",
+      "search": "        refused = self._refused() if continuing else ()\n",
       "replace": "        refused = ()\n",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out",
@@ -1305,7 +1308,7 @@
       "id": "M-OA-LL-120",
       "description": "RV-OA-LL round 18 F-2: the first run leaves the refused paths out as well: a find no longer takes a refusal back",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()\n",
+      "search": "        refused = self._refused() if continuing else ()\n",
       "replace": "        refused = self._refused()\n",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
@@ -1340,6 +1343,79 @@
       "replace": "        if not any(_wave(answered, self.held) for answered in answers):\n            return set()\n",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s39_a_query_without_data_in_an_answering_run_leaves_nothing_open"
+      ]
+    },
+    {
+      "id": "M-OA-LL-125",
+      "description": "RV-OA-LL round 19 (a): a 404 of the list of the faults in a wave is an explicit answer: it ends the held state of the faults (the fault entities are unavailable for a moment at a cloud change in a wave)",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-126",
+      "description": "RV-OA-LL round 19 (a): the cycle gives the faults no described paths: it sees no wave and the 404 of the list of the faults ends the held state",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        self.faults.record_results(cycle_results, held=self.resources)\n",
+      "replace": "        self.faults.record_results(cycle_results)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-127",
+      "description": "RV-OA-LL round 19 H-4 (M-RV19-5): a hand-over passes also a state an explicit answer ended: the next source holds it up to its validity",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "                self._confirmed_at if self._has_valid_state or self.held else None\n",
+      "replace": "                self._confirmed_at\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-128",
+      "description": "RV-OA-LL round 19 (c): the warning of the search counts the parts a wave left open as previously known (they were never read)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if opened:\n            recovery.plan(\n",
+      "replace": "        if False:\n            recovery.plan(\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-129",
+      "description": "RV-OA-LL round 19 W-1: a continuation is run like a first run: it marks the discovery complete anew, notes a search and asks the refused paths again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "            await self._run(done, result, continuing=finished is not None)\n",
+      "replace": "            await self._run(done, result, continuing=False)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-130",
+      "description": "RV-OA-LL round 19 (a): only a state already held counts for the wave of the faults: a state confirmed by the last read ends with the 404 of the list of the faults in a wave",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "        if self.held:\n            results = without_waves(results, held)[0]\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer"
+      ]
+    },
+    {
+      "id": "M-OA-LL-131",
+      "description": "RV-OA-LL round 19 (test_p86_icom_handover_outage): the confirmation a hand-over passed stays for every later source of the gateway, also one after a new start: it shows a state from before the start (and announces its faults) before the cloud answered",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        confirmed = self._hass.data.get(_HANDED, {}).pop(self._store.key, None)\n",
+      "replace": "        confirmed = self._hass.data.get(_HANDED, {}).get(self._store.key)\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source",
+        "tests/test_p86_icom_handover_outage.py::test_a_restart_in_the_hand_over_announces_a_fault_once"
       ]
     }
   ]

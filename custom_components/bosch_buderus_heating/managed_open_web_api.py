@@ -35,7 +35,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -78,7 +77,6 @@ from .coordinator import (
     IdleAfterFailure,
     SnapshotSource,
 )
-from .derived import DEW_POINT_MADE_FROM
 from .derived_sensors import made_from
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
@@ -1575,6 +1573,31 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             path: resource for path, resource in expected.items() if path not in refused
         }
 
+    def _plan_discovery_recovery(
+        self, discovered: dict[str, Resource], *, announce: bool = True
+    ) -> None:
+        """RV-OA-LL round 19 (c): the parts a wave left open in the discovery
+        (``_expected_resources``) were never read: the search asks them on
+        its schedule, and its warning names them among the parts that could
+        not be read during discovery (``late``, X128), not as previously
+        known (P4, P8)."""
+        super()._plan_discovery_recovery(discovered, announce=False)
+        recovery = self.discovery_recovery
+        opened = recovery.missing.keys() & set(
+            self._discovery.open_paths() if self._discovery is not None else ()
+        )
+        if opened:
+            recovery.plan(
+                recovery.missing,
+                recovery.reference_resources,
+                _plant_clock.monotonic(),
+                announce=False,
+                late=recovery.late | opened,
+                known=recovery.known,
+            )
+        if announce:
+            recovery.announce()
+
     def start_from_inventory(
         self, resources: dict[str, Resource], **options: Any
     ) -> None:
@@ -2099,7 +2122,7 @@ def _shows_value(resource: Resource) -> bool:
 def _path_keys(path: str) -> set[str]:
     """The keys an entity of the path can start its unique ID with, and the
     keys of the calculated sensors made from it (RV-OA-LL round 12 P3, round
-    18: as the modules of the calculated sensors name them, ``_made_from``):
+    18: as the modules of the calculated sensors name them, ``made_from``):
     a registered one keeps the path over a start from the inventory like an
     entity of the path itself."""
     return {
@@ -2112,16 +2135,10 @@ def _path_keys(path: str) -> set[str]:
         ),
         *(
             f"{semantic_key(match[1], None)}:{name}"
-            for pattern, name in _made_from()
+            for pattern, name in made_from()
             if (match := pattern.fullmatch(path)) is not None
         ),
     }
-
-
-def _made_from() -> tuple[tuple[re.Pattern[str], str], ...]:
-    """The stored paths the calculated sensors are made from (pattern, name
-    in the unique ID; the group of the unique ID in the first match)."""
-    return (*made_from(), *DEW_POINT_MADE_FROM)
 
 
 def gate_allowed(catalogs: dict[GatewayKind, WebCatalog]) -> Callable[[str, str], bool]:

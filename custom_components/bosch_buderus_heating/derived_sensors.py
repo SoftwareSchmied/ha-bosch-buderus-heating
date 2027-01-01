@@ -56,6 +56,7 @@ from . import derived_defrost
 from .circuit_supply import SUPPLY_ALIAS_LEAF, SUPPLY_LEAF, circuit_supply_path
 from .const import DOMAIN
 from .counter_drop import DropHold
+from .derived import DEW_POINT_MADE_FROM
 from .derived_activity import (
     ACTIVITIES,
     CIRCUIT,
@@ -126,12 +127,16 @@ def _key(path: str) -> str:
 def made_from() -> tuple[tuple[re.Pattern[str], str], ...]:
     """RV-OA-LL round 12 P3 (0f Nr. 33, P10), round 18: the stored paths each
     calculated sensor is made from, as (pattern, name in its unique ID) by
-    what the sensor names (``MADE_FROM``); the first match of a pattern is
-    the group whose key starts the unique ID."""
-    return tuple(
-        (pattern, sensor.KEY)
-        for sensor in _calculated_sensors()
-        for pattern in sensor.MADE_FROM
+    what the sensor names (``MADE_FROM``), and the dew point of sensor.py
+    (round 19 H-5: one call for the consumer); the first match of a pattern
+    is the group whose key starts the unique ID."""
+    return (
+        *(
+            (pattern, sensor.KEY)
+            for sensor in _calculated_sensors()
+            for pattern in sensor.MADE_FROM
+        ),
+        *DEW_POINT_MADE_FROM,
     )
 
 

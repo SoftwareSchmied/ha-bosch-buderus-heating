@@ -5672,7 +5672,7 @@ class BoschBuderusDataUpdateCoordinator(
                     freshness=Freshness.STALE,
                     last_error_category="poll_deferred",
                 )
-        self.faults.record_results(cycle_results)
+        self.faults.record_results(cycle_results, held=self.resources)
         self._note_product_type(*product_type_answer(cycle_results))
         self.faults.record_deferred_paths(self._deferred_poll_paths)
         successful_fault_resources = {

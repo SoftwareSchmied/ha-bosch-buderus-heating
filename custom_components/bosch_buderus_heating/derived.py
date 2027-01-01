@@ -22,8 +22,8 @@ DEW_POINT_TEMPERATURE = re.compile(
     r"^(/heatingCircuits/(?P<circuit>[^/]+))/roomtemperature$"
 )
 # RV-OA-LL round 18 (0f Nr. 33, P10): the stored paths it is made from, its
-# circuit in the first match (the form of derived_sensors.made_from; both
-# are read by managed_open_web_api._made_from).
+# circuit in the first match (derived_sensors.made_from names them with the
+# calculated sensors).
 DEW_POINT_MADE_FROM = (
     (DEW_POINT_TEMPERATURE, DEW_POINT_KEY),
     (

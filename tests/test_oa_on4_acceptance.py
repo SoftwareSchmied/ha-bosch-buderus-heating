@@ -54,7 +54,9 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
 )
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     MAX_WAVE_RUNS,
-    OpenWebApiDiscovery,
+)
+from custom_components.bosch_buderus_heating.open_web_api.provider import (
+    OpenWebApiProvider,
 )
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.target_views import (
@@ -1413,30 +1415,36 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
     start: str,
     wave: bool,
 ) -> None:
     """OA-ON-4-S24 (RV-OA-LL round 18 F-2, X150, P46): the wave of S22 in the
     first discovery after a cloud change from A to O and from AL to OL. The
     folders and parts it refused stay open: the bounded search of missing
-    parts asks them again (purpose ``probe_recovery``, five minutes after
-    the discovery, then on its schedule) and finds the heat source and its
+    parts asks them again (purpose ``discovery`` as the first run, E-U5,
+    RV-OA-LL round 19 W-1; five minutes after the discovery, then on its
+    schedule) and finds the heat source and its
     leaves without a new start of Home Assistant; their entity shows a
     value, and the read plan counts them (a new start of the source after
     the find). Without a wave the plan is computed anew once: a run of the
     search that finds nothing counts nothing (no new start after new
-    start)."""
+    start). The warning of the search names the parts the wave left open
+    as parts that could not be read during discovery, not as previously
+    known (they were never read, round 19 (c))."""
     asked: list[tuple[int, Purpose]] = []
     minute = 0
-    original = OpenWebApiDiscovery._query
+    original = OpenWebApiProvider.query
 
     async def counted(
-        self: OpenWebApiDiscovery, *args: Any, purpose: Purpose, **kw: Any
+        self: OpenWebApiProvider, *args: Any, purpose: Purpose | None = None, **kw: Any
     ) -> Any:
-        asked.append((minute, purpose))
+        # The bulk queries of the discovery and of a probe after an outage.
+        if purpose in (Purpose.DISCOVERY, Purpose.PROBE_RECOVERY):
+            asked.append((minute, purpose))
         return await original(self, *args, purpose=purpose, **kw)
 
-    monkeypatch.setattr(OpenWebApiDiscovery, "_query", counted)
+    monkeypatch.setattr(OpenWebApiProvider, "query", counted)
     harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1481,11 +1489,19 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
         # The leaves come with the first discovery (its minute hangs on the
         # load of the test machine).
         assert back == first and len(starts) <= 2, (back, first, starts)
-        assert set(later) <= {Purpose.PROBE_RECOVERY}
+        assert not later, asked
         return
+    warned = [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+        and "PointT resources" in record.getMessage()
+    ]
+    assert any("could not be read during discovery" in text for text in warned), warned
+    assert not any("previously known" in text for text in warned), warned
     assert 5 <= back <= 10, back
     assert [at for at in starts if at > back], (back, starts)
-    assert later and set(later) == {Purpose.PROBE_RECOVERY}
+    assert later and set(later) == {Purpose.DISCOVERY}
     # At most MAX_WAVE_RUNS - 1 runs of the search, each with the leaves of
     # one run at most.
     assert len({at for at, _ in asked if at > first}) <= MAX_WAVE_RUNS - 1, asked
@@ -1501,13 +1517,14 @@ FAULT_ENTITIES: Final = (
 )
 
 
-@pytest.mark.parametrize("start", ["A", "AL"])
+@pytest.mark.parametrize(("start", "wave"), [("A", False), ("AL", False), ("A", True)])
 async def test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     hass_storage: dict[str, Any],
     tmp_path: Path,
     start: str,
+    wave: bool,
 ) -> None:
     """OA-ON-4-S25 (0f Nr. 27, K-4; RV-OA-LL round 18 F-1): at a cloud change
     from A to O and from AL to OL (and at the new start of the source after
@@ -1520,7 +1537,10 @@ async def test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source(
     of the faults of the new source, about four seconds, also without a
     wave). The states Home Assistant writes in the instant it adds an entity
     anew (every entity of the plant, not only the fault entities) are not
-    part of this."""
+    part of this. With the wave of S22 (RV-OA-LL round 19 (a)) the 404 of
+    /notifications in the wave is no answer either (P4, P8): it does not end
+    the held state (before, the three entities were unavailable for about
+    two seconds)."""
     harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1532,6 +1552,13 @@ async def test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source(
             if state.entity_id in FAULT_ENTITIES and state.state != STATE_UNAVAILABLE
         )
         assert faults == sorted(FAULT_ENTITIES), faults
+        gateway = harness.simulator.gateway
+        if wave:
+            gateway.missing |= {
+                path
+                for path in gateway.documents
+                if not path.startswith("/recordings") and path != "/system/basicInfo"
+            }
         await harness.run_step("cloud_change_to_open_web_api")
         gaps: dict[str, list[int]] = {}
         for second in [*range(1, 31), *range(60, 121, 30)]:

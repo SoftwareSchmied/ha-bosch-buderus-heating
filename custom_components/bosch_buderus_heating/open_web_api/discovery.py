@@ -17,9 +17,8 @@ gateway reads
    the series the plant has (a heat pump lists no ``electricity``), so no
    series is guessed.
 
-Every request carries the purpose ``discovery`` (the parts a wave left open,
-asked again by the search of missing parts: ``probe_recovery``, X150) and
-goes through the provider
+Every request carries the purpose ``discovery`` (also the continuation that
+asks the parts a wave left open, X150, E-U5) and goes through the provider
 and its request gate, which keeps the discovery within its share: a request
 the gate holds back (``RequestDeferred``) ends the run without a failure, and
 the next run goes on. What is done is kept per pair (access, gateway) in the
@@ -70,9 +69,10 @@ PART_PREFIX: Final = "part:"
 COMPLETE_PREFIX: Final = "complete:"
 # X150 (RV-OA-LL round 18 F-2): a folder or a part refused in a wave (the
 # answers judged like a cycle's request, ``judged_refusals``) stays open: the
-# search of missing parts asks it again (``open_paths``), with the purpose of
-# a recovery probe. Each run that met a wave is counted; in the MAX_WAVE_RUNS-th
-# the refusals count (a wave that does not end).
+# search of missing parts asks it again (``open_paths``) in a continuation of
+# the finished run (purpose discovery, E-U5). Each run that met a wave is
+# counted; in the MAX_WAVE_RUNS-th the refusals count (a wave that does not
+# end).
 WAVE_RUNS_PREFIX: Final = "waves:"
 MAX_WAVE_RUNS: Final = 4
 # A finished discovery is repeated after this long (D-22).
@@ -444,11 +444,9 @@ class OpenWebApiDiscovery:
         elif finished is not None and not self.open_paths():
             return DiscoveryResult("not_due", shape=self.shape())
         result = DiscoveryResult("complete")
-        # The parts a wave left open are a search of missing parts, not a
-        # discovery (its share stays for the weekly one).
-        purpose = Purpose.DISCOVERY if finished is None else Purpose.PROBE_RECOVERY
         try:
-            await self._run(done, result, purpose)
+            # A finished run goes on with the parts a wave left open.
+            await self._run(done, result, continuing=finished is not None)
         except RequestDeferred:
             # Not sent (plan 3.12): no failure; the next run goes on.
             result.state, result.reason = "deferred", "deferred"
@@ -463,8 +461,13 @@ class OpenWebApiDiscovery:
         return result
 
     async def _run(
-        self, done: list[str], result: DiscoveryResult, purpose: Purpose
+        self, done: list[str], result: DiscoveryResult, *, continuing: bool
     ) -> None:
+        """One run; ``continuing``: the continuation of a finished run with
+        the parts a wave left open (X150). It asks with the purpose of the
+        discovery (E-U5: the slot of a recovery probe stays for the probe of
+        the pause), leaves the refused paths out, sets no new complete mark
+        and notes no search (F-59)."""
         if BASIC not in done:
             await self._basic(result)
             self._mark(done, BASIC)
@@ -473,16 +476,16 @@ class OpenWebApiDiscovery:
         runs = sum(item.startswith(WAVE_RUNS_PREFIX) for item in done) + 1
         waves = _Waves(self._held(), runs < MAX_WAVE_RUNS)
         try:
-            ids = await self._resolve(done, result, purpose, waves)
-            answered = await self._leaves(done, ids, result, purpose, waves)
+            ids = await self._resolve(done, result, waves)
+            answered = await self._leaves(done, ids, result, waves, continuing)
         finally:
             if waves.met:
                 self._mark(done, f"{WAVE_RUNS_PREFIX}{runs}")
         if SERIES not in done:
             await self._series(result)
             self._mark(done, SERIES)
-        if purpose is Purpose.PROBE_RECOVERY:
-            return  # open parts of a finished run: no new search (F-59)
+        if continuing:
+            return
         self._mark(done, f"{COMPLETE_PREFIX}{int(self._wall())}")
         if self._note_search is not None and answered is not None:
             self._note_search(answered == 0)
@@ -520,10 +523,9 @@ class OpenWebApiDiscovery:
         result: DiscoveryResult,
         *,
         subset: Subset,
-        purpose: Purpose,
     ) -> tuple[BatchItemResult, ...]:
         answered = await self._reader.query(
-            self._gateway_id, list(paths), purpose=purpose, subset=subset
+            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY, subset=subset
         )
         result.sent += 1
         self._found(
@@ -540,7 +542,6 @@ class OpenWebApiDiscovery:
         self,
         done: list[str],
         result: DiscoveryResult,
-        purpose: Purpose,
         waves: _Waves,
     ) -> dict[str, tuple[str, ...]]:
         """The IDs of every path parameter from their folders, folders of one
@@ -567,7 +568,6 @@ class OpenWebApiDiscovery:
                     wanted[start : start + MAX_QUERY_PATHS],
                     result,
                     subset=Subset.CORE,
-                    purpose=purpose,
                 )
                 answers.append(answered)
                 for item in answered:
@@ -638,14 +638,14 @@ class OpenWebApiDiscovery:
         done: list[str],
         ids: Mapping[str, Sequence[str]],
         result: DiscoveryResult,
-        purpose: Purpose,
         waves: _Waves,
+        continuing: bool,
     ) -> int | None:
         """The leaves in bulk queries of up to ten; a part is done once each
         of its leaves answered for good (``_final``), and not refused in a
         wave (``_open_after_wave``). Returns how many leaves this run found
         (None when every part was done before)."""
-        refused = self._refused() if purpose is Purpose.PROBE_RECOVERY else ()
+        refused = self._refused() if continuing else ()
         pending = [
             (part, path)
             for part, path in self.plan(ids)
@@ -670,7 +670,7 @@ class OpenWebApiDiscovery:
         ]
         for chunk, subset in chunks:
             answered = await self._query(
-                [path for _part, path in chunk], result, subset=subset, purpose=purpose
+                [path for _part, path in chunk], result, subset=subset
             )
             found += sum(item.resource is not None for item in answered)
             result.leaf_answers.append(answered)

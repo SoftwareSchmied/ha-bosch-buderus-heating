@@ -68,9 +68,14 @@ from custom_components.bosch_buderus_heating.pointt.models import (
     ResourceMetadata,
 )
 from custom_components.bosch_buderus_heating.recordings.series import ALL_SERIES
-from custom_components.bosch_buderus_heating.request_gate import Purpose
+from custom_components.bosch_buderus_heating.request_gate import (
+    Level,
+    Purpose,
+    RequestGate,
+)
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
 from tests.test_open_web_api_provider import build
+from tests.test_request_gate import OUTDOOR, POLICY
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -755,8 +760,9 @@ async def test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded(
     of a plant whose descriptions the inventory holds. The run ends complete
     (the shape without circuits), but the folders and parts the wave
     refused stay open (``open_paths``): the next run asks only those, as a
-    search of missing parts (purpose ``probe_recovery``, no new complete
-    mark), and finds what a run without the wave finds. A wave that lasts
+    continuation (purpose ``discovery`` like the first run, E-U5, round
+    19 W-1; no new complete mark), and finds what a run without the wave
+    finds. A wave that lasts
     leaves them open for MAX_WAVE_RUNS runs at most; then its refusals
     count and the run is not due any more."""
     sim = open_web_api
@@ -794,7 +800,7 @@ async def test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded(
             sim.clock.advance(300)
             again = await item.async_run()
             assert again.state == "complete"
-            assert set(reader.purposes) == {Purpose.PROBE_RECOVERY}
+            assert reader.purposes and set(reader.purposes) == {Purpose.DISCOVERY}
             assert set(plain.found) <= set(first.found) | set(again.found)
             assert {path for path in plain.found if "/hc1/" in path} <= set(again.found)
             assert item.open_paths() == ()
@@ -870,8 +876,51 @@ async def test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out(
     sim.clock.advance(300)
     assert (await item.async_run()).state == "complete"
     asked = {path for _purpose, path in reader.asked}
-    assert {purpose for purpose, _path in reader.asked} == {Purpose.PROBE_RECOVERY}
+    assert {purpose for purpose, _path in reader.asked} == {Purpose.DISCOVERY}
     assert asked and refused.isdisjoint(asked), sorted(refused & asked)
+
+
+async def test_oa_ll_s42_in_critical_the_continuation_waits_for_the_probe_slot(
+    open_web_api, session
+) -> None:
+    """OA-LL-S42 (RV-OA-LL round 19 W-1, E-U5, 0f Nr. 42, P7): a wave in the
+    first run leaves parts open; the level is critical when the
+    continuation is due. The continuation asks with the purpose of the
+    discovery, which critical holds back: it sends nothing and waits (held
+    back, not failed; its parts stay open). The slot of a recovery probe
+    (one request per half hour in critical) stays free: the probe of the
+    pause (``provider.probe``, /system/basicInfo) is sent."""
+    sim = open_web_api
+    plain = await discovery(build(sim, session), sim, MemoryProgress()).async_run()
+    known = set(plain.found)
+    saved = set(sim.gateway.missing)
+    sim.gateway.missing |= {
+        path
+        for path in sim.gateway.documents
+        if not path.startswith("/recordings") and path != BASIC_INFO_PATH
+    }
+    gate = RequestGate(POLICY, clock=sim.clock)
+    provider = build(sim, session, gate=gate)
+    item = discovery(provider, sim, MemoryProgress(), held=lambda: known)
+    assert (await item.async_run()).state == "complete"
+    opened = item.open_paths()
+    assert opened
+    sim.gateway.missing = saved
+    gateway = sim.gateway.gateway_id
+    # Requests of another program leave a tenth of q: the next answer puts
+    # the gate in level critical.
+    available, _wait = sim.default_state()
+    sim.consume_foreign(available - POLICY.quota // 10)
+    sim.clock.advance(300)
+    await provider.get_resource(gateway, OUTDOOR, purpose=Purpose.POLL_SETTINGS)
+    assert gate.level(gateway) is Level.CRITICAL
+    before = len(asked(sim))
+    again = await item.async_run()
+    assert again.state == "deferred" and again.sent == 0, again
+    assert len(asked(sim)) == before
+    assert item.open_paths() == opened
+    assert await provider.probe(gateway)
+    assert len(asked(sim)) == before + 1
 
 
 async def test_oa_ll_s39_a_query_without_data_in_an_answering_run_leaves_nothing_open(
