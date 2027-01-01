@@ -382,6 +382,17 @@
       "killers": [
         "tests/test_open_web_api_source.py::test_on_3_k4_the_registry_row_alone_switches_the_source"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-39",
+      "description": "RV-ON-3 K5: the status line names the mode of each system only with a third kind of cloud, so not for a plant of the app account while the Open Web API is offered",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        and len(offered_cloud_kinds()) > 1\n",
+      "replace": "        and len(offered_cloud_kinds()) > 2\n",
+      "killers": [
+        "tests/test_connection_status.py::test_on_3_k5_the_status_line_names_the_mode_of_an_app_plant[choice]",
+        "tests/test_display_ch07.py::test_ch07_the_status_line_reads_as_before[choice]"
+      ]
     }
   ]
 }
