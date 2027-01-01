@@ -321,6 +321,16 @@
       "killers": [
         "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-33",
+      "description": "ON-N5 stage 2 (text not answered): the local test plant answers the texts of the capture by the schema of their template again (the manufacturer's example), not as the K40 sends them",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)\n",
+      "replace": "    typed = TYPED.get(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s04_every_text_of_the_capture_answers_as_captured"
+      ]
     }
   ]
 }

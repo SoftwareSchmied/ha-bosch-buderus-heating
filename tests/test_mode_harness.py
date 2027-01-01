@@ -71,11 +71,16 @@ from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
 from tests.helpers.local_answers import (
+    _CAPTURE,
+    CAPTURED_TEXTS,
     CAPTURED_UNITS,
     HOT_GAS,
     NUMBER,
     OBSERVED_AT,
+    TEXT_TYPES,
+    TYPED,
     ReadClient,
+    _template,
     answer,
     document_for,
     document_of,
@@ -1373,7 +1378,7 @@ APP_VALUES_KEPT: Final = {
         "/heatingCircuits/hc1/currentRoomSetpoint"
     ),
     # ON-N1: the local plant of the harness answers the operating status as
-    # a K40 does (a text, TEXTS_ANSWERED), so it is such a reading as well.
+    # a K40 does (a text, CAPTURED_TEXTS), so it is such a reading as well.
     "sensor:gateway:heating_status": "/heatingCircuits/hc1/overallStatus",
     "sensor:gateway:hot_water_status": "/dhwCircuits/dhw1/overallStatus",
 }
@@ -1650,7 +1655,7 @@ async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
 ) -> None:
     """OA-ON-N1-S01 (B4 of ON-3): the local plant of the harness answers the
     operating status of a circuit as the capture of a K40 has it (a text of
-    its enum, ``TEXTS_ANSWERED``), so once the app leaves and the local plant
+    its enum, ``CAPTURED_TEXTS``), so once the app leaves and the local plant
     view serves it alone (A -> AL -> L, two reloads) the sensor keeps the
     device class enum and its options and gets no state class, for the
     heating circuit and the hot water circuit (RV-ON-N1 H1). Answered as
@@ -2491,6 +2496,30 @@ async def test_on_n5_s02_the_test_plant_refuses_what_no_local_access_delivers() 
         assert result.state is ReadState.PATH_ERROR, (path, result)
         assert result.problem == Problem.INVALID_SCHEMA, (path, result)
         assert result.observation is None, path
+
+
+def test_on_n5_s04_every_text_of_the_capture_answers_as_captured() -> None:
+    """ON-N5-S04 (stage 2, RV-ON-N1 H3): the local test plant answers every
+    text and list of the capture of the K40 (CAPTURED_TEXTS) as captured, the
+    operating status of the circuits as well as the firmware version, the
+    heat generator and the signals; only the heat demand of TYPED keeps the
+    list of the scenario (a list of texts as well). Each answer passes the
+    real decoder."""
+    checked = set()
+    for line in _CAPTURE.read_text(encoding="utf-8").splitlines():
+        body = json.loads(line).get("body") or {}
+        path = body.get("id")
+        if body.get("type") not in TEXT_TYPES or not isinstance(path, str):
+            continue
+        request = request_for_path(path, signal_ids=(path.rpartition("/")[2],))
+        document = document_for(request)
+        expected = TYPED.get(path) or CAPTURED_TEXTS[_template(path)]
+        assert document == {"id": path, **expected}, path
+        assert document["type"] == body["type"], path
+        result = answer(request, document, 0.0, LOCAL_CONTEXT)
+        assert result.state is ReadState.SUCCESS, (path, result)
+        checked.add(_template(path))
+    assert checked == set(CAPTURED_TEXTS)
 
 
 def _local(entry: JournalEntry) -> datetime:

@@ -136,6 +136,7 @@ from custom_components.bosch_buderus_heating.local_polling import (
 from custom_components.bosch_buderus_heating.local_transport import (
     LocalProbeExchange,
 )
+from custom_components.bosch_buderus_heating.plant_inputs import SYSTEM_TYPE_PATH
 from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.pointt.session_manager import TokenManager
 
@@ -301,6 +302,9 @@ SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values", ":numberOfStar
 DERIVED_LOCAL_ROWS: Final[dict[str, tuple[str, ...]]] = {
     **{f":{flow.key}": flow.paths for flow in FLOW_RANGES},
     ":heatSources:calculated_supply_overshoot": ("/heatSources/currentSupplySetpoint",),
+    # The heat generator sensor of a known plant kind (the system type a K40
+    # sends as text, ON-N5 stage 2; heat_generator_sensor.plant_ready).
+    ":heat_generator": (SYSTEM_TYPE_PATH,),
 }
 
 

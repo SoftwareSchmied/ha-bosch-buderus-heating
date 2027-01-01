@@ -147,10 +147,10 @@
     },
     {
       "id": "M-OA-T1d-15",
-      "description": "the stub answers the heat demand as a number again",
+      "description": "the stub loses the list of texts of the heat demand of the scenario (ON-N5: a number would be refused by the real decoder, so the capture's list stands in)",
       "file": "tests/helpers/local_answers.py",
-      "search": "    typed = TYPED.get(path) or (\n",
-      "replace": "    typed = None or (\n",
+      "search": "    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)\n",
+      "replace": "    typed = None or CAPTURED_TEXTS.get(template)\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_heat_demand_answers_as_a_list_of_texts"
       ]

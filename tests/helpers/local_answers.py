@@ -43,8 +43,8 @@ from tests.test_local_probe import response
 # number (OA-T1d task 4): the heat demand is a list of texts (arrayData) as
 # the plant sends it; answered as the number 21 it became a measurement
 # sensor the plant never has, a row of its own about an hour into the local
-# plant view. The texts of TEXTS_ANSWERED answer as the capture of the K40
-# has them (CAPTURED_TEXTS).
+# plant view. Every other text of the capture of the K40 answers as captured
+# (CAPTURED_TEXTS, stage 2 of ON-N5).
 TYPED: Final[dict[str, dict[str, Any]]] = {
     "/heatSources/actualHeatDemand": {
         "type": "arrayData",
@@ -116,15 +116,6 @@ def _captured_texts() -> dict[str, dict[str, Any]]:
 
 
 CAPTURED_TEXTS: Final = _captured_texts()
-# The texts of the capture the local plant answers so far: the operating
-# status of the circuits (ON-N1 B4). The other texts and lists of the capture
-# answer by the schema of their template (document_for); answered as
-# captured, the heat generator sensor, the firmware version and the heat
-# demand of a wave changed in the rows of the local plant view (measured
-# ON-N1), stage 2 of ON-N5.
-TEXTS_ANSWERED: Final = frozenset(
-    {"/heatingCircuits/hcN/overallStatus", "/dhwCircuits/dhwN/overallStatus"}
-)
 # The unit a path's last part says, in this order (the first match counts).
 KIND_UNITS: Final[tuple[tuple[str, str], ...]] = (
     (r"humidity", "%"),
@@ -253,13 +244,11 @@ def document_of(
 def document_for(request: ReadRequest) -> Mapping[str, Any]:
     """The document the test plant answers a read with, by the schema of
     its template: a number, the answer of BY_SCHEMA or the manufacturer's
-    example; a path of TYPED and a text of the capture of TEXTS_ANSWERED as
-    given there."""
+    example; a path of TYPED and every text of the capture (CAPTURED_TEXTS)
+    as given there."""
     path = request.path
     template = _template(path)
-    typed = TYPED.get(path) or (
-        CAPTURED_TEXTS.get(template) if template in TEXTS_ANSWERED else None
-    )
+    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)
     if typed is not None:
         return {"id": path, **typed}
     schema = request.definition.response_schemas[0]
