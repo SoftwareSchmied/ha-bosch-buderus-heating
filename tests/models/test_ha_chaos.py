@@ -665,23 +665,18 @@ async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
     """OA-ON-N1-S02 (B2 of ON-3): the return from an outage of a cloud is
     judged against the register before the outage, so the paths the local
     access first read while the cloud was down are rows of its slow reads as
-    well: the entity of the setpoint of circuit 3, a reading only the local
-    access gives (0f no. 26), made during the outage, is no new row. Against
-    the reads of the return alone it was a finding of P1."""
+    well: the entities of readings only the local access gives (0f no. 26)
+    its slow scan makes during an outage right after the start in OL (the
+    setpoint of circuit 2, the temperature of hot water 2, the bus) are no
+    new rows. Against the reads of the return alone they were findings of
+    P1. ON-N4: since the chaos model settles in order, the former replay
+    (AL, to OL, local access off and on, restart, outage) read them all
+    before the outage."""
     runner = _setup(hass, hass_storage, tmp_path, caplog)
     try:
         await run_in_thread(
             runner,
-            lambda: HaChaos().replay(
-                "AL",
-                (
-                    "cloud_change_to_open_web_api",
-                    "remove_local",
-                    "add_local",
-                    "restart",
-                    "outage_open_web_api",
-                ),
-            ),
+            lambda: HaChaos().replay("OL", ("outage_open_web_api",)),
         )
     finally:
         _clear()

@@ -814,10 +814,10 @@
     },
     {
       "id": "M-OA-T1d-109",
-      "description": "ON-N4: a part of a reading no longer names the path of its group (_group_path: the rows of a collection read first after a new start)",
+      "description": "ON-N4: a part of a reading without an object no longer names the path of its group (_part_path: the rows of a collection read first after a new start)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    paths = (recorded,) if recorded else (_row_path(register, key), _group_path(key[1]))\n",
-      "replace": "    paths = (recorded,) if recorded else (_row_path(register, key), None)\n",
+      "search": "        else (_row_path(register, key), _part_path(register, key))\n",
+      "replace": "        else (_row_path(register, key), None)\n",
       "killers": [
         "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
         "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
@@ -831,6 +831,17 @@
       "replace": "        folded = text\n",
       "killers": [
         "tests/test_mode_harness.py::test_p8_finds_a_marker_in_any_case"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-111",
+      "description": "ON-N4: a row with an object also names the path of its group (_part_path): a row under a node read first is no new row",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if _object_path(register, key) is not None:\n        return None\n",
+      "replace": "    if False:\n        return None\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
       ]
     }
   ]

@@ -2272,6 +2272,17 @@ def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() ->
     assert len(added_rows(e)) == 2
     e.read_later = frozenset({"/heatSources/emon/chConsumption"})
     assert added_rows(e) == []
+    # A row with an object is a row of its object's path alone: the node of
+    # its group read first makes no row of it (a setpoint of a circuit).
+    setpoint = ("sensor", "000123:heatingCircuits:hc3:currentRoomSetpoint")
+    e.reloaded = e.restarted = replace(
+        _with_row(_register(), setpoint, "sensor.setpoint"),
+        paths={"sensor.setpoint": "/heatingCircuits/hc3/currentRoomSetpoint"},
+    )
+    e.read_later = frozenset({"/heatingCircuits/hc3"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatingCircuits/hc3/currentRoomSetpoint"})
+    assert added_rows(e) == []
     # A defrost row is made once the kind of the heat source is known: the
     # heat pump type of any heat source (DERIVED_LOCAL_ROWS, a pattern).
     defrost = ("binary_sensor", "000123:heatSources:calculated_defrost_active")
@@ -2525,7 +2536,8 @@ def test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows() -> None:
     local test plant answers valid series since ON-N5) and, with the local
     access alone (L: the local plant view serves every reading), a counter
     (a counter of parts since ON-N5), also a part a disabled entity without
-    an object shows (the pool starts): the counter its identity names. Under
+    an object shows (the pool starts): the counter its unique ID names as
+    the group of the part (_part_path, ON-N4). Under
     a cloud the counter stays a new row (counters take no part in the gap
     fill, 0f no. 26), and so does every row of a path not read in the
     step."""

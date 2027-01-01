@@ -163,9 +163,6 @@ from custom_components.bosch_buderus_heating.recordings import (
     sensor as recordings_sensor,  # noqa: F401
 )
 from custom_components.bosch_buderus_heating.save_rules import checked_save
-from custom_components.bosch_buderus_heating.start_counters import (
-    registered_start_counter_path,
-)
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import until
 from tests.helpers.coupled_time import coupled_time
@@ -2410,16 +2407,20 @@ def _local_gap_value(e: TransitionEvidence, entity_id: str) -> bool:
 def _row_path(register: Register, key: tuple[str, str]) -> str | None:
     """The path of the entity of a row: its object's, else the path its
     unique ID names (not a local single entity or a recording; a part of a
-    start counter, which has no object while disabled, names its counter:
-    the product reads the identity, ON-N5)."""
-    entity_id = register.entities.get(key, {}).get("entity_id")
-    if entity_id is not None and (path := register.paths.get(entity_id)):
+    reading without an object, such as the pool starts, is a row of its
+    group, _part_path)."""
+    if (path := _object_path(register, key)) is not None:
         return path
-    gateway, sep, rest = key[1].partition(":")
+    _gateway, sep, rest = key[1].partition(":")
     if not sep or rest.startswith(("local_only:", "recordings:")):
         return None
-    counter = registered_start_counter_path(key[1], gateway)
-    return counter or "/" + rest.replace(":", "/")
+    return "/" + rest.replace(":", "/")
+
+
+def _object_path(register: Register, key: tuple[str, str]) -> str | None:
+    """The path of the object of a row's entity (None: no object)."""
+    entity_id = register.entities.get(key, {}).get("entity_id")
+    return (register.paths.get(entity_id) or None) if entity_id is not None else None
 
 
 def _recorded_path(unique_id: str) -> str | None:
@@ -2442,10 +2443,14 @@ def local_gap(
     local access has (ON-N5: the local test plant answers valid series and
     counters of parts), and its path is one of ``reads``: a row of the slow
     local reads, like a local single entity of such a path. ON-N4: a part of
-    a reading (an energy part, a calculated value of the path) is a row of
-    the path its unique ID names as its group (_group_path)."""
+    a reading without an object is a row of the path its unique ID names as
+    its group (_part_path)."""
     recorded = _recorded_path(key[1])
-    paths = (recorded,) if recorded else (_row_path(register, key), _group_path(key[1]))
+    paths = (
+        (recorded,)
+        if recorded
+        else (_row_path(register, key), _part_path(register, key))
+    )
     return any(
         path is not None
         and path in reads
@@ -2457,13 +2462,18 @@ def local_gap(
     )
 
 
-def _group_path(unique_id: str) -> str | None:
-    """The path a part of a reading names as its group: its unique ID starts
-    with the key of the path, the part follows (an energy part such as the
-    environmental energy, a calculated value of the path such as the boiler
-    efficiency; managed_open_web_api.CALCULATED_FROM); None for a local
-    single entity or a recording."""
-    _gateway, sep, rest = unique_id.partition(":")
+def _part_path(register: Register, key: tuple[str, str]) -> str | None:
+    """The path a part of a reading without an object names as its group
+    (a disabled entity has none): its unique ID is the key of the path and
+    the key of the part (entity_keys.semantic_key: a part of a start counter
+    such as the pool starts, an energy part such as the environmental
+    energy, a calculated value such as the boiler efficiency,
+    managed_open_web_api.CALCULATED_FROM). A row with an object is a row of
+    its object's path alone (_row_path). None for a local single entity or
+    a recording."""
+    if _object_path(register, key) is not None:
+        return None
+    _gateway, sep, rest = key[1].partition(":")
     group, part, _name = rest.rpartition(":")
     if not sep or not part or rest.startswith(("local_only:", "recordings:")):
         return None
