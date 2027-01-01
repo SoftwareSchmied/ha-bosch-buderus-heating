@@ -57,6 +57,7 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
 )
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     MAX_WAVE_RUNS,
+    OpenWebApiDiscovery,
 )
 from custom_components.bosch_buderus_heating.open_web_api.provider import (
     OpenWebApiProvider,
@@ -1454,8 +1455,13 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
     value, and the read plan counts them (a new start of the source after
     the find). Without a wave the plan is computed anew once: a run of the
     search that finds nothing counts nothing (no new start after new
-    start). The warning of the search names the parts the wave left open
-    as parts that could not be read during discovery, not as previously
+    start; S24-TAKT: the wave ends only once a run after the first discovery
+    ended without a find, and no new start comes before the search finds
+    the leaves, whatever the pace of the test machine; before, the wave
+    ended in minute 5, and under load no run ended without a find before
+    it: M-OA-LL-114 survived). The warning of the search names
+    the parts the wave left open as parts that could not be read during
+    discovery, not as previously
     known (they were never read, round 19 (c))."""
     asked: list[tuple[int, Purpose]] = []
     minute = 0
@@ -1470,6 +1476,17 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
         return await original(self, *args, purpose=purpose, **kw)
 
     monkeypatch.setattr(OpenWebApiProvider, "query", counted)
+    # Per run of the discovery (the first one, its continuation, the search):
+    # its minute and whether it found parts.
+    runs: list[tuple[int, bool]] = []
+    run = OpenWebApiDiscovery.async_run
+
+    async def recorded(self: OpenWebApiDiscovery, *args: Any, **kw: Any) -> Any:
+        result = await run(self, *args, **kw)
+        runs.append((minute, result.state == "complete" and bool(result.found)))
+        return result
+
+    monkeypatch.setattr(OpenWebApiDiscovery, "async_run", recorded)
     harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1488,10 +1505,12 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
         source = harness.sources()[binding]
         starts: list[int] = []
         back: int | None = None
+        lifted: int | None = None
         for minute in range(1, 91):
             await harness.advance(60, step=60)
-            if minute == 5:
+            if lifted is None and any(not found for _, found in runs[1:]):
                 gateway.missing = saved
+                lifted = minute
             current = harness.sources().get(binding)
             if current is not None and current is not source:
                 source = current
@@ -1524,8 +1543,15 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
     ]
     assert any("could not be read during discovery" in text for text in warned), warned
     assert not any("previously known" in text for text in warned), warned
-    assert 5 <= back <= 10, back
+    # The search finds the parts at its first run after the wave, five
+    # minutes after the run the wave held (RECOVERY_SCHEDULE).
+    assert lifted is not None
+    assert lifted < back <= lifted + RECOVERY_SCHEDULE[0] // 60 + 1, (lifted, back)
     assert [at for at in starts if at > back], (back, starts)
+    # A run without a find counts nothing: no new start of the source while
+    # the wave held the parts (after the start with the find of the first
+    # discovery, before the search found the leaves).
+    assert not [at for at in starts[1:] if at < back], (starts, back, runs)
     assert later and set(later) == {Purpose.DISCOVERY}
     # At most MAX_WAVE_RUNS - 1 runs of the search, each with the leaves of
     # one run at most.
