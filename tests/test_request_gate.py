@@ -25,6 +25,7 @@ import pytest
 from custom_components.bosch_buderus_heating import connection_status
 from custom_components.bosch_buderus_heating.gcra import (
     BOOK_SLOTS,
+    DAY_SECONDS,
     SLOT_SECONDS,
     SLOTS,
     GcraBucket,
@@ -43,8 +44,11 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
+    LEVELS,
     QUEUE_LIMIT,
     READ_WAIT_SECONDS,
+    READING_WINDOW_SECONDS,
     RECONCILED,
     SNAPSHOT_VERSION,
     HeldBack,
@@ -1256,3 +1260,113 @@ async def test_oa_ux2_s30_the_explained_part_ages_with_the_saved_rows(
     gone = gate.view(GW)
     assert gone is not None
     assert (gone.book.get(RECONCILED, 0), gone.explained) == (0, 0), gone
+
+
+# ------------------------------------------------------------ TOR-Z4
+# The available tokens of a header that put the gate in each level.
+Z4_BUDGETS = {
+    Level.NORMAL: 1000,
+    Level.LOW: 220,
+    Level.CRITICAL: 100,
+    Level.EXHAUSTED: 0,
+}
+# The spacing of the settings in critical (the table of the policy) and when
+# their next reading is due (half a wake earlier, against jitter).
+SETTINGS_SPACING = ADMISSION[Purpose.POLL_SETTINGS][
+    LEVELS.index(Level.CRITICAL)
+].spacing(MAIN, Subset.ALL)
+SETTINGS_DUE = SETTINGS_SPACING - WAKE / 2
+# The probe of RV-Z3: the next cycle 10 s after the side reading.
+CYCLE_AFTER_SIDE = 10.0
+
+
+async def _settings(gate: RequestGate, level: Level, reading: str | None = None) -> str:
+    """One reading of the settings: marked like a cycle, or a side reading
+    without a mark (the setpoint search, the read of the fault sources)."""
+    return await exchange(
+        gate,
+        purpose=Purpose.POLL_SETTINGS,
+        headers=rate(Z4_BUDGETS[level]),
+        reading=reading,
+    )
+
+
+@pytest.mark.parametrize("level", [Level.NORMAL, Level.LOW, Level.CRITICAL])
+async def test_oa_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle(
+    gates, clock, level
+) -> None:
+    """TOR-Z4 (W-1 of RV-Z3, P4, P7, P8), the probe of RV-Z3: cycle 1 at
+    0 s, a side reading without a mark at 3600 s (the slot is due), cycle 2
+    at 3610 s is let through (before: held back up to an hour by the slot
+    the side reading took). The side reading counts in the book; one within
+    the window of cycle 2 belongs to it, one after the window waits for the
+    slot in critical; the spacing runs from cycle 2 (3610 + 3570 s)."""
+    gate = gates(clock)
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    known(gate, Z4_BUDGETS[level])
+    assert gate.level(GW) is level
+    spaced = level is Level.CRITICAL
+    assert await _settings(gate, level, "cycle-1") == "admitted"
+    clock.advance(SETTINGS_SPACING)
+    assert await _settings(gate, level) == "admitted"
+    clock.advance(CYCLE_AFTER_SIDE)
+    assert await _settings(gate, level, "cycle-2") == "admitted"
+    clock.advance(READING_WINDOW_SECONDS / 2)
+    assert await _settings(gate, level) == "admitted"
+    clock.advance(READING_WINDOW_SECONDS)
+    assert await _settings(gate, level) == ("spacing" if spaced else "admitted")
+    clock.advance(SETTINGS_SPACING / 2 - 3 * READING_WINDOW_SECONDS / 2)
+    assert await _settings(gate, level, "cycle-3") == (
+        "spacing" if spaced else "admitted"
+    )
+    clock.advance(SETTINGS_DUE - SETTINGS_SPACING / 2)
+    assert await _settings(gate, level, "cycle-4") == "admitted"
+    view = gate.view(GW)
+    assert view is not None
+    assert view.book[Purpose.POLL_SETTINGS] == (5 if spaced else 7), view.book
+    assert gate.unclassified == 0
+
+
+async def test_oa_tor_z4_exhausted_holds_a_side_reading_back(gates, clock) -> None:
+    """TOR-Z4: in exhausted no setting is read, a side reading neither
+    (the cell of the level, DENY), also after a reading of the cycle."""
+    gate = gates(clock)
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    known(gate, Z4_BUDGETS[Level.CRITICAL])
+    assert await _settings(gate, Level.CRITICAL, "cycle-1") == "admitted"
+    known(gate, Z4_BUDGETS[Level.EXHAUSTED])
+    assert gate.level(GW) is Level.EXHAUSTED
+    for _ in range(2):
+        assert await _settings(gate, Level.EXHAUSTED) == HELD_BY_LEVEL
+        clock.advance(SETTINGS_SPACING)
+    assert await _settings(gate, Level.EXHAUSTED, "cycle-2") == HELD_BY_LEVEL
+
+
+async def test_oa_tor_z4_side_readings_cost_at_most_one_request_an_hour(
+    gates, clock
+) -> None:
+    """TOR-Z4 (P7): a day in critical, the cycle asks for the settings at
+    every wake (each its own mark), a side reading half a wake before each
+    wake (the worst case: it meets the due slot every hour). The cycle reads
+    once an hour and is never put off; the side readings add at most one
+    request an hour."""
+    gate = gates(clock)
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    known(gate, Z4_BUDGETS[Level.CRITICAL])
+    hours = round(DAY_SECONDS / SETTINGS_SPACING)
+    cycles: list[float] = []
+    sides: list[float] = []
+    for wake in range(round(DAY_SECONDS / WAKE)):
+        if await _settings(gate, Level.CRITICAL, f"cycle-{wake}") == "admitted":
+            cycles.append(clock.monotonic())
+        clock.advance(WAKE / 2)
+        if await _settings(gate, Level.CRITICAL) == "admitted":
+            sides.append(clock.monotonic())
+        clock.advance(WAKE / 2)
+    assert gate.level(GW) is Level.CRITICAL
+    gaps = {later - earlier for earlier, later in itertools.pairwise(cycles)}
+    assert len(cycles) == hours and gaps == {SETTINGS_SPACING}, (len(cycles), gaps)
+    assert len(sides) <= hours, len(sides)
+    view = gate.view(GW)
+    assert view is not None
+    assert view.book[Purpose.POLL_SETTINGS] == len(cycles) + len(sides)

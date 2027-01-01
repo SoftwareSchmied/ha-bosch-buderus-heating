@@ -27,6 +27,9 @@ What it keeps (plan 3.7 "Budgetmodell"):
   since the start; due from "spacing - half the wake interval"; a reading
   is the requests with the same mark of the producer, or unmarked ones
   within the reading window of the policy; a probe is always one request;
+  a marked reading is spaced from the last marked one, an unmarked one from
+  the last reading of either kind (TOR-Z4: a side reading never takes the
+  slot of the cycle);
 - at most one request at a time (single flight, also in state "unknown");
 - state "unknown" after every start until the first usable header; that
   header reconciles: shortfall = max(0, (q - a) - own book), spread evenly
@@ -541,7 +544,8 @@ class BudgetModel:
             self.gateway_pause_until = stored.gateway_pause_until
         self.in_flight: dict[int, BudgetRequest] = {}
         self.last_admitted: dict[Purpose, Fraction] = {}
-        self.last_marks: dict[Purpose, int | None] = {}
+        # TOR-Z4: the start and the mark of the last marked reading.
+        self.last_marked: dict[Purpose, tuple[Fraction, int]] = {}
         self.unknown = True
         self.headerless_2xx = 0
         self.headers_unusable = False
@@ -660,9 +664,12 @@ class BudgetModel:
             return Admission("deferred", stage, DISCOVERY)
         key = spacing_key(request)
         last = None if key is None else self.last_admitted.get(key)
-        mark = None if key is None else self.last_marks.get(key)
+        marked = None if key is None else self.last_marked.get(key)
+        mark = None if marked is None else marked[1]
+        # TOR-Z4: a marked reading is spaced from the last marked one.
+        since = last if request.reading is None else marked and marked[0]
         if not same_reading(request, last, mark, self.policy, moment) and not is_due(
-            last, spacing, self.policy, moment
+            since, spacing, self.policy, moment
         ):
             return Admission("deferred", stage, SPACING)
         if self.in_flight:
@@ -683,15 +690,17 @@ class BudgetModel:
         self._next_ticket += 1
         self.in_flight[ticket] = request
         key = spacing_key(request)
+        marked = None if key is None else self.last_marked.get(key)
         if key is not None and not same_reading(
             request,
             self.last_admitted.get(key),
-            self.last_marks.get(key),
+            None if marked is None else marked[1],
             self.policy,
             Fraction(now),
         ):
             self.last_admitted[key] = Fraction(now)
-            self.last_marks[key] = request.reading
+            if request.reading is not None:
+                self.last_marked[key] = (Fraction(now), request.reading)
         if request.purpose is Purpose.UNCLASSIFIED:
             self.counters["unclassified"] += 1
         return Admission("admitted", decision.stage, ticket=ticket)

@@ -1973,6 +1973,90 @@ async def test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure(
         await coordinator.async_shutdown()
 
 
+# The spacing of the settings in critical (the table of the policy).
+SETTINGS_SPACING = (
+    open_web_api_policy(lambda _method, _path: True, ())
+    .purposes[Purpose.POLL_SETTINGS][list(Level).index(Level.CRITICAL)]
+    .every_seconds
+)
+# The probe of RV-Z3: the next cycle 10 s after the side reading.
+CYCLE_AFTER_SIDE = 10.0
+
+
+async def _side_reading(coordinator: Any, side: str) -> None:
+    """A reading of the settings without the mark of a cycle: the search
+    for a setpoint after a change of the mode, or the later read of the
+    fault sources."""
+    if side == "setpoint_search":
+        del coordinator.data[SETPOINT]
+        await coordinator._async_recover_manual_setpoint(MODE, SETPOINT)
+    else:
+        coordinator.resources.pop(NOTIFICATIONS)
+        coordinator._fault_candidates_pending = (NOTIFICATIONS,)
+        await coordinator._async_read_fault_candidates(dict(coordinator.data))
+
+
+async def _cycle_settings(coordinator: Any, clock: Clock) -> bool:
+    """A reading of the settings of a new cycle, marked by the read cycle of
+    the coordinator as its own requests are; whether the gate let it
+    through."""
+    group = next(
+        group
+        for group, paths in coordinator._paths_by_group.items()
+        if SETPOINT in paths
+    )
+    cycle = coordinator.read_cycle
+    cycle.begin(now=clock.now)
+    try:
+        with cycle.request((group,), (SETPOINT,)):
+            await coordinator.client.get_resources_bulk("gateway-1", (SETPOINT,))
+    except RequestDeferred:
+        return False
+    return True
+
+
+@LEVELS
+@pytest.mark.parametrize("side", ["setpoint_search", "fault_sources"])
+async def test_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle(
+    hass: HomeAssistant, level: Level, side: str
+) -> None:
+    """TOR-Z4 (W-1 of RV-Z3, P4, P7, P8): the setpoint search and the
+    later read of the fault sources are readings of the settings without the
+    mark of the cycle. Sent when the slot is due (an hour after the settings
+    of cycle 1), they take no slot: cycle 2, 10 s later, reads its settings
+    in every level (before: held back up to an hour in critical, the
+    settings up to two hours old). The book: test_request_gate.py."""
+    clock = Clock()
+
+    async def wait(seconds: float) -> None:
+        clock.now += seconds
+
+    with (
+        classified_plant(hass, clock, level, paused=False) as (
+            coordinator,
+            cloud,
+            sent,
+        ),
+        patch.object(_plant_clock, "_recovery_wait", wait),
+        patch.object(_plant_clock, "MANUAL_SETPOINT_RETRY_DELAYS", (0.0,)),
+    ):
+        assert await _cycle_settings(coordinator, clock)
+        clock.now += SETTINGS_SPACING
+        before = len(sent)
+        await _side_reading(coordinator, side)
+        assert [(purpose, paths) for _at, purpose, paths in sent[before:]] == [
+            (
+                Purpose.POLL_SETTINGS,
+                (SETPOINT,) if side == "setpoint_search" else (NOTIFICATIONS,),
+            )
+        ]
+        clock.now += CYCLE_AFTER_SIDE
+        assert await _cycle_settings(coordinator, clock)
+        assert sent[-1][1:] == (Purpose.POLL_SETTINGS, (SETPOINT,))
+        assert cloud.gate.unclassified == 0
+        await coordinator.async_shutdown()
+
+
 async def test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -986,6 +986,18 @@
       ]
     },
     {
+      "id": "M-OA-LL-88-2",
+      "description": "TOR-Z4 (W-1 of RV-Z3): a side reading without a mark (the setpoint search, the read of the fault sources) sets the slot of the marked readings again (marked_reading, as last_reading), so it takes the slot of the cycle; in critical the next cycle waits up to an hour",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                if ticket.reading is not None:\n                    state.marked_reading[purpose] = now\n                    state.reading_marks[purpose] = ticket.reading\n",
+      "replace": "                state.marked_reading[purpose] = now\n                state.reading_marks[purpose] = ticket.reading\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle",
+        "tests/test_request_gate.py::test_oa_tor_z4_side_readings_cost_at_most_one_request_an_hour",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle"
+      ]
+    },
+    {
       "id": "M-OA-LL-89",
       "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",

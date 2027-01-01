@@ -36,7 +36,11 @@ Order of an admission:
    queries: the producer marks its requests (``admit(reading=...)``);
    unmarked requests within 30 s (at most half the wake interval) of the
    first belong to it (``set_cadence(reading_seconds=0)``: every request
-   is a reading); a probe is always a reading of its own.
+   is a reading); a probe is always a reading of its own. A marked reading
+   is spaced from the last marked one, an unmarked one from the last
+   reading of either kind (TOR-Z4): a side reading without a mark counts
+   in the book and starts a reading of its own, but never takes the slot
+   of the marked readings (the cycle).
 4. Single flight: at most one request per scope at a time; waiting ones are
    served by the rank of their purpose (``write`` first), first come first
    served within a rank, at most 16 waiting, a read waits at most 30 s.
@@ -449,7 +453,9 @@ class _Scope:
     pause_until: float | None = None
     cooldowns: dict[str, float] = field(default_factory=dict)
     last_reading: dict[Purpose, float] = field(default_factory=dict)
-    reading_marks: dict[Purpose, Hashable | None] = field(default_factory=dict)
+    # TOR-Z4: the start and the mark of the last marked reading of a purpose.
+    marked_reading: dict[Purpose, float] = field(default_factory=dict)
+    reading_marks: dict[Purpose, Hashable] = field(default_factory=dict)
     main_interval: float = DEFAULT_MAIN_INTERVAL
     wake_interval: float = DEFAULT_MAIN_INTERVAL
     reading_seconds: float | None = None
@@ -527,6 +533,16 @@ def _same_reading(state: _Scope, ticket: GateTicket, now: float) -> bool:
     if ticket.reading is not None:
         return state.reading_marks.get(ticket.purpose) == ticket.reading
     return now - last < _reading_window(state)
+
+
+def _spaced_from(state: _Scope, ticket: GateTicket) -> float | None:
+    """The start of the reading the minimum spacing of a request runs from
+    (TOR-Z4, W-1 of RV-Z3): a marked reading from the last marked one, so a
+    side reading without a mark never takes the slot of the cycle; an
+    unmarked one from the last reading of either kind."""
+    if ticket.reading is None:
+        return state.last_reading.get(ticket.purpose)
+    return state.marked_reading.get(ticket.purpose)
 
 
 def _sent(error: BaseException | None) -> bool:
@@ -661,7 +677,9 @@ class RequestGate:
                 and not _same_reading(state, ticket, now)
             ):
                 state.last_reading[purpose] = now
-                state.reading_marks[purpose] = ticket.reading
+                if ticket.reading is not None:
+                    state.marked_reading[purpose] = now
+                    state.reading_marks[purpose] = ticket.reading
             state.ticket = ticket
         except BaseException:
             self._release(state)
@@ -736,7 +754,7 @@ class RequestGate:
         if limit is not None:
             return limit, None
         spacing = rule.spacing(state.main_interval, ticket.subset)
-        reading = state.last_reading.get(purpose)
+        reading = _spaced_from(state, ticket)
         if (
             spacing
             and reading is not None
