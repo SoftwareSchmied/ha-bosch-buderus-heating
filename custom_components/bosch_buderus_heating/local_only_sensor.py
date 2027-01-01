@@ -31,6 +31,7 @@ from .device import (
     grouped_entity_name,
     numbered_heat_pump_name,
 )
+from .discovery_partial import waits_for_names
 from .entity_scheme import (
     Scheme,
     app_local_only,
@@ -656,7 +657,11 @@ def track_local_only_sensors(
                     # A kept or registered entity without a current local
                     # reading: added when its form is fixed (or, fed by a
                     # cloud of its own, BA-2, from the cloud's).
-                    if (definition := _cloud_definition(coordinator, path)) is not None:
+                    if (
+                        definition := _cloud_definition(coordinator, path)
+                    ) is not None and not _waits_for_names(
+                        coordinator, path, definition, at_start
+                    ):
                         seen.add(path)
                         additions.append(
                             BoschBuderusLocalOnlySensor(coordinator, path, definition)
@@ -674,7 +679,9 @@ def track_local_only_sensors(
                         coordinator.gateway.gateway_id,
                     ),
                 )
-                if sensor is None:
+                if sensor is None or _waits_for_names(
+                    coordinator, path, sensor.definition, at_start
+                ):
                     continue
                 seen.add(path)
                 additions.append(
@@ -870,6 +877,24 @@ def _track_plant_sensors(
 
     discover()
     entry.async_on_unload(coordinator.async_add_listener(discover))
+
+
+def _waits_for_names(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    definition: LocalOnlyDefinition,
+    registered: Collection[str],
+) -> bool:
+    """DEV-NAME (R3): a new local-only sensor is named only once the facts of
+    its name are known: while its source left them open (``names_open``,
+    the Open Web API after a wave) it waits without an entity and comes with
+    a later pass. A registered one keeps its object (its entity ID is fixed,
+    P3); a further heat pump's is named without them (B2, as in
+    ``BoschBuderusLocalOnlySensor``)."""
+    if path in registered or heat_pump_number(definition, path) is not None:
+        return False
+    roots: Collection[str] = getattr(coordinator, "names_open", ())
+    return waits_for_names(group_path_for(definition, path) or path, roots)
 
 
 def _registered_paths(

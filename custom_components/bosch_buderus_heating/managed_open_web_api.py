@@ -927,6 +927,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     # changed in place.
     _named_later: Mapping[str, tuple[Resource, datetime | None]] = MappingProxyType({})
     _released: Mapping[str, datetime | None] = MappingProxyType({})
+    # The roots of the names those open facts decide (``names_open``).
+    _names_open: frozenset[str] = frozenset()
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
         # B2 (OA-5a-N4): the paired readings the plan leaves to the local
@@ -1476,6 +1478,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         its entity ID is fixed (P3). Returns the paths that do not wait."""
         discovery = self._open_discovery()
         roots = names_waiting(discovery.open_paths() if discovery is not None else ())
+        self._names_open = roots
         waiting = {path for path in resources if waits_for_names(path, roots)}
         if waiting:
             waiting.difference_update(
@@ -1510,6 +1513,13 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         the facts of its name (``_hold_for_names``): the cloud delivers
         them, no local reading fills them as a gap."""
         return self._named_later.keys()
+
+    @property
+    def names_open(self) -> frozenset[str]:
+        """DEV-NAME: the roots of the names whose facts this source has left
+        open (``names_waiting``); the local-only sensors under them wait
+        as well (``local_only_sensor``)."""
+        return self._names_open
 
     async def _async_recover_missing(
         self, snapshots: dict[str, ResourceSnapshot]

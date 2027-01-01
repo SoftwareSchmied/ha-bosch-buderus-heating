@@ -12,7 +12,8 @@ before their types. In every order the names, and so the entity IDs, are
 those of the order with the facts first: single heat pump, cascade, hybrid
 and boiler. The same holds for the names the plant model's result decides
 (the boiler's heat of a hybrid system, X112): the platforms wait until the
-model has read its stored row. Every value and ID is synthetic.
+model has read its stored row; the local-only sensors wait for the facts
+the Open Web API left open. Every value and ID is synthetic.
 """
 
 from __future__ import annotations
@@ -58,6 +59,10 @@ from custom_components.bosch_buderus_heating.discovery_partial import (
 )
 from custom_components.bosch_buderus_heating.entity_keys import semantic_key
 from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_only_sensor import (
+    local_only_unique_id,
+    track_local_only_sensors,
+)
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     Freshness as LocalFreshness,
 )
@@ -100,6 +105,11 @@ from tests.test_first_discovery_partial import (
     only_first,
     settled,
 )
+from tests.test_local_only import HOT_GAS as LOCAL_HOT_GAS
+from tests.test_local_only import SIGNAL as LOCAL_SIGNAL
+from tests.test_local_only import coordinator_with
+from tests.test_local_only import number as local_number
+from tests.test_local_only import track as local_only_track
 from tests.test_local_selection import LOCAL_BINDING
 from tests.test_managed_local_plant import CURRENT, plant, reading
 from tests.test_managed_pointt import Backend, running, source_for
@@ -139,6 +149,7 @@ CIRCUIT = "/heatingCircuits/hc1/operationMode"
 FACT = re.compile(r"/heatSources/hs\d+/(?:heatPumpType|type)")
 NOW = datetime(2026, 12, 30, 6, 0, tzinfo=UTC)
 DASH = " \N{EN DASH} "
+LOCAL_HOT_GAS_2 = "/heatSources/hs2/refrigerant/hotGasTemp"
 
 
 def pump_type(number: int) -> str:
@@ -518,6 +529,63 @@ def test_owa_a_held_path_fills_no_gap_with_a_local_reading(
     assert list(local_gap_fill.gap_snapshots(cloud, {})) == [MOD]
     cloud.held_for_names = {MOD}
     assert local_gap_fill.gap_snapshots(cloud, {}) == {}
+
+
+def _local_only_paths(added: list[Any]) -> list[str]:
+    return sorted(entity.resource_path for entity in added)
+
+
+async def test_owa_local_only_sensors_wait_for_the_facts_of_their_names(
+    hass: HomeAssistant,
+) -> None:
+    """R3: while the Open Web API leaves the facts of the names open
+    (``names_open``), a new local-only sensor whose name they decide
+    waits without an entity and comes with the pass after they are known;
+    a reading elsewhere and one of a further heat pump (named "Heat pump
+    2" in any order, B2) do not wait."""
+    _exposures, owa = await _owa_exposures(
+        hass, _owa_runs("heat_pump", "facts_later")[:1]
+    )
+    assert owa.names_open == {HEAT_SOURCES}
+    _exposures, owa = await _owa_exposures(hass, _owa_runs("heat_pump", "facts_later"))
+    assert owa.names_open == frozenset()
+    coordinator = coordinator_with(
+        hass,
+        [
+            local_number(LOCAL_HOT_GAS, 61.25),
+            local_number(LOCAL_HOT_GAS_2, 60.5),
+            local_number(LOCAL_SIGNAL, 28.5),
+        ],
+    )
+    coordinator.names_open = frozenset({HEAT_SOURCES})
+    added: list[Any] = []
+    track_local_only_sensors(
+        SimpleNamespace(async_on_unload=lambda _remove: None), coordinator, added.extend
+    )
+    assert _local_only_paths(added) == [LOCAL_HOT_GAS_2, LOCAL_SIGNAL]
+    coordinator.async_update_listeners()
+    assert _local_only_paths(added) == [LOCAL_HOT_GAS_2, LOCAL_SIGNAL]
+    coordinator.names_open = frozenset()
+    coordinator.async_update_listeners()
+    assert _local_only_paths(added) == [LOCAL_HOT_GAS, LOCAL_HOT_GAS_2, LOCAL_SIGNAL]
+    await coordinator.async_shutdown()
+
+
+async def test_owa_a_registered_local_only_sensor_keeps_its_object(
+    hass: HomeAssistant,
+) -> None:
+    """Existing users: a local-only sensor registered before keeps its
+    object at once while the facts are open (its entity ID is fixed, P3)."""
+    coordinator = coordinator_with(hass, [local_number(LOCAL_HOT_GAS, 61.25)])
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        local_only_unique_id(coordinator.gateway.gateway_id, LOCAL_HOT_GAS),
+        config_entry=coordinator.config_entry,
+    )
+    coordinator.names_open = frozenset({HEAT_SOURCES})
+    assert _local_only_paths(local_only_track(coordinator)) == [LOCAL_HOT_GAS]
+    await coordinator.async_shutdown()
 
 
 # ----------------------------------------------------------- local access

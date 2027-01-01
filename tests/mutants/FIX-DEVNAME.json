@@ -1,6 +1,6 @@
 {
   "package": "FIX-DEVNAME",
-  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result. Applied only to a private copy, never to the repository.",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open. Applied only to a private copy, never to the repository.",
   "mutants": [
     {
       "id": "M-FIX-DEVNAME-1",
@@ -63,6 +63,16 @@
         "tests/test_dev_name_facts.py::test_the_plant_models_names_do_not_depend_on_the_order"
       ],
       "note": "the charge event is added or left out before the plant model has its result"
+    },
+    {
+      "id": "M-FIX-DEVNAME-7",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    return waits_for_names(group_path_for(definition, path) or path, roots)\n",
+      "replace": "    return False\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_local_only_sensors_wait_for_the_facts_of_their_names"
+      ],
+      "note": "a local-only sensor of the heat sources is named while the Open Web API left the facts of its name open (\"Heat generator\" instead of \"Heat pump\")"
     }
   ]
 }
