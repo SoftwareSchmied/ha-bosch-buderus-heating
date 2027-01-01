@@ -1368,6 +1368,33 @@ def current_inputs(coordinator: object) -> PlantInputs | None:
     return tracker._inputs
 
 
+def known_heat_source_types(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """N1 (RV-J8-DEV-NAME): the heat source types and the heat pump types of
+    a gateway the plant model knows, by heat source (``CENTRAL``:
+    ``/heatSources`` itself): the inputs of its last result (the current
+    readings over its stored row) once it read the row, before that the
+    stored row itself (read when the entry starts, ``ManagedEntry.start``);
+    empty without a row. No request, nothing written."""
+    tracker = existing_tracker(coordinator)
+    inputs = tracker.last_inputs if tracker is not None and tracker.loaded else None
+    if inputs is not None:
+        return dict(inputs.heat_source_types), dict(inputs.heat_pump_types)
+    store = derived_store(coordinator.hass)
+    stored = (
+        parse_row(store.get(row_key(coordinator.gateway.gateway_id)))
+        if store.loaded
+        else None
+    )
+    if stored is None:
+        return {}, {}
+    return (
+        dict(stored.inputs["heat_source_types"]),
+        dict(stored.inputs["heat_pump_types"]),
+    )
+
+
 def components(coordinator: object) -> ShownComponents | None:
     """The components shown for a gateway and their source."""
     tracker = existing_tracker(coordinator)
