@@ -570,6 +570,59 @@ def test_p9_finds_a_planned_call_that_was_not_made() -> None:
     }
 
 
+def test_on_3_k1_p9_excuses_only_the_write_limit() -> None:
+    """ON-3-K K1 (RV-ON-3): P9 takes only a call the write limit of the Open
+    Web API refused (write_limited, write_limited_later) for one that reached
+    no server by design; any other refusal with a translated message, the
+    server's write_refused too, is a call that did not reach its server."""
+    e = _clean("O")
+    e.writes = {"number.heating_setpoint": None}
+    for key in ("write_limited", "write_limited_later"):
+        e.write_errors = {"number.heating_setpoint": f"HomeAssistantError:{key}"}
+        assert transition_failures(e, checks=("P9",)) == {}, key
+    for key in ("write_refused", "write_refused_precondition", "write_failed"):
+        e.write_errors = {"number.heating_setpoint": f"HomeAssistantError:{key}"}
+        assert transition_failures(e, checks=("P9",)) == {
+            "P9": ["number.heating_setpoint: reached None, expected open_web_api"]
+        }, key
+
+
+async def test_on_3_k1_p9_reports_a_write_the_open_web_api_refuses(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
+) -> None:
+    """ON-3-K K1 (RV-ON-3): at T04 (L -> O) the test cloud refuses every PUT
+    with 403. The product names the refusal with a translated message
+    (write_refused), but the call reached no server: P9 reports each control
+    (before, P9 excused every refusal with a translated message and stayed
+    green with a broken way of writing to the Open Web API)."""
+
+    async def refused(self: SimulatedOpenWebApi, *_args: Any) -> Any:
+        return self._respond(self._error(403), {})
+
+    monkeypatch.setattr(SimulatedOpenWebApi, "_put", refused)
+    t = next(row for row in SOURCE_ON_ROWS if row.row == "T04")
+    evidence = await _run_row(
+        hass,
+        hass_storage,
+        tmp_path,
+        caplog,
+        t,
+        restart=False,
+        source_on=True,
+        hour_between=False,
+    )
+    assert evidence.write_errors, evidence.writes
+    assert all(
+        error.endswith(":write_refused") for error in evidence.write_errors.values()
+    ), evidence.write_errors
+    assert transition_failures(evidence, t.named, ("P9",)) == {
+        "P9": [
+            f"{entity_id}: reached None, expected open_web_api"
+            for entity_id in sorted(evidence.write_errors)
+        ]
+    }
+
+
 async def test_p9_calls_the_control_of_the_start_and_of_the_end(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog, monkeypatch
 ) -> None:
@@ -1567,9 +1620,63 @@ def test_oa_on_3_s03_the_lists_of_the_table_name_a_reason_each() -> None:
         "T13",
         "T17",
     }
-    kinds = {pattern for pattern, _why in NAMED_KINDS.values()}
-    assert all(set(t.named.added) <= kinds for t in rows.values())
-    assert all(why for _pattern, why in NAMED_KINDS.values())
+    kinds = {kind.pattern for kind in NAMED_KINDS.values()}
+    assert all({kind.pattern for kind in t.named.added} <= kinds for t in rows.values())
+    assert all(kind.why for kind in NAMED_KINDS.values())
+
+
+def test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks() -> None:
+    """ON-3-K K2 (RV-ON-3): "@APP_ROWS" names only the new rows of paths the
+    Open Web API of the test plant does not offer (open_web_api_paths), rows
+    calculated from one (Register.made_from) and the values on the list of
+    what it lacks (the pressure status: its range is no path of the offer,
+    the product names only the pressure as its reading). After a change to
+    the app (T14, O -> A) a second entity of a path the Open Web API offers
+    is a new row P1 reports."""
+    t = next(row for row in TABLE if row.row == "T14")
+    outdoor = "/system/sensors/temperatures/outdoor_t1"
+    pressure = "/heatSources/systemPressure"
+    compressor = "/heatSources/compressor/status"
+    before = _register()
+    holiday = ("sensor", "000123:holidayModes:hm1")
+    double = ("sensor", "000123:system:sensors:temperatures:outdoor_t1:app")
+    status = ("sensor", "000123:system_pressure_status")
+    average = ("sensor", "000123:outdoor_average")
+    names = {
+        holiday: "sensor.heating_holiday",
+        double: "sensor.heating_outdoor_2",
+        status: "sensor.heating_pressure_status",
+        average: "sensor.heating_outdoor_average",
+    }
+    row, state = before.entities[ROW], before.states["sensor.heating_outdoor"]
+    after = replace(
+        before,
+        entities={
+            **before.entities,
+            **{key: {**row, "entity_id": name} for key, name in names.items()},
+        },
+        states={**before.states, **{name: state for name in names.values()}},
+        paths={
+            names[double]: outdoor,
+            names[status]: pressure,
+            names[average]: outdoor,
+        },
+        made_from={
+            names[status]: frozenset({pressure}),
+            names[average]: frozenset({outdoor, compressor}),
+        },
+    )
+    e = TransitionEvidence(
+        mode="A",
+        before=before,
+        after=after,
+        start="O",
+        open_web_api_paths=frozenset({outdoor, pressure}),
+    )
+    assert p1(e, t.named) == [f"new: {double}"]
+    # With every reading of the average offered it is a second entity too.
+    offered = replace(e, open_web_api_paths=e.open_web_api_paths | {compressor})
+    assert p1(offered, t.named) == [f"new: {key}" for key in sorted((average, double))]
 
 
 def test_oa_on_3_s04_app_names_only_controls_no_source_has() -> None:

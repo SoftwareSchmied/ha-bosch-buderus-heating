@@ -82,7 +82,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -1655,6 +1655,7 @@ class ModeHarness:
                 record.getMessage() for record in records if record.exc_info
             ),
             channels=channels,
+            open_web_api_paths=frozenset(self.simulator.gateway.documents),
         )
 
     async def write(
@@ -2150,6 +2151,10 @@ class TransitionEvidence:
     # steps): a reading only the local access has is no path of the cloud.
     cloud_paths: frozenset[str] = frozenset()
     gap_reads: frozenset[str] = frozenset()
+    # RV-ON-3 K2: the paths the Open Web API of the test plant offers (the
+    # documents of its gateway), in every mode: the rows of the app are the
+    # new rows of paths outside it (NamedKind.outside_open_web_api).
+    open_web_api_paths: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -2173,48 +2178,89 @@ class Named:
     lost: tuple[tuple[str, str], ...] = ()
     lost_in: str = ""
     # OA-ON P12 (0f no. 28): the kinds of entities the change adds because
-    # the other cloud delivers other paths (unique-ID patterns of
-    # NAMED_KINDS; only new rows, a gone row stays a finding).
-    added: tuple[str, ...] = ()
+    # the other cloud delivers other paths (NAMED_KINDS; only new rows, a
+    # gone row stays a finding).
+    added: tuple[NamedKind, ...] = ()
 
     def entity(self, key: tuple[str, str]) -> bool:
         return any(re.fullmatch(pattern, key[1]) for pattern in self.entities)
 
-    def adds(self, key: tuple[str, str]) -> bool:
-        return any(re.fullmatch(pattern, key[1]) for pattern in self.added)
+    def adds(self, key: tuple[str, str], e: TransitionEvidence) -> bool:
+        return any(kind.holds(key, e) for kind in self.added)
+
+
+@dataclass(frozen=True, slots=True)
+class NamedKind:
+    """A kind of wanted new entities (P12): a unique-ID pattern with its
+    reason. RV-ON-3 K2: a kind of what the Open Web API of the test plant
+    lacks names the list of such values in "lists" of the table
+    (``lacks``, the reasons of LOST_REASONS; its names, ``lacking``, as a
+    row of the table reads them): it holds only for a row on that list or
+    of a path outside the offer of the Open Web API (outside_open_web_api)."""
+
+    pattern: str
+    why: str
+    lacks: str = ""
+    lacking: frozenset[str] = frozenset()
+
+    def holds(self, key: tuple[str, str], e: TransitionEvidence) -> bool:
+        return re.fullmatch(self.pattern, key[1]) is not None and (
+            not self.lacks
+            or list_name(key) in self.lacking
+            or outside_open_web_api(e, key)
+        )
+
+
+def outside_open_web_api(e: TransitionEvidence, key: tuple[str, str]) -> bool:
+    """Whether a row of the register after the change shows a path the Open
+    Web API of the test plant does not offer or is calculated from one: its
+    own path or a reading it combines (Register.made_from) lies outside
+    ``open_web_api_paths``. A row without any path is none (RV-ON-3 K2: a
+    second entity of a path the Open Web API offers stays a finding)."""
+    entity_id = e.after.entities.get(key, {}).get("entity_id")
+    own = _row_path(e.after, key)
+    paths = set(e.after.made_from.get(entity_id, ())) if entity_id else set()
+    if own is not None:
+        paths.add(own)
+    return not paths <= e.open_web_api_paths
 
 
 # OA-ON P12 (AENDERUNGEN 0f no. 28): the kinds of new entities after a change
-# of the cloud that are wanted, each a unique-ID pattern with its reason; a
-# row names them as "@KIND" in "named_added" (tests/models/transitions.json).
-NAMED_KINDS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
+# of the cloud that are wanted, each a unique-ID pattern with its reason (and
+# for the rows of the app the offer of the Open Web API, RV-ON-3 K2); a row
+# names them as "@KIND" in "named_added" (tests/models/transitions.json).
+NAMED_KINDS: Final[Mapping[str, NamedKind]] = MappingProxyType(
     {
-        "LOCAL_SINGLE_NEW": (
+        "LOCAL_SINGLE_NEW": NamedKind(
             r"\d+:local_only:.+",
             "local single entities of paths the cloud of the end mode does not"
             " serve (BA-2, plan 7.1)",
         ),
-        "BELOW_RANGE": (
+        "BELOW_RANGE": NamedKind(
             r"\d+:primary_flow_below_range",
             "primary_flow_below_range, which only the Open Web API delivers"
             " (plan 8.10)",
         ),
-        "RECORDINGS_NEW": (
+        "RECORDINGS_NEW": NamedKind(
             r"\d+:recordings:.+",
             "the recordings sensors of the Open Web API once the local"
             " recordings go (BA-3; no duplicates of the local ones, ON-2)",
         ),
-        "SOURCE_PAIRS": (
+        "SOURCE_PAIRS": NamedKind(
             r"\d+:.+:source_(cloud|local)",
             "the source pairs of values a cloud and the local access both"
             " serve, made without the Open Web API (plan 3.9)",
         ),
-        "APP_ROWS": (
+        "APP_ROWS": NamedKind(
             r"(?!\d+:local_only:)(?!\d+:recordings:)(?!.+:source_(cloud|local)$).+",
             "the entities of the app the Open Web API lacks (holiday, defrost,"
-            " controls, readings, its request counters; plan 7.1)",
+            " controls, readings, its request counters; plan 7.1): rows of"
+            " paths the Open Web API of the test plant does not offer or"
+            " calculated from one, or on the list of the values it lacks"
+            " (RV-ON-3 K2)",
+            lacks="app_to_open_web_api",
         ),
-        "LOCAL_COUNTERS": (
+        "LOCAL_COUNTERS": NamedKind(
             r"\d+:heatSources:(hs\d+:numberOfStarts:[a-z]+|numberOfStarts)",
             "the start counters of the local plant view once the cloud goes"
             " (the Open Web API refuses /heatSources/hs1/numberOfStarts, no"
@@ -2318,7 +2364,7 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
             and not local_gap(e, e.after, key, e.gap_reads)
             and not made_from_reads(e.after, key, e.scanned | e.gap_reads)
             and not derived_late(key, e.scanned | e.gap_reads)
-            and not named.adds(key)
+            and not named.adds(key, e)
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
     lost = dict(named.lost)
@@ -2751,21 +2797,34 @@ def p8(e: TransitionEvidence, named: Named) -> list[str]:
     return sorted(found)
 
 
+# The refusals of a service call P9 takes for a call that reached no server by
+# design: the write limit of the Open Web API (ON-3: the chaos model writes the
+# same control a fourth time within the hour). RV-ON-3 K1: only these keys of
+# write_service; a write the server refused (write_refused) stays a finding.
+WRITE_LIMIT_REFUSALS: Final = frozenset(
+    {write_service.WRITE_LIMITED, write_service.WRITE_LIMITED_LATER}
+)
+
+
+def _write_limited(error: str | None) -> bool:
+    """Whether a refused call ("Type:translation_key") is one of the write
+    limit (WRITE_LIMIT_REFUSALS)."""
+    return error is not None and error.partition(":")[2] in WRITE_LIMIT_REFUSALS
+
+
 def p9(e: TransitionEvidence, named: Named) -> list[str]:
     """A service call on a control reaches the server of the new mode; with
     a cloud in the new mode at least one call is checked; a refused call
     names a translated message (plan 4.4)."""
     expected = CLOUD_OF.get(e.mode)
-    # A call refused with a translated message reached no server by design
-    # (ON-3: the write limit of the Open Web API, "write_limited", when the
-    # chaos model wrote the same control a fourth time within the hour).
+    # Only a call the write limit of the Open Web API refused reached no
+    # server by design (WRITE_LIMIT_REFUSALS); any other refusal, one with a
+    # translated message too, is a call that did not reach its server.
     found = [
         f"{entity_id}: reached {server}, expected {expected}"
         for entity_id, server in sorted(e.writes.items())
         if server != expected
-        and not (
-            server is None and not e.write_errors.get(entity_id, ":").endswith(":")
-        )
+        and not (server is None and _write_limited(e.write_errors.get(entity_id)))
     ]
     if expected is not None and not e.writes:
         found.append(f"no service call checked for {expected}")
@@ -3037,11 +3096,16 @@ def _transition(
             lost=_reasons(lists, item.get("lost")),
             lost_in=item["to"],
             added=tuple(
-                NAMED_KINDS[token.removeprefix("@")][0]
+                _kind(NAMED_KINDS[token.removeprefix("@")], lists)
                 for token in item.get("named_added", ())
             ),
         ),
     )
+
+
+def _kind(kind: NamedKind, lists: Mapping[str, Mapping[str, str]]) -> NamedKind:
+    """A named kind with the names of the list it names (``lacks``)."""
+    return replace(kind, lacking=frozenset(lists[kind.lacks])) if kind.lacks else kind
 
 
 def _reasons(
