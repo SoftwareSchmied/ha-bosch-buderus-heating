@@ -20,9 +20,11 @@ from __future__ import annotations
 import itertools
 import json
 import logging
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 import pytest
@@ -48,6 +50,7 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import SnapshotSource
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     _INVENTORIES,
+    RECOVERY_SCHEDULE,
 )
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     discovery_inventory as inventory_of,
@@ -58,7 +61,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
 from custom_components.bosch_buderus_heating.open_web_api.provider import (
     OpenWebApiProvider,
 )
-from custom_components.bosch_buderus_heating.request_gate import Purpose
+from custom_components.bosch_buderus_heating.request_gate import Level, Purpose
 from custom_components.bosch_buderus_heating.target_views import (
     LOCAL_READINGS_CHANGED,
 )
@@ -1516,6 +1519,114 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
     # one run at most.
     assert len({at for at, _ in asked if at > first}) <= MAX_WAVE_RUNS - 1, asked
     assert len(later) <= (MAX_WAVE_RUNS - 1) * sum(1 for at, _ in asked if at == first)
+
+
+# RV-OA-LL round 20 H-R20-1: the share of q another program leaves the plant
+# for a day, so the gate stays in a level (critical 0.05 to 0.15 q, low 0.15
+# to 0.30 q, a better level only 0.05 q above its floor; Thresholds); the
+# clock step of that day, and the longest time for the share to refill to
+# level normal (0.35 q at q per 24 h) once the other program stops.
+HELD_SHARE: Final = {Level.CRITICAL: 0.08, Level.LOW: 0.22}
+HELD_STEP: Final = 1800
+RELEASE_LIMIT: Final = 12 * 3600
+# A part outside the core of the discovery (level low holds it back) the Open
+# Web API of the harness offers for this test (an example of its contract).
+LATE_PART: Final[Mapping[str, Any]] = MappingProxyType(
+    {
+        "id": "/gateway/internetTimeStatus",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": "available",
+        "allowedValues": ["not_available", "available"],
+    }
+)
+
+
+@pytest.mark.parametrize("level", [Level.CRITICAL, Level.LOW])
+async def test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hass_storage: dict[str, Any],
+    tmp_path: Path,
+    level: Level,
+) -> None:
+    """OA-LL-S47 (RV-OA-LL round 20 H-R20-1; P7, P1, P4): the wave of S24 in
+    the first discovery after a cloud change from A to O leaves parts open;
+    then another program leaves the plant a share of q that keeps the gate
+    in level critical or low for longer than the day of the schedule of the
+    search (RECOVERY_SCHEDULE). In critical the gate holds every search back,
+    in low all but the core parts (the search keeps the core parts its run
+    found before the gate held it back: the leaves of the heat source). A
+    held search is no attempt and no search without an answer: the search
+    does not give up (before, each held search used a step of the schedule,
+    and the search gave up after the day) and the parts still open are found
+    once the gate lets the search go (the share of the plant refilled to
+    level normal after the other program stopped)."""
+    harness = mode_harness(
+        hass, "A", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
+    )
+    binding = f"binding_open_web_api_{GATEWAY_ID}"
+    late = LATE_PART["id"]
+    async with harness:
+        simulator = harness.simulator
+        gateway = simulator.gateway
+        gateway.add(LATE_PART)
+        await harness.advance(300, step=60)
+        saved = set(gateway.missing)
+        gateway.missing |= {
+            path
+            for path in gateway.documents
+            if not path.startswith("/recordings") and path != "/system/basicInfo"
+        }
+        await harness.run_step("cloud_change_to_open_web_api")
+        for _minute in range(5):
+            await harness.advance(60, step=60)
+        gateway.missing = saved
+        gate = hass.data[managed_open_web_api.GATE]
+        quota = gateway.buckets["default"].quota
+
+        def leave_share() -> None:
+            available, _wait = simulator.default_state()
+            simulator.consume_foreign(
+                max(0, available - round(HELD_SHARE[level] * quota))
+            )
+
+        source = harness.sources()[binding]
+        recovery = source.discovery_recovery
+        assert recovery.state == "pending"
+        assert late not in source.resources
+        # The gate learns the share from the answer to a probe of a dialog,
+        # before the first search is due.
+        leave_share()
+        await source.client.get_resource(
+            GATEWAY_ID, "/system/basicInfo", purpose=Purpose.PROBE_USER
+        )
+        assert gate.level(GATEWAY_ID) is level
+        end = harness.clock.monotonic() + RECOVERY_SCHEDULE[-1] + HELD_STEP
+        while harness.clock.monotonic() < end:
+            await harness.advance(HELD_STEP, step=HELD_STEP)
+            leave_share()
+            assert gate.level(GATEWAY_ID) is level
+            assert harness.sources()[binding] is source
+            assert recovery.state == "pending"
+            assert late not in source.resources
+        core = set(HEAT_SOURCE_LEAVES) <= source.resources.keys()
+        assert core is (level is Level.LOW)
+        # Only a search that found core parts in low was an attempt.
+        assert recovery.attempts == (level is Level.LOW)
+        # The other program stops: the share of the plant refills; the gate
+        # lets the search go once its level is normal again.
+        released = harness.clock.monotonic()
+        while harness.clock.monotonic() - released < RELEASE_LIMIT:
+            await harness.advance(HELD_STEP, step=HELD_STEP)
+            current = harness.sources().get(binding)
+            if current is not None and late in current.resources:
+                break
+        else:
+            report = recovery.diagnostics(harness.clock.monotonic())
+            pytest.fail(f"not found after the release: {report}")
+        assert gate.level(GATEWAY_ID) is Level.NORMAL
+        assert set(HEAT_SOURCE_LEAVES) <= current.resources.keys()
 
 
 @pytest.mark.parametrize(("start", "wave"), [("A", False), ("AL", False), ("A", True)])

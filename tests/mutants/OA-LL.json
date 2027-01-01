@@ -1467,6 +1467,58 @@
       "killers": [
         "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s46_a_new_start_keeps_no_old_request_gate"
       ]
+    },
+    {
+      "id": "M-OA-LL-137",
+      "description": "RV-OA-LL round 20 H-R20-1: a search the request gate held back counts as an attempt (it uses a step of the schedule; after a day in level critical or low the search gives up)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except RequestDeferred:\n            recovery.hold(now_monotonic)  # not sent: no attempt (H-R20-1)\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step",
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-138",
+      "description": "RV-OA-LL round 20 H-R20-1: a search the request gate held back counts as a search without an answer (after MAX_RECOVERY_POSTPONEMENTS, about two hours, the search gives up)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            recovery.hold(now_monotonic)  # not sent: no attempt (H-R20-1)\n",
+      "replace": "            recovery.postpone(now_monotonic)\n",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step",
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-139",
+      "description": "RV-OA-LL round 20 H-R20-1: the schedule of the search runs on while the gate holds it back: after the release every step is due at once",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        if self.state == \"pending\":\n            self._started += due - last\n",
+      "replace": "",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-140",
+      "description": "RV-OA-LL round 20 H-R20-1: a held search asks the gate again in every cycle instead of after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        due = max(last, now) + MIN_RECOVERY_GAP_SECONDS\n",
+      "replace": "        due = max(last, now)\n",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-141",
+      "description": "RV-OA-LL round 20 H-R20-1: a search drops what its run found before the gate held it back (level low: the core parts stay missing until the next discovery)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.state == \"deferred\" and not (\n            options.get(\"rediscovery\") and result.found\n        ):\n",
+      "replace": "        if result.state == \"deferred\":\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
     }
   ]
 }

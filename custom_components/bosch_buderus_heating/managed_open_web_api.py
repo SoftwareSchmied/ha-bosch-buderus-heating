@@ -1397,7 +1397,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         does not offer would show its last value as a fresh reading, a control
         with it would refuse every change; its entity stays, unavailable) and
         not refused ones (OA-ON-2-S03). A search for missing parts
-        (``rediscovery``) gets only what a run found."""
+        (``rediscovery``) gets only what a run found, also what it found
+        before the gate held it back (level low asks only the core parts;
+        RV-OA-LL round 20 H-R20-1)."""
         if self._discovery is None and self.inventory is not None:
             self._discovery = self._owa_source.connection.discovery(
                 self.gateway, self.inventory, answered=self._discovery_answered
@@ -1405,7 +1407,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if self._discovery is None:
             raise PointTError("The discovery of the Open Web API is not ready")
         result = await self._discovery.async_run(fresh=bool(options.get("fresh")))
-        if result.state == "deferred":
+        if result.state == "deferred" and not (
+            options.get("rediscovery") and result.found
+        ):
             raise RequestDeferred("The gate held the discovery back")
         if result.state == "failed":
             raise PointTError(f"The discovery ended early: {result.reason}")

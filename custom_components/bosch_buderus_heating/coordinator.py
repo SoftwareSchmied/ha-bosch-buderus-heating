@@ -6657,7 +6657,8 @@ class BoschBuderusDataUpdateCoordinator(
             # (#131): the search for the missing parts has the same bound.
             budget += MAX_EXTRA_PROBES
         if budget <= 0:
-            self._give_up_recovery("resource_limit")
+            recovery.give_up("resource_limit")
+            self._forget_given_up()
             return
         report = DiscoveryDiagnostics()
         held_back = self._shared_pause_remaining() > 0
@@ -6681,6 +6682,9 @@ class BoschBuderusDataUpdateCoordinator(
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
             recovery.postpone(limited_at=now_monotonic)
             self._forget_ended()
+            return
+        except RequestDeferred:
+            recovery.hold(now_monotonic)  # not sent: no attempt (H-R20-1)
             return
         except PointTError as err:
             if _connection_problem(err) or isinstance(err, ServiceUnavailable):
@@ -7058,10 +7062,6 @@ class BoschBuderusDataUpdateCoordinator(
         ended = self.discovery_recovery.take_ended()
         if ended and self.inventory is not None:
             self.inventory.forget(self.gateway.gateway_id, ended)
-
-    def _give_up_recovery(self, result: str) -> None:
-        self.discovery_recovery.give_up(result)
-        self._forget_given_up()
 
     def _forget_given_up(self) -> None:
         """After a full day of searching, a part is no longer expected.

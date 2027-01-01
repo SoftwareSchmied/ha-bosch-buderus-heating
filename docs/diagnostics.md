@@ -904,7 +904,12 @@ the search for them went:
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
   HTTP 5xx got an answer and uses an attempt. `postponed` counts the
-  postponements in a row; an answered search sets it back to 0.
+  postponements in a row; an answered search sets it back to 0. A search the
+  request gate of the Open Web API held back was not sent: it uses neither an
+  attempt nor a postponement (`last_result` `deferred`), the schedule waits
+  meanwhile, and the search asks the gate again after 5 minutes. What such a
+  search found before the gate held it back (in level `low` only the core
+  parts are read) counts as an answered search.
   In the state `hourly` it counts only rate limits in a row, so a search
   without an answer sets it back to 0 as well. After 24 postponements in a row
   the series ends with `state` `given_up` and `last_result` `unanswered`; unlike
