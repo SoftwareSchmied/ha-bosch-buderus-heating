@@ -151,6 +151,9 @@ from custom_components.bosch_buderus_heating.recordings import (
     sensor as recordings_sensor,  # noqa: F401
 )
 from custom_components.bosch_buderus_heating.save_rules import checked_save
+from custom_components.bosch_buderus_heating.start_counters import (
+    registered_start_counter_path,
+)
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.background import until
 from tests.helpers.coupled_time import coupled_time
@@ -2164,10 +2167,13 @@ NAMED_KINDS: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
             " controls, readings, its request counters; plan 7.1)",
         ),
         "LOCAL_COUNTERS": (
-            r"\d+:heatSources:(hs1:)?numberOfStarts",
-            "the start counters of the local plant view once the Open Web API"
-            " goes (it refuses /heatSources/hs1/numberOfStarts; counters take"
-            " no part in the gap fill of 0f no. 26, 3.9)",
+            r"\d+:heatSources:(hs\d+:numberOfStarts:[a-z]+|numberOfStarts)",
+            "the start counters of the local plant view once the cloud goes"
+            " (the Open Web API refuses /heatSources/hs1/numberOfStarts, no"
+            " cloud of the test plant gives those of the other heat sources;"
+            " counters take no part in the gap fill of 0f no. 26, 3.9), the"
+            " count of a heat source a row per part as a K40 sends it"
+            " (emonValue, ON-N5)",
         ),
     }
 )
@@ -2364,14 +2370,24 @@ def _local_gap_value(e: TransitionEvidence, entity_id: str) -> bool:
 
 def _row_path(register: Register, key: tuple[str, str]) -> str | None:
     """The path of the entity of a row: its object's, else the path its
-    unique ID names (not a local single entity or a recording)."""
+    unique ID names (not a local single entity or a recording; a part of a
+    start counter, which has no object while disabled, names its counter:
+    the product reads the identity, ON-N5)."""
     entity_id = register.entities.get(key, {}).get("entity_id")
     if entity_id is not None and (path := register.paths.get(entity_id)):
         return path
-    _gateway, sep, rest = key[1].partition(":")
+    gateway, sep, rest = key[1].partition(":")
     if not sep or rest.startswith(("local_only:", "recordings:")):
         return None
-    return "/" + rest.replace(":", "/")
+    counter = registered_start_counter_path(key[1], gateway)
+    return counter or "/" + rest.replace(":", "/")
+
+
+def _recorded_path(unique_id: str) -> str | None:
+    """The recording a recordings sensor shows (its unique ID names the
+    recorded path and the span; None: another entity)."""
+    _gateway, part, rest = unique_id.partition(":recordings:")
+    return "/recordings/" + rest.rpartition(":")[0].replace(":", "/") if part else None
 
 
 def local_gap(
@@ -2382,14 +2398,20 @@ def local_gap(
 ) -> bool:
     """ON-2 (0f no. 26): the row is the cloud entity of a reading only the
     local access has (a paired reading, ``fills_gap``, that the clouds do
-    not offer), and its path is one of ``reads``: a row of the slow local
-    reads, like a local single entity of such a path."""
-    path = _row_path(register, key)
+    not offer; with the local access alone, L, every reading of the local
+    plant view, a counter too) or a recordings sensor of a recording only the
+    local access has (ON-N5: the local test plant answers valid series and
+    counters of parts), and its path is one of ``reads``: a row of the slow
+    local reads, like a local single entity of such a path."""
+    recorded = _recorded_path(key[1])
+    path = recorded or _row_path(register, key)
     return (
         path is not None
         and path in reads
         and path not in e.cloud_paths
-        and fills_gap(path)
+        and (
+            recorded is not None or CLOUD_OF.get(e.mode, "") is None or fills_gap(path)
+        )
     )
 
 

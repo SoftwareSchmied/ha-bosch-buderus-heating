@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import logging
 import re
 import sys
@@ -55,14 +56,31 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     SnapshotSource,
 )
-from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_api.catalog import (
+    CATALOG,
+    make_request,
+    request_for_path,
+)
+from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
+from custom_components.bosch_buderus_heating.local_api.errors import Problem
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
+from custom_components.bosch_buderus_heating.local_read import ReadState
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
-from tests.helpers.local_answers import CAPTURED_UNITS, HOT_GAS, ReadClient, unit_of
+from tests.helpers.local_answers import (
+    CAPTURED_UNITS,
+    HOT_GAS,
+    NUMBER,
+    OBSERVED_AT,
+    ReadClient,
+    answer,
+    document_for,
+    document_of,
+    unit_of,
+)
 from tests.helpers.mode_harness import (
     AT_ONCE_REPEATS,
     AT_ONCE_SPIN_STEPS,
@@ -2333,28 +2351,146 @@ async def test_the_heat_demand_answers_as_a_list_of_texts() -> None:
 
 async def test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit() -> None:
     """OA-T1d-S32 (T05/T15 P3): every answer of the local test plant carries
-    its document as a K40 sends it, with type and, for a value with a unit,
-    unitOfMeasure; a count of starts comes without a unit (before, the
-    documents were {"id", "value": 21}: the local plant view showed the app's
-    sensors it serves in L without unit and classes). local_scan names the
-    rows of the counts the slow local reads add."""
+    its document as a K40 sends it, with the type of its schema and, for a
+    value with a unit, unitOfMeasure; a count of starts of a heat source is a
+    counter of parts without a unit, as the specification and the capture of
+    a K40 have it (ON-N5; before, the documents were {"id", "value": 21}:
+    the local plant view showed the app's sensors it serves in L without unit
+    and classes, and the count of starts a number no K40 sends). local_scan
+    names the rows of the counts the slow local reads add."""
     client = ReadClient.counting([], lambda: 10.0)(
         SimpleNamespace(identity=LOCAL_CONTEXT), None, None
     )
     expected = {
-        "/system/sensors/temperatures/outdoor_t1": "C",
-        "/heatSources/hs1/pumpVolumeFlow": "l/h",
-        "/heatSources/hs1/numberOfStarts": None,
+        "/system/sensors/temperatures/outdoor_t1": ("floatValue", "C"),
+        "/heatSources/hs1/pumpVolumeFlow": ("integerValue", "l/h"),
+        "/heatSources/hs1/numberOfStarts": ("emonValue", None),
     }
-    for path, unit in expected.items():
+    for path, (kind, unit) in expected.items():
         answer = await client.read(request_for_path(path))
+        assert answer.state is ReadState.SUCCESS, (path, answer)
         document = dict(answer.observation.document)
         assert document["id"] == path, document
-        assert document.get("type") == "floatValue", document
+        assert document.get("type") == kind, document
         assert document.get("unitOfMeasure") == unit, document
         assert answer.observation.data.unit == unit, answer.observation.data
     assert local_scan(("sensor", "000123:heatSources:hs1:numberOfStarts"), set())
     assert local_scan(("sensor", "000123:heatSources:numberOfStarts"), set())
+
+
+def test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows() -> None:
+    """ON-N5-S03: P1 takes a new row of a path the local access first read
+    in the step, which no cloud of the end offers, as a row of the slow
+    local reads (local_gap): a recordings sensor of such a recording (the
+    local test plant answers valid series since ON-N5) and, with the local
+    access alone (L: the local plant view serves every reading), a counter
+    (a counter of parts since ON-N5), also a part a disabled entity without
+    an object shows (the pool starts): the counter its identity names. Under
+    a cloud the counter stays a new row (counters take no part in the gap
+    fill, 0f no. 26), and so does every row of a path not read in the
+    step."""
+    recording = (
+        "sensor",
+        "000123:recordings:heatSources:actualSupplyTemperature:yesterday",
+    )
+    counter = ("sensor", "000123:heatSources:hs3:numberOfStarts:total")
+    pool = ("sensor", "000123:heatSources:hs3:numberOfStarts:pool")
+    rows = {
+        recording: {"entity_id": "sensor.recording", "disabled_by": None},
+        counter: {"entity_id": "sensor.counter", "disabled_by": None},
+        pool: {"entity_id": "sensor.pool", "disabled_by": "integration"},
+    }
+    after = Register(
+        rows, {}, {}, paths={"sensor.counter": "/heatSources/hs3/numberOfStarts"}
+    )
+    reads = frozenset(
+        {
+            "/recordings/heatSources/actualSupplyTemperature",
+            "/heatSources/hs3/numberOfStarts",
+        }
+    )
+
+    def new(mode: str, gap_reads: frozenset[str]) -> list[str]:
+        evidence = TransitionEvidence(
+            mode=mode, before=Register({}, {}, {}), after=after, gap_reads=gap_reads
+        )
+        return sorted(text for text in p1(evidence, Named()) if text.startswith("new"))
+
+    assert new("L", reads) == []
+    assert new("AL", reads) == [f"new: {pool}", f"new: {counter}"]
+    assert new("L", frozenset()) == [
+        f"new: {pool}",
+        f"new: {counter}",
+        f"new: {recording}",
+    ]
+
+
+# A signal the specification names (its example of /signals).
+SIGNAL: Final = "SRC.RelativeTime"
+
+
+def _one_request(definition: Any) -> Any:
+    """One request of a template of the local catalog: the first value of
+    each address domain, the signal SIGNAL, every sample of a recording."""
+    params = [p for p in definition.parameters if p.location == "path"]
+    query = (
+        {"sampleRate": "all"}
+        if any(p.name == "sampleRate" for p in definition.parameters)
+        else {}
+    )
+    return make_request(
+        definition.template,
+        parameters={p.name: (p.options or (SIGNAL,))[0] for p in params},
+        query=query,
+        signal_ids=(SIGNAL,),
+    )
+
+
+async def test_on_n5_s01_every_answer_of_the_test_plant_passes_the_real_decoder() -> (
+    None
+):
+    """ON-N5-S01 (RV-ON-N1 H3): the local test plant answers every template
+    of the local catalog, each of the 22 schemas of the specification, with
+    a document the real decoder takes (a number, the answer of BY_SCHEMA or
+    the manufacturer's example of the template), and its read result
+    carries what decode_resource makes of that document: no value passes
+    the decoder (before, every number went past it as a ScalarValue, so the
+    plant answered readings no local access can deliver, ON-N1 B4)."""
+    client = ReadClient.counting([], lambda: 10.0)(
+        SimpleNamespace(identity=LOCAL_CONTEXT), None, None
+    )
+    schemas = set()
+    for definition in CATALOG:
+        request = _one_request(definition)
+        result = await client.read(request)
+        assert result.state is ReadState.SUCCESS, (definition.template, result)
+        assert result.observation == decode_resource(
+            request,
+            json.dumps(dict(document_for(request))).encode(),
+            context=LOCAL_CONTEXT,
+            observed_at=OBSERVED_AT,
+            observed_monotonic=10.0,
+        ), definition.template
+        schemas.update(definition.response_schemas)
+    assert len(schemas) == 22, schemas
+
+
+async def test_on_n5_s02_the_test_plant_refuses_what_no_local_access_delivers() -> None:
+    """ON-N5-S02 (RV-ON-N1 H3, ON-N1 B4): a document the real decoder
+    rejects is an error of its path at the test plant, as at the real read
+    client (PATH_ERROR with the decoder's problem), never a value: the
+    operating status of a circuit as a number (the specification and the
+    capture have a text of its enum) and the count of starts of a heat
+    source as a single number (they have a counter of parts)."""
+    for path in (
+        "/heatingCircuits/hc1/overallStatus",
+        "/heatSources/hs1/numberOfStarts",
+    ):
+        request = request_for_path(path)
+        result = answer(request, document_of(path, NUMBER, None), 10.0, LOCAL_CONTEXT)
+        assert result.state is ReadState.PATH_ERROR, (path, result)
+        assert result.problem == Problem.INVALID_SCHEMA, (path, result)
+        assert result.observation is None, path
 
 
 def _local(entry: JournalEntry) -> datetime:

@@ -23,11 +23,9 @@ request gate on the test clock as well.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
 from typing import Any, Final, cast
 
 import pytest
@@ -38,20 +36,18 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import managed_open_web_api
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
-from custom_components.bosch_buderus_heating.local_api.models import ScalarValue
 from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
 from custom_components.bosch_buderus_heating.local_transport import LocalTransportError
 from custom_components.bosch_buderus_heating.poll_group import PollGroup
-from tests.helpers.local_answers import HOT_GAS, TYPED
+from tests.helpers.local_answers import HOT_GAS, TYPED, answer, document_of
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
     LocalServer,
     ModeHarness,
     mode_harness,
 )
-from tests.helpers.oa_ll_runs import IDENTITY_PATHS, answered, not_found
+from tests.helpers.oa_ll_runs import IDENTITY_PATHS, not_found
 from tests.helpers.open_web_api_server import Bucket
 
 STEP: Final = 60.0
@@ -89,11 +85,10 @@ class MatrixLocal(LocalServer):
         super().__init__()
         self.down = False
         self.answers: dict[str, tuple[Any, str | None]] = {
-            path: answer
-            for path, answer in LOCAL_VALUES.items()
+            path: reading
+            for path, reading in LOCAL_VALUES.items()
             if path not in set(leave_out)
         }
-        self.answers.update((path, (21, None)) for path in IDENTITY_PATHS)
         # Answers in the typed form of the interface (a counter of parts),
         # changed by a test as the counter of the plant goes on.
         self.documents: dict[str, dict[str, Any]] = {}
@@ -127,36 +122,23 @@ class MatrixLocal(LocalServer):
                         TransportFailure.TIMEOUT,
                         http_requests=1,
                     )
-                if path in TYPED:
+                if path in TYPED or path in IDENTITY_PATHS:
                     return await base.read(self, request, **options)
-                document = server.documents.get(path)
-                if document is not None:
-                    self.reads.append(request)
-                    now = self.monotonic()
-                    observation = decode_resource(
-                        request,
-                        json.dumps({"id": path, **document}).encode(),
-                        context=self.context.identity,
-                        observed_at=dt_util.utcnow(),
-                        observed_monotonic=now,
-                    )
-                    return replace(answered(request, now), observation=observation)
                 self.reads.append(request)
-                answer = server.answers.get(path)
-                if answer is None:
+                document = server.documents.get(path)
+                found = server.answers.get(path)
+                if document is not None:
+                    document = {"id": path, **document}
+                elif found is not None:
+                    document = dict(document_of(path, *found))
+                else:
                     return not_found(request)
-                value, unit = answer
-                if isinstance(value, float):
-                    # The local interface answers numbers as decimals.
-                    value = Decimal(str(value))
-                return answered(
+                return answer(
                     request,
+                    document,
                     self.monotonic(),
-                    value=value,
-                    data=ScalarValue(
-                        value, unit, (), None, None, None, (), (), None, ()
-                    ),
-                    context=self.context.identity,
+                    self.context.identity,
+                    dt_util.utcnow(),
                 )
 
         return Client

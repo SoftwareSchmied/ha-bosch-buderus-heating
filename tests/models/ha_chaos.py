@@ -528,7 +528,10 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
     # the local plant view reads the operating status of the circuits and the
     # readings only it gives again one path per step, so after a second reload
     # they have no object yet (P10). The ordered bridge shows them throughout
-    # (measured ON-N1: A, add_local, remove_app, reload, reload).
+    # (measured ON-N1: A, add_local, remove_app, reload, reload). ON-N5: with
+    # the answers of the real decoder the former witness (... remove_app,
+    # reload, reload) passes; the same limit shows after a new start of L
+    # (deep mod_04[5], the witness below).
     Gap(
         check="P10",
         owner="OA-T1d",
@@ -539,12 +542,15 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
             (
                 "remove_open_web_api",
                 "add_app",
+                "remove_app",
+                "add_app",
                 "outage_local",
                 "reload",
+                "outage_local",
                 "reload",
+                "restart",
                 "remove_app",
-                "reload",
-                "reload",
+                "restart",
             ),
         ),
         starts=frozenset({"L"}),

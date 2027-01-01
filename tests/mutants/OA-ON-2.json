@@ -535,8 +535,8 @@
       "id": "M-OA-ON-2-103",
       "description": "ON-2-T: a path a cloud offers counts as a reading only the local access has",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        and path in reads\n        and path not in e.cloud_paths\n        and fills_gap(path)\n",
-      "replace": "        and path in reads\n        and fills_gap(path)\n",
+      "search": "        and path in reads\n        and path not in e.cloud_paths\n        and (\n",
+      "replace": "        and path in reads\n        and (\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
       ]
@@ -555,8 +555,8 @@
       "id": "M-OA-ON-2-105",
       "description": "ON-2-T: a reading that is no paired one counts as a reading only the local access has",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        and path not in e.cloud_paths\n        and fills_gap(path)\n    )\n",
-      "replace": "        and path not in e.cloud_paths\n    )\n",
+      "search": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "replace": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or True\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan"
       ]

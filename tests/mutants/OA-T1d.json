@@ -149,8 +149,8 @@
       "id": "M-OA-T1d-15",
       "description": "the stub answers the heat demand as a number again",
       "file": "tests/helpers/local_answers.py",
-      "search": "        typed = TYPED.get(request.path) or (\n",
-      "replace": "        typed = None or (\n",
+      "search": "    typed = TYPED.get(path) or (\n",
+      "replace": "    typed = None or (\n",
       "killers": [
         "tests/test_mode_harness.py::test_the_heat_demand_answers_as_a_list_of_texts"
       ]
@@ -592,7 +592,7 @@
       "id": "M-OA-T1d-60",
       "description": "the documents of the local test plant lose their type again",
       "file": "tests/helpers/local_answers.py",
-      "search": "        \"type\": \"floatValue\",\n        \"writeable\": 0,\n",
+      "search": "        \"type\": kind,\n        \"writeable\": 0,\n",
       "replace": "        \"writeable\": 0,\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit"

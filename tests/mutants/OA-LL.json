@@ -177,10 +177,10 @@
     },
     {
       "id": "M-OA-LL-12",
-      "description": "tool: the local interface answers numbers as floats, which no local reading accepts as a measurement",
+      "description": "tool: the local interface answers its readings past the decoder again, numbers as floats, which no local reading accepts as a measurement (ON-N5: every answer goes through the real decoder)",
       "file": "tests/helpers/oa_ll_runs.py",
-      "search": "                    value = Decimal(str(value))\n",
-      "replace": "                    value = float(value)\n",
+      "search": "                return answer(request, document, now, self.context.identity)\n",
+      "replace": "                from tests.test_local_polling import success\n\n                return success(\n                    request,\n                    now,\n                    value=float(document.get(\"value\", 0)),\n                    context=self.context.identity,\n                )\n",
       "killers": [
         "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s08_the_local_interface_answers_its_paired_readings"
       ]

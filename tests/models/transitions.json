@@ -168,7 +168,10 @@
         "@app"
       ],
       "named_entities": [],
-      "named_warnings": []
+      "named_warnings": [],
+      "named_added": [
+        "@LOCAL_COUNTERS"
+      ]
     },
     {
       "row": "T06",
