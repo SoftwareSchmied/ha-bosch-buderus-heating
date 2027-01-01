@@ -16,7 +16,7 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from contextlib import ExitStack, asynccontextmanager, contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
@@ -3776,36 +3776,26 @@ class BoschBuderusDataUpdateCoordinator(
                 # P01-F1: on single readings, the hourly check of the roots;
                 # when they answer, the discovery below runs in this cycle.
                 await self._async_check_roots()
-                if (
-                    self.reconcile.due is not None
-                    and self.last_update_success
-                    and monotonic() >= self.reconcile.due
-                    and monotonic() >= self._cloud_backoff_until
-                    and monotonic() >= self._circuit_open_until
+                # The first discovery due (after a start with the inventory, a
+                # firmware change, on request) runs instead of the reads, so each
+                # reading is processed once; one a request gate holds back leaves
+                # the cycle to the reads (RV-OA-LL R21 A-N22-1; P1).
+                for due, discover in (
+                    (self.reconcile.due, self._async_reconcile),
+                    (self.firmware.due, self._async_firmware_discovery),
+                    (self._rescan_due, self._async_rescan),
                 ):
-                    # After a start with the inventory: this cycle discovers
-                    # instead of polling, so each reading is processed once.
-                    discovery_cycle = True
-                    snapshots = await self._async_reconcile()
-                elif (
-                    self.firmware.due is not None
-                    and self.last_update_success
-                    and monotonic() >= self.firmware.due
-                    and monotonic() >= self._cloud_backoff_until
-                    and monotonic() >= self._circuit_open_until
-                ):
-                    discovery_cycle = True
-                    snapshots = await self._async_firmware_discovery()
-                elif (
-                    self._rescan_due is not None
-                    and self.last_update_success
-                    and monotonic() >= self._rescan_due
-                    and monotonic() >= self._cloud_backoff_until
-                    and monotonic() >= self._circuit_open_until
-                ):
-                    discovery_cycle = True
-                    snapshots = await self._async_rescan()
-                else:
+                    if (
+                        due is not None
+                        and self.last_update_success
+                        and monotonic() >= due
+                        and monotonic() >= self._cloud_backoff_until
+                        and monotonic() >= self._circuit_open_until
+                    ):
+                        with suppress(DiscoveryHeld):
+                            snapshots, discovery_cycle = await discover(), True
+                        break
+                if not discovery_cycle:
                     self._radio_turn_undo = None
                     try:
                         snapshots = await self._async_update_data_locked()
@@ -6247,7 +6237,7 @@ class BoschBuderusDataUpdateCoordinator(
             discovered = await self._async_discover_data(announce=False, fresh=fresh)
         except DiscoveryHeld:
             watch.hold(monotonic(), MIN_RECOVERY_GAP_SECONDS)
-            return dict(self.data or {})
+            raise  # the cycle reads instead (A-N22-1)
         except UpdateFailed:
             self._discovery_cycle_failed = True
             now = monotonic()
@@ -6392,7 +6382,7 @@ class BoschBuderusDataUpdateCoordinator(
         except DiscoveryHeld:  # as FirmwareWatch.hold
             self._rescan_due = monotonic() + MIN_RECOVERY_GAP_SECONDS
             self.rescan_result = "deferred"
-            return dict(self.data or {})
+            raise
         except UpdateFailed:
             self._discovery_cycle_failed = True
             if monotonic() < self._cloud_backoff_until:
@@ -6417,7 +6407,7 @@ class BoschBuderusDataUpdateCoordinator(
             discovered = await self._async_discover_data()
         except DiscoveryHeld:
             self.reconcile.hold(monotonic())
-            return dict(self.data or {})
+            raise
         except UpdateFailed:
             self._discovery_cycle_failed = True
             now = monotonic()
