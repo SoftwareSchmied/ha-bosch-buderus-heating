@@ -431,6 +431,13 @@ class PairedLocal(LocalServer):
         self.down = False
         self.failed = 0
 
+    def answers_path(self, path: str) -> bool:
+        """Whether the interface answers the path: a paired reading or an
+        identity path (IDENTITY_PATHS, answered as the test plant of the
+        harness answers it since ON-N5; before, they were in ``answers``
+        with the number 21)."""
+        return path in self.answers or path in IDENTITY_PATHS
+
     async def probe(
         self, context: Any, token: Any, binding: Any, *, is_current: Any, budget: Any
     ) -> Any:
