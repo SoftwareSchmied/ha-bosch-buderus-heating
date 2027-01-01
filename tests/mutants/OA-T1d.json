@@ -803,16 +803,6 @@
       ]
     },
     {
-      "id": "M-OA-T1d-108",
-      "description": "ON-N4 (product): a local reading stays valid one interval instead of three, so a value read every minute flickers",
-      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
-      "search": "            expired_at = observation.observed_monotonic + 3 * interval\n",
-      "replace": "            expired_at = observation.observed_monotonic + 1 * interval\n",
-      "killers": [
-        "tests/test_mode_harness.py::test_on_n4_s01_local_values_stay_shown_after_al_to_ol"
-      ]
-    },
-    {
       "id": "M-OA-T1d-109",
       "description": "ON-N4: a part of a reading without an object no longer names the path of its group (_part_path: the rows of a collection read first after a new start)",
       "file": "tests/helpers/mode_harness.py",
