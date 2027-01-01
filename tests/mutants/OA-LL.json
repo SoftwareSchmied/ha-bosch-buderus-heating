@@ -3,6 +3,16 @@
   "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle), M-OA-LL-24 and -25 the hint on the profile cloud_friendly (never shown, shown with a full bucket), M-OA-LL-29 the memory of the integration over a week (4 KB kept in each cycle); M-OA-LL-2 to -8, -12, -15 to -17, -21 to -23, -26 to -28 and -30 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
   "mutants": [
     {
+      "id": "M-OA-LL-154",
+      "description": "ON-N4 (day run 01.01.): the identity paths no longer count as answered, so no hour of OA-P-02 is steady (245 reads asked, 240 counted)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        return path in self.answers or path in IDENTITY_PATHS\n",
+      "replace": "        return path in self.answers\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s08_the_local_interface_answers_its_paired_readings"
+      ]
+    },
+    {
       "id": "M-04-1",
       "description": "as M-04 (OA-2a): the gate books a bulk query by its size; the long runs find the book of the gate above the requests sent",
       "file": "custom_components/bosch_buderus_heating/request_gate.py",

@@ -56,6 +56,7 @@ from .pointt.models import Resource
 from .wallbox import is_wallbox
 
 if TYPE_CHECKING:
+    from .local_only import LocalOnlyDefinition
     from .managed_cloud import CloudConnection
 
 _LOGGER = logging.getLogger(__name__)
@@ -264,6 +265,10 @@ class ManagedPointTCoordinator(
     _hand_over_until: datetime | None = None
     _hand_over_unsub: CALLBACK_TYPE | None = None
     _carried_ends: Mapping[str, datetime] = MappingProxyType({})
+    # ON-N4 (K-4): the local single entities the view that hands over built,
+    # with their form: this one builds them as well, also while their reading
+    # is not current (track_local_only_sensors).
+    _carried_local_only: Mapping[str, LocalOnlyDefinition] = MappingProxyType({})
 
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
@@ -285,6 +290,9 @@ class ManagedPointTCoordinator(
         self.local_selection = LocalSelection(
             connection.runtime, source.binding.target_id
         )
+        # ON-N4 (K-4): the local single entities this view built, with their
+        # form; a next source of the binding takes them over (carry_over).
+        self.local_only_forms: dict[str, LocalOnlyDefinition] = {}
         self.counter_guard = CounterGuard(
             counter_source_store(connection.hass),
             connection.runtime.snapshot.owner_id,
@@ -628,6 +636,13 @@ class ManagedPointTCoordinator(
                 end = limit if validity is None else snapshot.last_success + validity
                 carried[path], ends[path] = snapshot, min(end, limit)
             self._carried, self._carried_ends = carried, ends
+            self._carried_local_only = MappingProxyType(dict(previous.local_only_forms))
+
+    @property
+    def carried_local_only(self) -> Mapping[str, LocalOnlyDefinition]:
+        """ON-N4 (K-4): the local single entities of the view that handed over
+        to this one, with their form (``carry_over``)."""
+        return self._carried_local_only
 
     def _carried_shown(
         self, path: str, carried: ResourceSnapshot, now: datetime

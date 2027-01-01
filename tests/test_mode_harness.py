@@ -25,6 +25,7 @@ import weakref
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, time, timedelta
+from http import HTTPStatus
 from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
 from unittest.mock import patch
@@ -32,7 +33,8 @@ from unittest.mock import patch
 import aiohttp
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
@@ -64,7 +66,11 @@ from custom_components.bosch_buderus_heating.local_api.catalog import (
 from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
 from custom_components.bosch_buderus_heating.local_api.errors import Problem
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
+from custom_components.bosch_buderus_heating.local_only_sensor import (
+    BoschBuderusLocalOnlySensor,
+)
 from custom_components.bosch_buderus_heating.local_read import ReadState
+from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
@@ -974,42 +980,28 @@ class Found:
 # plant; OA-ON-4-S18) settled INVENTORY_OF_THE_PREVIOUS_CLOUD (T06, T17
 # P10a: the calculated supply overshoot of the stored inventory after a
 # reload or new start of OL; 4 XPASS after the merge of N11).
-# OA-T1d (limit of the old bridge, ordered=False): a local access added to a
-# plant of the Open Web API (O -> OL) reads about one path per step, because
-# the short waits of its scheduler end only with the next step; in T19 it
-# does not read the hot gas temperature before the Open Web API leaves. With
-# ``bridge.ordered`` it reads as in OL and takes the value over (OA-11b-S21;
-# RV-OA-11b round 2, W-R2-1). The waits due at once end within their step
-# since FIX-LP (ShortWaitBridge); the longer ones (BUSY_WAIT, the start wait
-# of a budget) still end with the next step. T19 itself stays on the old
-# bridge (TL-20; measured in OA-T1d-N6, 12.3): ordered, its change took 208
-# to 236 s beside two other runs without the hour between, and 473 s alone
-# with it. That run had no finding of this kind, but the loop's self-pipe
-# overflowed then ("Fail to write a null byte into the self-pipe socket", P7).
-# So no deep stage of it either: the kind stays, owner OA-T1d.
-ADDED_LOCAL_STALLS: Final = (
-    "limit of the old bridge: a local access added to a plant of the Open Web "
-    "API (O -> OL) reads about one path per step, so it does not read the hot "
-    "gas temperature the Open Web API fed before the Open Web API leaves; "
-    "with bridge.ordered it reads as in OL and takes the value over"
-)
-ADDED_LOCAL_LOST: Final = Found(
+# ON-N4 settled ADDED_LOCAL_STALLS (T19 P1, owner OA-T1d, taken for a limit
+# of the old bridge: the hot gas temperature of a local access added to O had
+# no value once the cloud changed to the app): a product fault. The view that
+# handed over to the next source built its local single entities again only
+# from a current reading, so one between two reads became a stand-in without
+# a source (K-4, managed_pointt.carry_over, local_only_forms; ON-N4-S03/S05).
+# An example kind of a lost value for OA-T1d-S04.
+LOST_KIND_EXAMPLE: Final = Found(
     "OA-T1d",
-    ADDED_LOCAL_STALLS,
+    "example: the lost value of one entity",
     r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
 )
 # P3 of T09 and T09b (a local reading without a unit lost the unit and
 # classes of its cloud) holds since the documents of the test plant carry
 # type and unitOfMeasure (OA-T1d-S32).
-FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T19": {"P1": (ADDED_LOCAL_LOST,)},
-}
+FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {}
 # The kinds a row shows only after the hour of its state between two steps
-# (the local single entities of T11 exist only in its state between; T19
-# keeps the hour it was measured with): their strict xfail runs the change
-# with that hour (OA-T1d-S03). T18 and T18b needed it for the firmware
-# update list only, which the Open Web API no longer asks (OA-ON-1).
-_HOUR_BETWEEN: Final = frozenset({"T11", "T19"})
+# (the local single entities of T11 exist only in its state between): their
+# strict xfail runs the change with that hour (OA-T1d-S03). T18 and T18b
+# needed it for the firmware update list only, which the Open Web API no
+# longer asks (OA-ON-1).
+_HOUR_BETWEEN: Final = frozenset({"T11"})
 
 
 def _unknown_on(t, failed: Mapping[str, list[str]]) -> dict[str, list[str]]:
@@ -1307,7 +1299,7 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     )
 
 
-def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
+def test_the_rows_found_with_the_source_on_name_real_checks(monkeypatch) -> None:
     """OA-T1d-S04: every entry of FOUND_WITH_SOURCE is a row with the Open
     Web API at its start or end, its checks exist and each kind names a
     package of the plan, what it is and a pattern; a finding of a check of
@@ -1341,22 +1333,15 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
     assert _unknown_on(t, failed) == failed
     # The kinds of a lost value cover their entity in their rows only
     # (RV-OA-T1d round 3): another entity in their row and their entity in
-    # another row stay findings.
+    # another row stay findings (an example kind in T19: ON-N4 settled the
+    # last kind of the table).
+    own = "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6"
     other = "lost its value: sensor.heating_room_device_1_room_temperature"
-    for kind, own in (
-        (
-            ADDED_LOCAL_LOST,
-            "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
-        ),
-    ):
-        mine = {
-            r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())
-        }
-        assert mine, kind
-        for row in sorted(mine | {"T06"}):
-            failed = {"P1": [own, other]}
-            known = [] if row in mine else [own]
-            assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
+    monkeypatch.setitem(FOUND_WITH_SOURCE, "T19", {"P1": (LOST_KIND_EXAMPLE,)})
+    for row in ("T19", "T06"):
+        failed = {"P1": [own, other]}
+        known = [] if row == "T19" else [own]
+        assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
 
 
 # ------------------------------------------------- OA-ON-3: with the source on
@@ -2272,6 +2257,17 @@ def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() ->
     assert len(added_rows(e)) == 2
     e.read_later = frozenset({"/heatSources/emon/chConsumption"})
     assert added_rows(e) == []
+    # A row with an object is a row of its object's path alone: the node of
+    # its group read first makes no row of it (a setpoint of a circuit).
+    setpoint = ("sensor", "000123:heatingCircuits:hc3:currentRoomSetpoint")
+    e.reloaded = e.restarted = replace(
+        _with_row(_register(), setpoint, "sensor.setpoint"),
+        paths={"sensor.setpoint": "/heatingCircuits/hc3/currentRoomSetpoint"},
+    )
+    e.read_later = frozenset({"/heatingCircuits/hc3"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatingCircuits/hc3/currentRoomSetpoint"})
+    assert added_rows(e) == []
     # A defrost row is made once the kind of the heat source is known: the
     # heat pump type of any heat source (DERIVED_LOCAL_ROWS, a pattern).
     defrost = ("binary_sensor", "000123:heatSources:calculated_defrost_active")
@@ -2338,6 +2334,58 @@ async def test_on_n4_s01_local_values_stay_shown_after_al_to_ol(
             for entity_id in entities
         }
         assert set(sources.values()) == {"local"}, sources
+
+
+# ON-N4-S03: the time the local access has to build its local single entities
+# in OL, and how long the new source of the binding is watched.
+ON_N4_SCAN_SECONDS: Final = 300
+ON_N4_NEW_SOURCE_SECONDS: Final = 60
+ON_N4_STEP_SECONDS: Final = 10
+# As many failed answers as the new source can ask for in that time.
+ON_N4_DOWN_ANSWERS: Final = 100_000
+
+
+async def test_on_n4_s03_a_new_source_keeps_the_local_single_entities(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """ON-N4-S03 (P3, P4; K-4): the source of the Open Web API starts anew
+    for a new read plan (REBUILD_LOCAL_READINGS) while the cloud fails and no
+    reading of the local single entities is current (between two reads):
+    the new source builds them again as objects of their source, as long as
+    the local access runs. They were stand-ins without a source (the chaos
+    model: OL, restart, outage of the Open Web API, room device 5 and the
+    solar yield)."""
+    harness = mode_harness(hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(ON_N4_SCAN_SECONDS, step=ON_N4_STEP_SECONDS)
+        local = _local_single_objects(hass)
+        assert local
+        old = {entity.coordinator for entity in local.values()}
+        assert len(old) == 1
+        (coordinator,) = old
+        harness.simulator.status_next = [
+            HTTPStatus.SERVICE_UNAVAILABLE
+        ] * ON_N4_DOWN_ANSWERS
+        monkeypatch.setattr(LocalSelection, "local_only_observations", lambda _: {})
+        assert coordinator._owa_source.rebuild_read_plan(
+            managed_open_web_api.REBUILD_LOCAL_READINGS
+        )
+        await harness.advance(ON_N4_NEW_SOURCE_SECONDS, step=ON_N4_STEP_SECONDS)
+        now = _local_single_objects(hass)
+        assert set(now) == set(local), sorted(set(local) - set(now))
+        assert not [e for e, entity in now.items() if entity.coordinator is coordinator]
+        assert not [e for e, entity in now.items() if entity.sourceless]
+
+
+def _local_single_objects(hass: HomeAssistant) -> dict[str, Any]:
+    """The local single entities (their objects) by entity ID."""
+    return {
+        entity_id: entity
+        for platform in entity_platform.async_get_platforms(hass, DOMAIN)
+        for entity_id, entity in platform.entities.items()
+        if isinstance(entity, BoschBuderusLocalOnlySensor)
+    }
 
 
 def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() -> None:
@@ -2525,7 +2573,8 @@ def test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows() -> None:
     local test plant answers valid series since ON-N5) and, with the local
     access alone (L: the local plant view serves every reading), a counter
     (a counter of parts since ON-N5), also a part a disabled entity without
-    an object shows (the pool starts): the counter its identity names. Under
+    an object shows (the pool starts): the counter its unique ID names as
+    the group of the part (_part_path, ON-N4). Under
     a cloud the counter stays a new row (counters take no part in the gap
     fill, 0f no. 26), and so does every row of a path not read in the
     step."""

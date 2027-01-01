@@ -659,29 +659,44 @@ async def test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation(
     assert not set(ha_chaos._INSTALLATION_DATA) & hass.data.keys()
 
 
+@pytest.mark.parametrize("new_start", ["restart", "reload"])
+async def test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, new_start
+) -> None:
+    """ON-N4-S05 (P3, P4; K-4): after a new start or reload in OL the source
+    of the Open Web API starts anew for its read plan as the cloud fails;
+    the local single entities whose reading is not current just then (room
+    device 5, the solar yield) stay objects of their source while the local
+    access runs. They were stand-ins without a source (P1: lost its
+    value)."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay("OL", (new_start, "outage_open_web_api")),
+        )
+    finally:
+        _clear()
+
+
 async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:
     """OA-ON-N1-S02 (B2 of ON-3): the return from an outage of a cloud is
     judged against the register before the outage, so the paths the local
     access first read while the cloud was down are rows of its slow reads as
-    well: the entity of the setpoint of circuit 3, a reading only the local
-    access gives (0f no. 26), made during the outage, is no new row. Against
-    the reads of the return alone it was a finding of P1."""
+    well: the entities of readings only the local access gives (0f no. 26)
+    its slow scan makes during an outage right after the start in OL (the
+    setpoint of circuit 2, the temperature of hot water 2, the bus) are no
+    new rows. Against the reads of the return alone they were findings of
+    P1. ON-N4: since the chaos model settles in order, the former replay
+    (AL, to OL, local access off and on, restart, outage) read them all
+    before the outage."""
     runner = _setup(hass, hass_storage, tmp_path, caplog)
     try:
         await run_in_thread(
             runner,
-            lambda: HaChaos().replay(
-                "AL",
-                (
-                    "cloud_change_to_open_web_api",
-                    "remove_local",
-                    "add_local",
-                    "restart",
-                    "outage_open_web_api",
-                ),
-            ),
+            lambda: HaChaos().replay("OL", ("outage_open_web_api",)),
         )
     finally:
         _clear()
