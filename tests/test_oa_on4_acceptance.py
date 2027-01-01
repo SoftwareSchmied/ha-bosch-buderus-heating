@@ -1070,18 +1070,23 @@ def plan_after_first_discovery(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[list[Any], list[bool]]:
     """The order of OA-ON-4-S20: after a change (``changed``) the source of
-    the Open Web API sees the local inventory only once its second source
-    (after the first complete discovery) built its read plan. Returns the
-    coordinators built after the change and the mark of the change."""
+    the Open Web API sees the local inventory only from its second source on
+    (after the first complete discovery), and then as it was when that source
+    built its read plan. ON-N4: the paired readings the local access gives by
+    its inventory change with the reads of OL; the first look of the plan
+    (W-1) then rightly computes a third one, or not, by the time the AL phase
+    took. Returns the coordinators built after the change and the mark of the
+    change."""
     monkeypatch.setattr(managed_open_web_api, "source_offered", lambda: True)
     sources: list[Any] = []
     changed: list[bool] = []
+    seen: list[frozenset[str]] = []
     built = managed_open_web_api.OpenWebApiCoordinator.__init__
 
     def build(self: Any, *args: Any, **kwargs: Any) -> None:
-        built(self, *args, **kwargs)
         if changed:
             sources.append(self)
+        built(self, *args, **kwargs)
 
     monkeypatch.setattr(managed_open_web_api.OpenWebApiCoordinator, "__init__", build)
     access = managed_open_web_api.OpenWebApiSource
@@ -1090,42 +1095,76 @@ def plan_after_first_discovery(
     def held() -> bool:
         return bool(changed) and len(sources) < 2
 
+    def local_skipped(self: Any, gateway: Any, resources: Any = None) -> frozenset[str]:
+        if held():
+            return frozenset()
+        if not seen:
+            seen.append(skipped(self, gateway, resources))
+        return seen[0].intersection(self._resources(gateway, resources))
+
     monkeypatch.setattr(
         access, "local_published", lambda self: not held() and published(self)
     )
-    monkeypatch.setattr(
-        access,
-        "local_skipped",
-        lambda self, gateway, resources=None: (
-            frozenset() if held() else skipped(self, gateway, resources)
-        ),
-    )
+    monkeypatch.setattr(access, "local_skipped", local_skipped)
     return sources, changed
 
 
+# ON-N4 (S20, S21): the least time in AL before the change. The order must
+# not hang on it (with DEV-NAME option A the search of the local access reads
+# the facts of the types first, the heat demand later).
+AL_PHASES: Final = (300, 1200)
+# The step in AL and the longest wait for a local reading of the heat demand.
+AL_STEP: Final = 60
+LOCAL_DEMAND_LIMIT: Final = 3600
+
+
+async def change_with_local_demand(
+    harness: ModeHarness, changed: list[bool], at_least: int
+) -> int:
+    """The change from AL to OL of S20 and S21: after at least ``at_least``
+    seconds and once the local access has a current reading of the heat
+    demand (a state, not a time: the start reads skip it, only the discovery
+    asks it). Returns the mark of the journal before the change."""
+    await harness.advance(at_least, step=AL_STEP)
+    waited = 0
+    while DEMAND not in plant_coordinator(harness).local_selection.local_observations():
+        assert waited < LOCAL_DEMAND_LIMIT, "no local reading of the heat demand"
+        await harness.advance(AL_STEP, step=AL_STEP)
+        waited += AL_STEP
+    start = len(harness.simulator.journal)
+    changed.append(True)
+    await harness.run_step("cloud_change_to_open_web_api")
+    return start
+
+
+@pytest.mark.parametrize("al_phase", AL_PHASES)
 async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    al_phase: int,
 ) -> None:
     """OA-ON-4-S20 (0f Nr. 26, 31, 33, P12; RV-OA-LL rounds 13 and 14):
     after a change from AL to OL the start reads skip the heat demand, a
     paired reading the local access gives, which the Open Web API of the test
     plant refuses. The order is fixed: the source sees the local inventory
-    only once its second source (after the first complete discovery) built
-    its read plan (before round 13, whether its refusal was seen within the
-    hour hung on that order). The refusal the discovery gets refuses it: it
-    is asked once, by the discovery, then no more, and from then on its
-    entity never shows the app's stored description as an available reading
-    (before round 14 it did for about 40 minutes, until the first refusal of
-    its own reading); a current local reading is shown (Nr. 26). The refusal
-    is kept over a new start of Home Assistant and nothing asks it before a
-    day has passed. A day later it is asked again; the simulator now has it:
-    it is no longer refused and the cloud's reading is there. (After the new
-    start the local service of the harness reads nothing any more, so the
-    local value is asserted before it; OA-LL-S29 asserts it on the view.)"""
+    only from its second source on (after the first complete discovery), as
+    it was when that source built its read plan (before round 13, whether its
+    refusal was seen within the hour hung on that order); the change comes
+    once the local access has a current reading of the heat demand, whatever
+    time the AL phase took (ON-N4: a state, not a time). The refusal the
+    discovery gets refuses it: it is asked once, by the discovery, then no
+    more, and from then on its entity never shows the app's stored
+    description as an available reading (before round 14 it did for about 40
+    minutes, until the first refusal of its own reading); a current local
+    reading is shown (Nr. 26). The refusal is kept over a new start of Home
+    Assistant and nothing asks it before a day has passed. A day later it is
+    asked again; the simulator now has it: it is no longer refused and the
+    cloud's reading is there. (After the new start the local service of the
+    harness reads nothing any more, so the local value is asserted before
+    it; OA-LL-S29 asserts it on the view.)"""
     sources, changed = plan_after_first_discovery(monkeypatch)
     harness = mode_harness(
         hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
@@ -1136,10 +1175,7 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discove
     async with harness:
         assert harness.entry is not None
         entry_id = harness.entry.entry_id
-        await harness.advance(300, step=60)
-        start = len(harness.simulator.journal)
-        changed.append(True)
-        await harness.run_step("cloud_change_to_open_web_api")
+        start = await change_with_local_demand(harness, changed, al_phase)
         assert harness.current_mode() == "OL"
 
         def asked(since: int) -> list[float]:
@@ -1199,12 +1235,14 @@ async def test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discove
         assert coordinator.data[DEMAND].available  # the cloud's reading
 
 
+@pytest.mark.parametrize("al_phase", AL_PHASES)
 async def test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity(
     hass: HomeAssistant,
     enable_custom_integrations: None,
     hass_storage: dict[str, Any],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    al_phase: int,
 ) -> None:
     """OA-ON-4-S21 (0f Nr. 26, 27, 31, P12; RV-OA-LL rounds 16 and 17): as
     S20, but the refusal the discovery gets lies in a wave (X150, judged
@@ -1231,10 +1269,7 @@ async def test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_va
     # P1b); here it refuses it.
     harness.simulator.gateway.drop(DEMAND)
     async with harness:
-        await harness.advance(300, step=60)
-        start = len(harness.simulator.journal)
-        changed.append(True)
-        await harness.run_step("cloud_change_to_open_web_api")
+        start = await change_with_local_demand(harness, changed, al_phase)
         assert harness.current_mode() == "OL"
 
         def asked() -> list[float]:
