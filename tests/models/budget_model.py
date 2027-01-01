@@ -29,7 +29,9 @@ What it keeps (plan 3.7 "Budgetmodell"):
   within the reading window of the policy; a probe is always one request;
   a marked reading is spaced from the last marked one, an unmarked one from
   the last reading of either kind (TOR-Z4: a side reading never takes the
-  slot of the cycle);
+  slot of the cycle); a request is checked and stamped at the time it goes
+  out, after any wait before sending (TOR-Z5 F-3; the model check asks
+  the model at that time, see Admission.at);
 - at most one request at a time (single flight, also in state "unknown");
 - state "unknown" after every start until the first usable header; that
   header reconciles: shortfall = max(0, (q - a) - own book), spread evenly
@@ -210,8 +212,9 @@ class Admission:
     stage: Stage
     reason: str | None = None
     ticket: int | None = None
-    # When an admitted request went out, if the system waited before (the
-    # burst wait of the gate, RV-Z4 F-2); None: at the time it was asked.
+    # The time of the decision if the system waited before it (the burst
+    # wait of the gate, RV-Z4 F-2, TOR-Z5 F-3): when an admitted request
+    # went out or a waited one was held back; None: at the time it was asked.
     at: float | None = None
 
     @property

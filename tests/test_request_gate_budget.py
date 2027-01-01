@@ -225,9 +225,16 @@ class GateAdapter:
         try:
             context.run(_drive, admission.__aenter__())
         except HeldBack as held:
-            assert decision.outcome == "deferred", f"decide let {request} through"
+            # TOR-Z5 F-3: after a burst wait the gate checks again, at the
+            # time the request would go out, and may hold it back then.
+            waited = self._clock.now > now
+            assert waited or decision.outcome == "deferred", (
+                f"decide let {request} through"
+            )
             reason = REASONS.get(held.reason, held.reason)
-            return budget_model.Admission("deferred", decision.stage, reason)
+            return budget_model.Admission(
+                "deferred", decision.stage, reason, at=self._clock.now
+            )
         assert decision.admitted, f"decide held {request} back ({decision.reason})"
         number = next(self._tickets)
         self._held[number] = (admission, context)
@@ -356,6 +363,35 @@ def test_gate_budget_one_time_after_a_burst_wait() -> None:
         machine.advance(1)
     machine.request(core, everything, "ok", "full")
     machine.request(core, everything, "ok", "full")
+    machine.teardown()
+
+
+def test_gate_budget_checks_a_request_after_its_burst_wait() -> None:
+    """GateBudget (MOD-02, TOR-Z5 F-3): poll_core without a mark, asked
+    one second before the end of its reading window right after a burst-429,
+    goes out after the window; gate and reference both decide it then: a new
+    reading, held back for its spacing in stage critical."""
+    machine = GateBudgetWindow()
+    machine.set_up(quota=100, local=False, main=900)
+    core, write = budget_model.Purpose.POLL_CORE, budget_model.Purpose.WRITE
+    everything = budget_model.Subset.ALL
+    machine.request(core, everything, "ok", "full")
+    floor = budget_model.STAGE_FLOOR[budget_model.Stage.LOW] * machine.server.quota
+    while machine.server.available(machine.now) >= floor:
+        machine.foreign_use("one")
+    machine.request(write, everything, "ok", "full")
+    machine.advance(3600)
+    start = machine.now
+    machine.request(core, everything, "ok", "full")
+    # answer_held takes one second (hold none): the last core request is
+    # asked one second before the end of the window.
+    while machine.now + 2 - start < READING_WINDOW_SECONDS:
+        machine.advance(1)
+    machine.hold(write)
+    machine.answer_held("burst_429", "full")
+    decision = machine._admit(budget_model.BudgetRequest(core))
+    assert machine.now - start >= READING_WINDOW_SECONDS
+    assert (decision.outcome, decision.reason) == ("deferred", budget_model.SPACING)
     machine.teardown()
 
 

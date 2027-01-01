@@ -1353,6 +1353,33 @@ async def test_oa_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle(
     assert gate.unclassified == 0
 
 
+async def test_oa_tor_z5_a_request_is_checked_after_its_burst_wait(
+    gates, clock
+) -> None:
+    """TOR-Z5 F-3 (P4, P7, P8): a side reading without a mark near the end
+    of the reading window waits for the burst bucket (after a burst 429) and
+    goes out only after the window; the gate checks it at that time, so it is
+    a new reading that waits for its spacing (before: let through as part of
+    the old reading, then stamped as a new one without its spacing)."""
+    gate = gates(clock)
+    gate.set_cadence(GW, MAIN, local_readings=False, wake_interval=WAKE)
+    known(gate, Z4_BUDGETS[Level.CRITICAL])
+    assert await _settings(gate, Level.CRITICAL) == "admitted"
+    # One second before the end of the window: a burst 429 of the same reading.
+    clock.advance(READING_WINDOW_SECONDS - 1)
+    burst = rate(Z4_BUDGETS[Level.CRITICAL], burst=0)
+    assert (
+        await exchange(gate, purpose=Purpose.POLL_SETTINGS, status=429, headers=burst)
+        == "admitted"
+    )
+    asked = clock.monotonic()
+    # The burst wait (w = 1 s and the window of the burst rule) ends after the
+    # reading window.
+    assert await _settings(gate, Level.CRITICAL) == "spacing"
+    assert clock.monotonic() > asked + 1
+    assert gate.level(GW) is Level.CRITICAL
+
+
 async def test_oa_tor_z4_exhausted_holds_a_side_reading_back(gates, clock) -> None:
     """TOR-Z4: in exhausted no setting is read, a side reading neither
     (the cell of the level, DENY), also after a reading of the cycle."""

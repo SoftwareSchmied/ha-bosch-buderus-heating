@@ -1038,6 +1038,17 @@
       ]
     },
     {
+      "id": "M-OA-LL-88-7",
+      "description": "TOR-Z5 F-3: the gate checks a request before its burst wait (as before), so a request without a mark asked just before the end of its reading window goes out after it as a new reading without its spacing",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n                # Something may have changed while the request waited in line\n                # or for the burst bucket: the check, the burst tokens and the\n                # stamp of the reading have the time it goes out (TOR-Z5\n                # F-3: a request checked before a burst wait went out after\n                # its reading window as a new reading without its spacing).\n                self._check(state, ticket)\n",
+      "replace": "                self._check(state, ticket)\n                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_a_request_is_checked_after_its_burst_wait",
+        "tests/test_request_gate_budget.py::test_gate_budget_checks_a_request_after_its_burst_wait"
+      ]
+    },
+    {
       "id": "M-OA-LL-89",
       "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",

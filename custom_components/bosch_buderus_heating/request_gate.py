@@ -664,10 +664,17 @@ class RequestGate:
         await self._acquire(state, ticket)
         try:
             if policy is not None:
-                # Something may have changed while the request waited.
-                self._check(state, ticket)
+                tokens = 0
                 if not ticket.platform:
-                    await self._take_burst(state, ticket.size)
+                    tokens = await self._wait_for_burst(state, ticket.size)
+                # Something may have changed while the request waited in line
+                # or for the burst bucket: the check, the burst tokens and the
+                # stamp of the reading have the time it goes out (TOR-Z5
+                # F-3: a request checked before a burst wait went out after
+                # its reading window as a new reading without its spacing).
+                self._check(state, ticket)
+                if tokens:
+                    state.burst.take(self._clock.monotonic(), tokens)
             now = self._clock.monotonic()
             if ticket.platform:
                 state.last_platform = now
@@ -866,12 +873,13 @@ class RequestGate:
                 return
         state.busy = False
 
-    async def _take_burst(self, state: _Scope, count: int) -> None:
-        """Step 5: wait until the burst bucket has the tokens, then take them."""
+    async def _wait_for_burst(self, state: _Scope, count: int) -> int:
+        """Step 5: wait until the burst bucket has the tokens; the tokens the
+        request takes when it goes out."""
         count = min(count, state.burst.quota)
         while (wait := state.burst.wait_for(self._clock.monotonic(), count)) > 0:
             await self._clock.sleep(wait + _BURST_SLACK)
-        state.burst.take(self._clock.monotonic(), count)
+        return count
 
     def _finish(self, ticket: GateTicket, error: BaseException | None) -> None:
         """End a ticket: book a request sent without an answer, take a pause
