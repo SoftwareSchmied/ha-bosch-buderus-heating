@@ -20,7 +20,7 @@ import re
 from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -57,12 +57,14 @@ from tests.test_connection_runtime import build, settle
 from tests.test_connection_status import CLOUD, LAN, Runtime, entry_with, ready_local
 
 
-@pytest.fixture(autouse=True)
-def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The texts and repairs of before: one kind of cloud, the Open Web API switched
-    dark (with a choice of clouds OA-UX-21 adds the mode of each system to the
-    status line; test_oa_ux2_flows)."""
-    open_web_api_row(monkeypatch, offered=False)
+@pytest.fixture(autouse=True, params=(False, True), ids=("one_cloud", "choice"))
+def offered(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """The texts and repairs of before with one kind of cloud (the Open Web API
+    switched dark) and, as shipped, with a choice of clouds (the Open Web API
+    offered): OA-UX-21 then adds the mode of each system to the status line
+    (RV-ON-3 K5)."""
+    open_web_api_row(monkeypatch, offered=request.param)
+    return bool(request.param)
 
 
 RECORDED = (
@@ -303,8 +305,11 @@ def _recorded() -> dict[str, Any]:
 
 
 @pytest.mark.skipif(not RECORD, reason="records the characterization on purpose only")
-async def test_ch07_record(hass: HomeAssistant) -> None:
-    """CH-07: write the characterization (only with BBH_RECORD_CH07=1)."""
+async def test_ch07_record(hass: HomeAssistant, offered: bool) -> None:
+    """CH-07: write the characterization (only with BBH_RECORD_CH07=1), with
+    one kind of cloud as recorded."""
+    if offered:
+        pytest.skip("recorded with one kind of cloud")
     RECORDED.write_text(
         json.dumps(await _all_cases(hass), indent=1, sort_keys=True) + "\n", "utf-8"
     )
@@ -318,11 +323,37 @@ async def test_ch07_repairs_open_the_flows_of_before(hass: HomeAssistant) -> Non
     assert current == recorded
 
 
-def test_ch07_the_status_line_reads_as_before(hass: HomeAssistant) -> None:
-    """CH-07: state, label and status text of every recorded situation."""
+# OA-UX-21: the mode of the plant of the doubles at the end of each status text
+# with a choice of clouds (app account and local, or local alone while the
+# cloud access is switched off).
+PLANT_MODES: Final = {
+    "de": re.compile(r" Betriebsart: …0123: (App-Konto und lokal|nur lokal)\.$"),
+    "en": re.compile(r" Operating mode: …0123: (app account and local|local only)\.$"),
+}
+
+
+def _without_mode(shape: dict[str, Any]) -> dict[str, Any]:
+    """The shape of a status with the mode of OA-UX-21 taken off the end of
+    each text; it must be there, once."""
+    found = dict(shape)
+    for language, mode in PLANT_MODES.items():
+        text, count = mode.subn("", found[f"text_{language}"])
+        assert count == 1, found[f"text_{language}"]
+        found[f"text_{language}"] = text
+    return found
+
+
+def test_ch07_the_status_line_reads_as_before(
+    hass: HomeAssistant, offered: bool
+) -> None:
+    """CH-07: state, label and status text of every recorded situation; with
+    a choice of clouds each text ends with the mode of the system as well
+    (OA-UX-21, RV-ON-3 K5)."""
     recorded = _recorded()["status"]
     current = _status_cases(hass)
     assert len(recorded) > 300
+    if offered:
+        current = {key: _without_mode(shape) for key, shape in current.items()}
     assert current == recorded
 
 

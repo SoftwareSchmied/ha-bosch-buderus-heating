@@ -73,6 +73,7 @@ from custom_components.bosch_buderus_heating.request_gate import Purpose
 from custom_components.bosch_buderus_heating.storage_compat import KNOWN_MAX_MINOR
 from tests.ha_test_helpers import MockConfigEntry, async_fire_time_changed
 from tests.helpers.background import hold_until_waited, released, until
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.helpers.legacy_loader.bosch_buderus_heating import (
     configuration as legacy_configuration,
 )
@@ -997,3 +998,16 @@ async def test_oa_5a_fix_a_single_read_path_is_in_no_poll_group(
             assert polled
             assert not polled & set(single), polled & set(single)
             assert set(single) <= set(coordinator.resources)
+
+
+def test_on_3_k4_the_registry_row_alone_switches_the_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ON-3-K K4 (RV-ON-3): the source of the Open Web API reads its registry
+    row through access_type, so the row alone switches it (one place in
+    tests/helpers/cloud_kind): dark, no binding of the kind starts a source;
+    offered, it does."""
+    open_web_api_row(monkeypatch, offered=False)
+    assert not managed_open_web_api.source_offered()
+    open_web_api_row(monkeypatch, offered=True)
+    assert managed_open_web_api.source_offered()

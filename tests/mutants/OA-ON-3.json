@@ -56,7 +56,7 @@
       "id": "M-OA-ON-3-06",
       "description": "P12: the named kinds of a row are ignored (every wanted new entity a finding again)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "            and not named.adds(key)\n",
+      "search": "            and not named.adds(key, e)\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T06-OA-T-06-AL-OL]"
@@ -136,7 +136,7 @@
       "id": "M-OA-ON-3-14",
       "description": "P9 takes every refused call for a finding again, also one refused with a translated message (the write limit of the Open Web API)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        and not (\n            server is None and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
+      "search": "        and not (server is None and _write_limited(e.write_errors.get(entity_id)))\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
@@ -330,6 +330,68 @@
       "replace": "    typed = TYPED.get(path)\n",
       "killers": [
         "tests/test_mode_harness.py::test_on_n5_s04_every_text_of_the_capture_answers_as_captured"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-34",
+      "description": "RV-ON-3 K1: P9 excuses every refused call with a translated message again, not only the write limit of the Open Web API (a write the test cloud refuses with 403 passes)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not (server is None and _write_limited(e.write_errors.get(entity_id)))\n",
+      "replace": "        and not (\n            server is None and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k1_p9_reports_a_write_the_open_web_api_refuses",
+        "tests/test_mode_harness.py::test_on_3_k1_p9_excuses_only_the_write_limit"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-35",
+      "description": "RV-ON-3 K2: @APP_ROWS takes every new row again (the catch-all pattern without the offer of the Open Web API of the test plant); a second entity of a path the Open Web API offers passes after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            not self.lacks\n",
+      "replace": "            True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-36",
+      "description": "RV-ON-3 K2: only the own path of a row counts, not the readings it combines: a row calculated from a path outside the offer is a new row after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    paths = set(e.after.made_from.get(entity_id, ())) if entity_id else set()\n",
+      "replace": "    paths = set()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-37",
+      "description": "RV-ON-3 K2: the list of the values the Open Web API lacks is ignored (only the offer); the pressure status, calculated from a range the test plant does not offer, is a new row after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            or list_name(key) in self.lacking\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-38",
+      "description": "RV-ON-3 K4: the source reads the imported table of the registry again (ACCESS_TYPES by name), so switching the registry row dark leaves the source offered",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    access = access_type(OPEN_WEB_API_KIND)\n    return access is not None and access.offered\n",
+      "replace": "    return ACCESS_TYPES[OPEN_WEB_API_KIND].offered\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_on_3_k4_the_registry_row_alone_switches_the_source"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-39",
+      "description": "RV-ON-3 K5: the status line names the mode of each system only with a third kind of cloud, so not for a plant of the app account while the Open Web API is offered",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        and len(offered_cloud_kinds()) > 1\n",
+      "replace": "        and len(offered_cloud_kinds()) > 2\n",
+      "killers": [
+        "tests/test_connection_status.py::test_on_3_k5_the_status_line_names_the_mode_of_an_app_plant[choice]",
+        "tests/test_display_ch07.py::test_ch07_the_status_line_reads_as_before[choice]"
       ]
     }
   ]

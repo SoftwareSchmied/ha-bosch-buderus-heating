@@ -27,14 +27,20 @@ from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_validity import _coordinator
 
 
-@pytest.fixture(autouse=True)
-def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The status texts of one kind of cloud: the Open Web API switched dark (with a
-    choice of clouds OA-UX-21 adds the mode of each system; test_oa_ux2_flows)."""
-    open_web_api_row(monkeypatch, offered=False)
+@pytest.fixture(autouse=True, params=(False, True), ids=("one_cloud", "choice"))
+def offered(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """The status texts of one kind of cloud (the Open Web API switched dark)
+    and, as shipped, with a choice of clouds (the Open Web API offered):
+    OA-UX-21 then adds the mode of each system, also for a plant of the app
+    account without a key (RV-ON-3 K5)."""
+    open_web_api_row(monkeypatch, offered=request.param)
+    return bool(request.param)
 
 
 CLOUD, LAN = "cloud", "lan"
+# The gateway of the plant of the doubles (synthetic; "…0123" in the texts).
+GATEWAY = "000123"
+LOCATOR = {"namespace": "pointt_gateway", "value": GATEWAY}
 TRANSLATIONS = (
     Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/translations"
 )
@@ -66,17 +72,31 @@ class Runtime:
                 LAN: SimpleNamespace(
                     kind="k40_local",
                     icom=False,
+                    unknown_access=None,
                     to_data=lambda: {"endpoint": {"host": "192.0.2.10"}},
                 ),
             },
             bindings={
                 "b-cloud": SimpleNamespace(
-                    connection_id=CLOUD, target_id="t", adapter="pointt"
+                    connection_id=CLOUD,
+                    target_id="t",
+                    adapter="pointt",
+                    to_data=lambda: {"locator": LOCATOR},
                 ),
                 "b-lan": SimpleNamespace(
-                    connection_id=LAN, target_id="t", adapter="k40_local"
+                    connection_id=LAN,
+                    target_id="t",
+                    adapter="k40_local",
+                    to_data=lambda: {"locator": LOCATOR},
                 ),
             },
+            targets={
+                "t": SimpleNamespace(
+                    kind="pointt_object", to_data=lambda: {"identities": [LOCATOR]}
+                )
+            },
+            # The stored options (entry_with gives those of its entry).
+            to_options=dict,
         )
         self.phases = {CLOUD: cloud_phase, LAN: ConnectionPhase.READY}
         self.source_phases = {}
@@ -120,7 +140,7 @@ class Runtime:
 def entry_with(runtime, *, local_values=True, cloud_enabled=True):
     owner = ManagedEntry.__new__(ManagedEntry)
     owner.connections = runtime
-    return SimpleNamespace(
+    entry = SimpleNamespace(
         runtime_data=owner,
         options={
             "connections": {
@@ -130,6 +150,13 @@ def entry_with(runtime, *, local_values=True, cloud_enabled=True):
             "targets": {"t": {"local_values": local_values}},
         },
     )
+    # The stored configuration the plant view reads (plant_access, the mode
+    # of OA-UX-21): the options of the entry with both bindings switched on.
+    runtime.snapshot.to_options = lambda: {
+        **entry.options,
+        "bindings": {"b-cloud": {"enabled": True}, "b-lan": {"enabled": True}},
+    }
+    return entry
 
 
 def ready_local():
@@ -240,6 +267,30 @@ async def test_menu_description_from_existing_state(hass: HomeAssistant) -> None
     assert "Zielintervall für Livewerte: 60 s." in lan
     assert "Lokale Werte für vorhandene Entitäten: ein." in lan
     runtime.client.get_gateways.assert_not_awaited()
+
+
+async def test_on_3_k5_the_status_line_names_the_mode_of_an_app_plant(
+    hass: HomeAssistant, offered: bool
+) -> None:
+    """ON-3-K K5 (RV-ON-3, OA-UX-21, AK-62): as shipped, with the Open Web API
+    offered, the status line of each access names the mode of its system
+    also for a plant of the app account without a key: app account and
+    local (AL) on both accesses, the app account alone (A) once the local
+    access is switched off. With the Open Web API dark it names none."""
+    runtime = Runtime(hass, local=ready_local())
+    entry = entry_with(runtime)
+    texts = [status.connection_description(hass, entry, key) for key in (CLOUD, LAN)]
+    if not offered:
+        assert not [text for text in texts if "Operating mode" in text], texts
+        return
+    line = "Operating mode: …0123: app account and local."
+    assert all(text.endswith(line) for text in texts), texts
+    entry.options["connections"][LAN]["enabled"] = False
+    cloud = status.connection_description(hass, entry, CLOUD)
+    assert cloud.endswith("Operating mode: …0123: app account."), cloud
+    hass.config.language = "de"
+    german = status.connection_description(hass, entry, CLOUD)
+    assert german.endswith("Betriebsart: …0123: App-Konto."), german
 
 
 # --------------------------------------------------- 2A: explicit test
