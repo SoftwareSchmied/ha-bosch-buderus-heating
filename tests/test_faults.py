@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -1355,3 +1355,148 @@ def test_the_summary_alarm_ends_after_two_readings_without_it(
     )
     assert [item.event_type for item in resolved] == [FaultEventType.RESOLVED]
     assert tracker.active_faults == ()
+
+
+# RV-OA-LL round 19: the described paths of a wave (X150) beside the list of
+# the faults; a wave needs at least three of them answering 404.
+_WAVE_PATHS = (
+    "/heatSources/actualSupplyTemperature",
+    "/heatingCircuits/hc1/roomTemperature",
+    "/system/sensors/temperatures/outdoor_t1",
+)
+
+
+async def _loaded(hass: HomeAssistant, stored: object = None) -> FaultTracker:
+    """A tracker of the gateway with a validity limit of an hour, loaded
+    from ``stored``."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    tracker.state_limit = lambda _at: timedelta(hours=1)
+    tracker._store.async_load = AsyncMock(return_value=stored)
+    tracker._store.async_save = AsyncMock()
+    await tracker.async_load()
+    return tracker
+
+
+async def _confirmed(hass: HomeAssistant) -> FaultTracker:
+    """A loaded tracker that confirmed one fault of the list of the faults
+    now."""
+    tracker = await _loaded(hass)
+    active = _notifications({"ccd": "6249", "fc": "12"})
+    tracker.process_resources({active.path: active}, observed_at=datetime.now(UTC))
+    assert len(tracker.active_faults) == 1
+    return tracker
+
+
+@pytest.mark.parametrize("ended", [False, True])
+async def test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source(
+    hass: HomeAssistant, ended: bool
+) -> None:
+    """OA-LL-S40 (RV-OA-LL round 19 H-4, 0f Nr. 27, P2, P4): a hand-over
+    passes the confirmed state of the faults to the next source of the
+    gateway, which holds it within its validity (round 18 F-1). A state an
+    explicit answer ended (a 404 of the list of the faults) is not handed
+    over: the next source holds nothing and shows no state until its own
+    read of the faults. Neither does a source after a new start of Home
+    Assistant (P47, test_p86_icom_handover_outage): the stored baseline
+    carries no held state."""
+    source = await _confirmed(hass)
+    if ended:
+        source.record_results(
+            (BatchItemResult("gateway", "/notifications", 404),),
+            observed_at=datetime.now(UTC),
+        )
+        assert not source.held
+    await source.async_hand_over()
+    stored = source._serialize()
+    taking = await _loaded(hass, stored)
+    assert taking.held is not ended
+    assert taking.has_supported_source is not ended
+    # A new start: the same baseline, no hand-over in this run.
+    assert not (await _loaded(hass, stored)).held
+
+
+@pytest.mark.parametrize("data", [False, True])
+async def test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer(
+    hass: HomeAssistant, data: bool
+) -> None:
+    """OA-LL-S41 (RV-OA-LL round 19 (a), X150, P4, P8): a 404 of the list of
+    the faults together with 404 for at least three described paths and no
+    data in the whole read is a wave (the rule of ``without_waves``): it
+    is no answer, the confirmed state stays held within its validity (the
+    fault entities show it). With data in the same read the 404 is an
+    explicit answer and ends the state as before."""
+    tracker = await _confirmed(hass)
+    described = {"/notifications", *_WAVE_PATHS}
+    results = [
+        BatchItemResult("gateway", path, 404)
+        for path in ("/notifications", *_WAVE_PATHS)
+    ]
+    if data:
+        outdoor = Resource(path="/system/sensors/temperatures/outdoor_t1", value=1.5)
+        results[-1] = BatchItemResult("gateway", outdoor.path, 200, resource=outdoor)
+    tracker.record_results(results, observed_at=datetime.now(UTC), held=described)
+    assert tracker.held is not data
+    assert len(tracker.active_faults) == 1
+
+
+async def test_oa_ll_s43_a_confirmation_never_loaded_ends_with_the_state(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S43 (RV-OA-LL round 20 A-1, M-RV20-1; P4): a hand-over whose
+    taking source never loaded the baseline (its start failed, the source
+    took the baseline back) left its confirmation for the next source. An
+    explicit answer then ends the state; the next hand-over replaces that
+    confirmation, so the source after it holds nothing."""
+    owner = object()
+    source = await _confirmed(hass)
+    await source.async_hand_over(owner)
+    await source.async_resume(owner)
+    source.record_results(
+        (BatchItemResult("gateway", "/notifications", 404),),
+        observed_at=datetime.now(UTC),
+    )
+    assert not source.held
+    await source.async_hand_over()
+    taking = await _loaded(hass, source._serialize())
+    assert not taking.held
+    assert not taking.has_supported_source
+
+
+async def test_oa_ll_s44_a_held_state_goes_on_along_a_chain_of_sources(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S44 (RV-OA-LL round 20 A-1, M-RV20-2; 0f Nr. 27, K-4): a source
+    that took a confirmed state over holds it (no read of its own yet) and
+    hands over again before its first read of the faults: the state goes on
+    to the next source, still within the validity of the first
+    confirmation."""
+    first = await _confirmed(hass)
+    await first.async_hand_over()
+    second = await _loaded(hass, first._serialize())
+    assert second.held
+    await second.async_hand_over()
+    third = await _loaded(hass, second._serialize())
+    assert third.held
+    assert third.held_until() == second.held_until()
+    assert third.has_supported_source
+
+
+async def test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S45 (RV-OA-LL round 20 A-1, M-RV20-3; X150, P4): the wave rule
+    of the faults (S41) applies only while the tracker has a state to hold.
+    A source without one takes the 404 of the list of the faults as the
+    answer it is, also in a read that is a wave for the described paths."""
+    tracker = await _loaded(hass)
+    assert not tracker.has_known_state
+    described = {"/notifications", *_WAVE_PATHS}
+    tracker.record_results(
+        [
+            BatchItemResult("gateway", path, 404)
+            for path in ("/notifications", *_WAVE_PATHS)
+        ],
+        observed_at=datetime.now(UTC),
+        held=described,
+    )
+    assert tracker.diagnostics()["resource_results"]["/notifications"] == "404"

@@ -39,7 +39,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -77,11 +77,13 @@ from .coordinator import (
     IdleAfterFailure,
     SnapshotSource,
 )
+from .derived_sensors import made_from
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
 from .managed_cloud_source import ManagedCloudSource
 from .managed_pointt import ManagedPointTCoordinator
+from .null_reading import holds_value
 from .open_web_api._spec_catalog import (
     K30_WEB,
     K40_WEB,
@@ -212,8 +214,9 @@ PROBE_ANSWERED: Final = frozenset({403, 404, 406})
 # of the source; a discovery that finds one takes it back.
 REFUSED: Final[HassKey[dict[str, set[str]]]] = HassKey(f"{DOMAIN}.open_web_api_refused")
 # 0f Nr. 31: per gateway the paths in doubt (refused without any answer, or in
-# a wave), over the sources of a binding until their own reading decides.
-DOUBTFUL: Final[HassKey[dict[str, set[str]]]] = HassKey(
+# a wave), with the time the doubt began, over the sources of a binding until
+# their own reading decides.
+DOUBTFUL: Final[HassKey[dict[str, dict[str, datetime]]]] = HassKey(
     f"{DOMAIN}.open_web_api_doubtful"
 )
 _REFUSALS: Final = frozenset(f"http_{status}" for status in PROBE_ANSWERED)
@@ -555,6 +558,8 @@ class OpenWebApiConnection:
             series_paths=[series.path for series in ALL_SERIES],
             on_found=found,
             note_search=searched,
+            held=lambda: inventory.resources(gateway_id),
+            refused=lambda: inventory.refused(gateway_id).keys(),
         )
 
     @callback
@@ -942,7 +947,7 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         super().__init__(cast(Any, source), client, gateway)
         # Paths refused without any answer (a disturbance?), for the gateway.
         self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(
-            gateway.gateway_id, set()
+            gateway.gateway_id, {}
         )
         # Plan 3.9: the option "local values" counts as on while paired
         # readings are skipped (LocalSelection.enabled, one place).
@@ -950,7 +955,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self.local_selection.paired_reads = self._plan.paired_reads
         self._wire_writes(source.connection.catalog(gateway), client)
         self._discovery: OpenWebApiDiscovery | None = None
-        self._plan_rebuilt = False
         self._held_at: float | None = None
         # RV-OA-5a W5: why the plan is computed anew, since when q differs
         # from the plan's, and whether the new start was asked for.
@@ -1393,7 +1397,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         does not offer would show its last value as a fresh reading, a control
         with it would refuse every change; its entity stays, unavailable) and
         not refused ones (OA-ON-2-S03). A search for missing parts
-        (``rediscovery``) gets only what a run found."""
+        (``rediscovery``) gets only what a run found, also what it found
+        before the gate held it back (level low asks only the core parts;
+        RV-OA-LL round 20 H-R20-1)."""
         if self._discovery is None and self.inventory is not None:
             self._discovery = self._owa_source.connection.discovery(
                 self.gateway, self.inventory, answered=self._discovery_answered
@@ -1401,7 +1407,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if self._discovery is None:
             raise PointTError("The discovery of the Open Web API is not ready")
         result = await self._discovery.async_run(fresh=bool(options.get("fresh")))
-        if result.state == "deferred":
+        if result.state == "deferred" and not (
+            options.get("rediscovery") and result.found
+        ):
             raise RequestDeferred("The gate held the discovery back")
         if result.state == "failed":
             raise PointTError(f"The discovery ended early: {result.reason}")
@@ -1413,8 +1421,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if taken_back and self.inventory is not None:
             self.inventory.release_refused(self.gateway.gateway_id, taken_back)
         self._note_discovery_refusals(result)
-        if options.get("rediscovery"):
-            return dict(result.found)
         offers = self.view_capabilities.gateway.offers
         stored = {
             path: resource
@@ -1426,9 +1432,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             if path not in refused and offers(path)
         }
         discovered = {**stored, **self._opted_in_shown(stored), **result.found}
-        if result.state == "complete":
+        if result.state == "complete" and result.found:
             self._plan_after_discovery(discovered, result.shape)
-        return discovered
+        return dict(result.found) if options.get("rediscovery") else discovered
 
     def _note_discovery_refusals(self, result: DiscoveryResult) -> None:
         """RV-OA-LL round 14 (H-2, 0f Nr. 31, 33, P12): a path of the app's
@@ -1458,35 +1464,74 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 and inventory.origin(gateway_id, path) is None
             ]
 
-        self._doubtful.update(app_paths(waved))
+        self._doubt(app_paths(waved))
         refusals = app_paths(refused)
-        if not refusals:
-            return
         if result.found:
-            self._refused().update(refusals)
-            self._doubtful.difference_update(refusals)
-            self.inventory.note_refused(gateway_id, refusals)
-            if not self._carried.keys().isdisjoint(refusals):
-                # K-4, P12: nor does the value carried over from the app's
-                # view stand for it (``carry_over`` leaves out the refused).
-                self._carried = {
-                    path: snapshot
-                    for path, snapshot in self._carried.items()
-                    if path not in refusals
-                }
-                self._carried_ends = {
-                    path: self._carried_ends[path] for path in self._carried
-                }
+            self._refuse(refusals)
         else:
-            self._doubtful.update(refusals)
+            self._doubt(refusals)
+
+    def _doubt(self, paths: Iterable[str]) -> None:
+        """0f Nr. 31: these paths are in doubt from now on, unless they are
+        already (the doubt keeps the time it began)."""
+        now = dt_util.utcnow()
+        for path in paths:
+            self._doubtful.setdefault(path, now)
+
+    def _refuse(self, paths: Sequence[str]) -> None:
+        """OA-ON-2-S03, 0f Nr. 31, 33 (P12): the Open Web API refuses these
+        paths of the app's description, for this gateway and over a new
+        start; neither their stored description nor a value carried over
+        from the app's view stands for them any more (``carry_over``
+        leaves out the refused), whether a discovery or a cycle got the
+        refusal (ON-3 finding B3)."""
+        if not paths or self.inventory is None:
+            return
+        self._refused().update(paths)
+        for path in paths:
+            self._doubtful.pop(path, None)
+        self.inventory.note_refused(self.gateway.gateway_id, paths)
+        if not self._carried.keys().isdisjoint(paths):
+            self._carried = {
+                path: snapshot
+                for path, snapshot in self._carried.items()
+                if path not in paths
+            }
+            self._carried_ends = {
+                path: self._carried_ends[path] for path in self._carried
+            }
 
     def carry_over(self, previous: object) -> None:
         """K-4, P12 (RV-OA-LL round 10 point 3): a value of a path the Open
         Web API does not offer (outside its positive list) or refused is not
         carried over from the app's view: it would show the app's number up
         to HAND_OVER_LIMIT although this source never reads the path; its
-        entity is unavailable from the first publication on (decision A)."""
+        entity is unavailable from the first publication on (decision A).
+
+        RV-OA-LL round 17: the source of a new read plan takes over also the
+        values the source before it still carried over (the chain of K-4).
+        Hint H: a change from the app's view begins without an old doubt."""
         super().carry_over(previous)
+        if (
+            isinstance(previous, ManagedPointTCoordinator)
+            and previous._handing_over
+            and previous.gateway.gateway_id == self.gateway.gateway_id
+        ):
+            if not isinstance(previous, OpenWebApiCoordinator):
+                self._doubtful.clear()
+            now = dt_util.utcnow()
+            chained = {
+                path: snapshot
+                for path, snapshot in previous._carried.items()
+                if path not in self._carried
+                and previous._carried_shown(path, snapshot, now)
+            }
+            if chained:
+                self._carried = {**chained, **self._carried}
+                self._carried_ends = {
+                    **{path: previous._carried_ends[path] for path in chained},
+                    **self._carried_ends,
+                }
         if not self._carried:
             return
         refused = self._refused()
@@ -1500,15 +1545,62 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             self._carried = kept
             self._carried_ends = {path: self._carried_ends[path] for path in kept}
 
+    def _carried_shown(
+        self, path: str, carried: ResourceSnapshot, now: datetime
+    ) -> bool:
+        """X150 (RV-OA-LL round 17): a read in vain that left its path in
+        doubt (a wave: no answer of the Open Web API in that cycle) is no
+        answer about the path; the value carried over stays shown up to its
+        end, as a value of its own would be held in the wave (only a value,
+        ``_wave_held``)."""
+        if path not in self._doubtful or not _shows_value(carried.resource):
+            return super()._carried_shown(path, carried, now)
+        own = (self.data or {}).get(path)
+        end = self._carried_ends.get(path)
+        return (
+            end is not None and now <= end and not (own is not None and own.available)
+        )
+
     def _expected_resources(self) -> dict[str, Resource]:
         """OA-ON-2-S03: a refused path of the app's description is no part the
-        discovery of the Open Web API misses (no search, no warning)."""
+        discovery of the Open Web API misses (no search, no warning).
+        RV-OA-LL round 18 F-2 (X150): the leaves a wave left open in the
+        discovery are parts it misses: the bounded search of missing parts
+        asks them again (``OpenWebApiDiscovery.open_paths``)."""
         refused = self._refused()
-        return {
-            path: resource
-            for path, resource in super()._expected_resources().items()
-            if path not in refused
+        opened = self._discovery.open_paths() if self._discovery is not None else ()
+        expected = {
+            **{path: Resource(path=path) for path in opened},
+            **super()._expected_resources(),
         }
+        return {
+            path: resource for path, resource in expected.items() if path not in refused
+        }
+
+    def _plan_discovery_recovery(
+        self, discovered: dict[str, Resource], *, announce: bool = True
+    ) -> None:
+        """RV-OA-LL round 19 (c): the parts a wave left open in the discovery
+        (``_expected_resources``) were never read: the search asks them on
+        its schedule, and its warning names them among the parts that could
+        not be read during discovery (``late``, X128), not as previously
+        known (P4, P8)."""
+        super()._plan_discovery_recovery(discovered, announce=False)
+        recovery = self.discovery_recovery
+        opened = recovery.missing.keys() & set(
+            self._discovery.open_paths() if self._discovery is not None else ()
+        )
+        if opened:
+            recovery.plan(
+                recovery.missing,
+                recovery.reference_resources,
+                _plant_clock.monotonic(),
+                announce=False,
+                late=recovery.late | opened,
+                known=recovery.known,
+            )
+        if announce:
+            recovery.announce()
 
     def start_from_inventory(
         self, resources: dict[str, Resource], **options: Any
@@ -1574,19 +1666,34 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         1455 s after their answer, above 1.1 main intervals)."""
         self._answered_at = {}
         data = await super()._async_discover_data(**options)
-        # 0f Nr. 31, P12: a path the discovery left in doubt (a wave) is no
-        # find; like one of a start from the inventory it shows no value
-        # until its own reading answers, and a refusal of it refuses it.
-        for path in (self._doubtful - self._cloud_answered).intersection(data):
-            data[path] = replace(
-                data[path],
-                available=False,
-                freshness=Freshness.STALE,
-                last_error_category="startup_inventory",
-                ended=True,
-            )
+        now = dt_util.utcnow()
+        for path in (self._doubtful.keys() - self._cloud_answered) & data.keys():
+            data[path] = self._held_in_doubt(data[path], self._doubtful[path], now)
         self._deadlines_from_answers()
         return data
+
+    def _held_in_doubt(
+        self, snapshot: ResourceSnapshot, since: datetime, now: datetime
+    ) -> ResourceSnapshot:
+        """0f Nr. 27, 31 (X150, RV-OA-LL round 17): a path the discovery left
+        in doubt (a wave) is no find. Like a value held in a wave it keeps the
+        value it showed, the one carried over from the view before (K-4) or
+        else its stored description, for one validity from the beginning of
+        the doubt (a cloud change in a wave has no gap); after that, like one
+        of a start from the inventory, it shows no value until its own
+        reading answers; so does one without a value to hold (as a reading
+        in a wave, ``_wave_held``). A refusal of its own reading refuses
+        it."""
+        carried = self._carried.get(snapshot.resource.path)
+        held = replace(
+            snapshot,
+            resource=snapshot.resource if carried is None else carried.resource,
+            last_success=since,
+            last_attempt=since,
+        )
+        if _shows_value(held.resource) and not self._expired(held, now):
+            return held
+        return _unread(snapshot)
 
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
@@ -1620,15 +1727,20 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     def _plan_after_discovery(
         self, resources: Mapping[str, Resource], shape: PlantShape | None
     ) -> None:
-        """RV-OA-5b K4: once, after the first complete discovery, the plan is
-        computed again with the real paths per group (and circuits), counted
-        as the source counts them; it follows with a new start of the source
-        after this cycle (RV-OA-5a W5)."""
-        if self._plan_rebuilt:
+        """RV-OA-5b K4: after a complete discovery that found paths, the plan
+        is computed again with the real paths per group (and circuits),
+        counted as the source counts them; a different count is followed by
+        a new start of the source after this cycle (RV-OA-5a W5), once per
+        source. X150 (RV-OA-LL round 18 F-2): this holds for every complete
+        run that found paths, also for a run of the search of missing parts
+        that asks the parts a wave left open; a run without a find (the start
+        of the new source, a part still refused) counts nothing (its counts
+        stand on another stock than the source's: no new start after new
+        start)."""
+        if self._rebuild_reason is not None:
             return
         counts = self._owa_source.plan_counts(self.gateway, resources)
         built = shape if self._built_counts and shape is not None else ASSUMED_SHAPE
-        self._plan_rebuilt = True
         if needs_rebuild(built, shape, built_counts=self._built_counts, counts=counts):
             self._rebuild_reason = REBUILD_DISCOVERY
 
@@ -1697,7 +1809,6 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         if not isinstance(data, Mapping) or self.inventory is None:
             return
         gateway_id = self.gateway.gateway_id
-        refused = self._refused()
         candidates = []
         answered, self._found_now = self._found_now, False
         for path, snapshot in data.items():
@@ -1707,7 +1818,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
                 if snapshot.source not in _NO_CLOUD_ANSWER:
                     answered = True
                     self._cloud_answered.add(path)
-                self._doubtful.discard(path)
+                    # The doubt ends with an answer of its own reading (not
+                    # with a value held in it, _held_in_doubt).
+                    self._doubtful.pop(path, None)
             elif (
                 old is not None
                 and (
@@ -1719,11 +1832,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             ):
                 candidates.append(path)
         if answered:
-            refused.update(candidates)
-            self._doubtful.difference_update(candidates)
-            self.inventory.note_refused(gateway_id, candidates)
+            self._refuse(candidates)
         else:
-            self._doubtful.update(candidates)
+            self._doubt(candidates)
         self._judge_requeried()
         self._hold_refused()
 
@@ -1994,8 +2105,30 @@ def registered_paths(
     return tuple(path for path in stored if not keys.isdisjoint(_path_keys(path)))
 
 
+def _unread(snapshot: ResourceSnapshot) -> ResourceSnapshot:
+    """P12: a stored description that is no find: like one of a start from
+    the inventory it shows no value until its own reading answers."""
+    return replace(
+        snapshot,
+        available=False,
+        freshness=Freshness.STALE,
+        last_error_category="startup_inventory",
+        ended=True,
+    )
+
+
+def _shows_value(resource: Resource) -> bool:
+    """Whether a resource has a value to hold in a wave: one value, or a
+    list of values (the energy collections, the heat demand)."""
+    return holds_value(resource) or bool(resource.has_values and resource.values)
+
+
 def _path_keys(path: str) -> set[str]:
-    """The keys an entity of the path can start its unique ID with."""
+    """The keys an entity of the path can start its unique ID with, and the
+    keys of the calculated sensors made from it (RV-OA-LL round 12 P3, round
+    18: as the modules of the calculated sensors name them, ``made_from``):
+    a registered one keeps the path over a start from the inventory like an
+    entity of the path itself."""
     return {
         semantic_key(path, None),
         semantic_key(canonical_supply_path(path), None),
@@ -2003,6 +2136,11 @@ def _path_keys(path: str) -> set[str]:
             f"gateway:{key}"
             for (legacy, _part), key in LEGACY_KEYS.items()
             if legacy == path
+        ),
+        *(
+            f"{semantic_key(match[1], None)}:{name}"
+            for pattern, name in made_from()
+            if (match := pattern.fullmatch(path)) is not None
         ),
     }
 

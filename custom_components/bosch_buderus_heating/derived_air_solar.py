@@ -155,6 +155,8 @@ class AirQualityLevelSensor(_CalculatedSensor):
 class SolarStateSensor(_CalculatedSensor):
     """What a solar circuit does for the hot water tank."""
 
+    KEY = "calculated_solar_state"
+    MADE_FROM = (SOLAR_CIRCUIT,)
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_entity_registry_enabled_default = False
 
@@ -168,7 +170,7 @@ class SolarStateSensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             root,
-            "calculated_solar_state",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Solarzustand (berechnet)",

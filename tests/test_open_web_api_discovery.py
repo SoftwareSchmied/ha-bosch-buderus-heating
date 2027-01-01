@@ -41,6 +41,7 @@ from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     BASIC,
     CORE_ROOTS,
     INVENTORY_START_SECONDS,
+    MAX_WAVE_RUNS,
     PART_PREFIX,
     REDISCOVERY_SECONDS,
     SERIES,
@@ -67,9 +68,15 @@ from custom_components.bosch_buderus_heating.pointt.models import (
     ResourceMetadata,
 )
 from custom_components.bosch_buderus_heating.recordings.series import ALL_SERIES
-from custom_components.bosch_buderus_heating.request_gate import Purpose
+from custom_components.bosch_buderus_heating.request_gate import (
+    Level,
+    Purpose,
+    RequestGate,
+    Subset,
+)
 from tests.helpers.open_web_api_server import SimulatedOpenWebApi
 from tests.test_open_web_api_provider import build
+from tests.test_request_gate import OUTDOOR, POLICY
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
@@ -744,3 +751,288 @@ async def test_oa_ll_s32_a_wave_of_404_after_the_first_run_refuses_no_known_path
     refused, waved = judged_refusals(again, known)
     assert refused & known == set(), sorted(refused & known)
     assert waved & leaves
+
+
+async def test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded(
+    open_web_api, session
+) -> None:
+    """OA-LL-S36 (RV-OA-LL round 18 F-2, X150): a wave of 404 answers (every
+    document but the basic information and the recordings) in the first run
+    of a plant whose descriptions the inventory holds. The run ends complete
+    (the shape without circuits), but the folders and parts the wave
+    refused stay open (``open_paths``): the next run asks only those, as a
+    continuation (purpose ``discovery`` like the first run, E-U5, round
+    19 W-1; no new complete mark), and finds what a run without the wave
+    finds. A wave that lasts
+    leaves them open for MAX_WAVE_RUNS runs at most; then its refusals
+    count and the run is not due any more."""
+    sim = open_web_api
+    plain = await discovery(build(sim, session), sim, MemoryProgress()).async_run()
+    assert plain.state == "complete"
+    known = set(plain.found)
+    hidden = {
+        path
+        for path in sim.gateway.documents
+        if not path.startswith("/recordings") and path != BASIC_INFO_PATH
+    }
+    for lasting in (False, True):
+        saved = set(sim.gateway.missing)
+        sim.gateway.missing |= hidden
+        reader = Interrupted(build(sim, session), after=10_000)
+        progress = MemoryProgress()
+        searches: list[bool] = []
+        item = discovery(
+            reader,
+            sim,
+            progress,
+            held=lambda: known,
+            note_search=searches.append,
+        )
+        first = await item.async_run()
+        assert first.state == "complete"
+        finished = item.completed_at()
+        assert finished is not None
+        opened = set(item.open_paths())
+        assert "/heatingCircuits" in opened and "/heatSources" in opened, opened
+        assert set(reader.purposes) == {Purpose.DISCOVERY}
+        if not lasting:
+            sim.gateway.missing = saved
+            reader.purposes.clear()
+            sim.clock.advance(300)
+            again = await item.async_run()
+            assert again.state == "complete"
+            assert reader.purposes and set(reader.purposes) == {Purpose.DISCOVERY}
+            assert set(plain.found) <= set(first.found) | set(again.found)
+            assert {path for path in plain.found if "/hc1/" in path} <= set(again.found)
+            assert item.open_paths() == ()
+            assert item.completed_at() == finished
+            # No new search for the provider (F-59) and no second mark.
+            assert len(searches) == 1
+            assert sum(done.startswith("complete:") for done in progress.done) == 1
+            assert (await item.async_run()).state == "not_due"
+            continue
+        runs = 1
+        while item.open_paths():
+            sim.clock.advance(300)
+            assert (await item.async_run()).state == "complete"
+            runs += 1
+        assert runs == MAX_WAVE_RUNS
+        assert (await item.async_run()).state == "not_due"
+        sim.gateway.missing = saved
+
+
+class Asked(Interrupted):
+    """Interrupted, and the paths of each bulk query with its purpose."""
+
+    def __init__(self, reader: OpenWebApiProvider, after: int) -> None:
+        super().__init__(reader, after)
+        self.asked: list[tuple[Purpose | None, str]] = []
+
+    async def query(
+        self,
+        gateway_id: str,
+        paths: Sequence[str],
+        *,
+        purpose: Purpose | None = None,
+        **kw: Any,
+    ) -> tuple[BatchItemResult, ...]:
+        self.asked.extend((purpose, path) for path in paths)
+        return await super().query(gateway_id, paths, purpose=purpose, **kw)
+
+
+async def test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out(
+    open_web_api, session
+) -> None:
+    """OA-LL-S38 (RV-OA-LL round 18 F-2, X150, REFUSAL_RETRY): a wave in the
+    first run leaves parts open. Leaves of those parts the source refused
+    already (their refusal stands for a day) are asked by the first run (a
+    find would take the refusal back), but not by the search of missing
+    parts: ``open_paths`` leaves them out, and so does the next run."""
+    sim = open_web_api
+    first_reader = Asked(build(sim, session), after=10_000)
+    plain = await discovery(first_reader, sim, MemoryProgress()).async_run()
+    known = set(plain.found)
+    hidden = {
+        path
+        for path in sim.gateway.documents
+        if not path.startswith("/recordings") and path != BASIC_INFO_PATH
+    }
+    early = "/heatSources/returnTemperature"  # a part without IDs
+    assert early in hidden and early in {path for _p, path in first_reader.asked}
+    sim.gateway.missing |= hidden
+    reader = Asked(build(sim, session), after=10_000)
+    refused = {early}
+    item = discovery(
+        reader, sim, MemoryProgress(), held=lambda: known, refused=lambda: refused
+    )
+    assert (await item.async_run()).state == "complete"
+    leaves = [
+        path for path in item.open_paths() if path in hidden and path.count("/") > 1
+    ]
+    assert len(leaves) >= 3, item.open_paths()
+    refused.update(leaves[:3])
+    assert refused <= {path for _purpose, path in reader.asked}, early
+    assert refused.isdisjoint(item.open_paths())
+    reader.asked.clear()
+    sim.clock.advance(300)
+    assert (await item.async_run()).state == "complete"
+    asked = {path for _purpose, path in reader.asked}
+    assert {purpose for purpose, _path in reader.asked} == {Purpose.DISCOVERY}
+    assert asked and refused.isdisjoint(asked), sorted(refused & asked)
+
+
+class Low(Interrupted):
+    """Interrupted, and in level ``low`` the gate holds every request
+    outside the core parts back (``low``, RequestDeferred: nothing sent)."""
+
+    def __init__(self, reader: OpenWebApiProvider, *, low: bool) -> None:
+        super().__init__(reader, after=10_000)
+        self.low = low
+
+    def _held(self, subset: Subset) -> None:
+        if self.low and subset is not Subset.CORE:
+            raise RequestDeferred("held back (low)")
+
+    async def get_resource(
+        self,
+        gateway_id: str,
+        path: str,
+        *,
+        purpose: Purpose | None = None,
+        subset: Subset = Subset.ALL,
+        **kw: Any,
+    ) -> Resource:
+        self._held(subset)
+        return await super().get_resource(
+            gateway_id, path, purpose=purpose, subset=subset, **kw
+        )
+
+    async def query(
+        self,
+        gateway_id: str,
+        paths: Sequence[str],
+        *,
+        purpose: Purpose | None = None,
+        subset: Subset = Subset.ALL,
+        **kw: Any,
+    ) -> tuple[BatchItemResult, ...]:
+        self._held(subset)
+        return await super().query(
+            gateway_id, paths, purpose=purpose, subset=subset, **kw
+        )
+
+
+@pytest.mark.parametrize("continuing", [False, True], ids=["first", "continuation"])
+async def test_oa_ll_s49_a_wave_and_a_held_back_rest_leave_the_core_parts_open(
+    open_web_api, session, continuing: bool
+) -> None:
+    """OA-LL-S49 (RV-OA-LL round 21 A-1, X150, P4): a wave of 404 answers
+    (every document but the basic information and the recordings) and level
+    ``low`` in one run. The core parts go out first, the gate holds the rest
+    back. The parts of the core refused in the wave stay open all the same
+    (``open_paths``): in the first run, and in the continuation after a run
+    with the wave. Once the wave ends and the gate lets the rest go, the next
+    run finds them."""
+    sim = open_web_api
+    plain = await discovery(build(sim, session), sim, MemoryProgress()).async_run()
+    assert plain.state == "complete"
+    known = set(plain.found)
+    hidden = {
+        path
+        for path in sim.gateway.documents
+        if not path.startswith("/recordings") and path != BASIC_INFO_PATH
+    }
+    early = "/heatSources/returnTemperature"  # a core part without IDs
+    assert early in hidden and early in known
+    saved = set(sim.gateway.missing)
+    sim.gateway.missing |= hidden
+    reader = Low(build(sim, session), low=not continuing)
+    progress = MemoryProgress()
+    item = discovery(reader, sim, progress, held=lambda: known)
+    if continuing:
+        assert (await item.async_run()).state == "complete"
+        assert early in item.open_paths()
+        reader.low = True
+        sim.clock.advance(300)
+    assert (await item.async_run()).state == "deferred"
+    (part,) = {part for part, path in item.plan(item.ids()) if path == early}
+    assert f"{PART_PREFIX}{part}" not in progress.done, progress.done
+    assert early in item.open_paths() or not continuing, item.open_paths()
+    sim.gateway.missing = saved
+    reader.low = False
+    sim.clock.advance(300)
+    last = await item.async_run()
+    assert last.state == "complete" and early in last.found
+    assert early not in item.open_paths()
+
+
+async def test_oa_ll_s42_in_critical_the_continuation_waits_for_the_probe_slot(
+    open_web_api, session
+) -> None:
+    """OA-LL-S42 (RV-OA-LL round 19 W-1, E-U5, 0f Nr. 42, P7): a wave in the
+    first run leaves parts open; the level is critical when the
+    continuation is due. The continuation asks with the purpose of the
+    discovery, which critical holds back: it sends nothing and waits (held
+    back, not failed; its parts stay open). The slot of a recovery probe
+    (one request per half hour in critical) stays free: the probe of the
+    pause (``provider.probe``, /system/basicInfo) is sent."""
+    sim = open_web_api
+    plain = await discovery(build(sim, session), sim, MemoryProgress()).async_run()
+    known = set(plain.found)
+    saved = set(sim.gateway.missing)
+    sim.gateway.missing |= {
+        path
+        for path in sim.gateway.documents
+        if not path.startswith("/recordings") and path != BASIC_INFO_PATH
+    }
+    gate = RequestGate(POLICY, clock=sim.clock)
+    provider = build(sim, session, gate=gate)
+    item = discovery(provider, sim, MemoryProgress(), held=lambda: known)
+    assert (await item.async_run()).state == "complete"
+    opened = item.open_paths()
+    assert opened
+    sim.gateway.missing = saved
+    gateway = sim.gateway.gateway_id
+    # Requests of another program leave a tenth of q: the next answer puts
+    # the gate in level critical.
+    available, _wait = sim.default_state()
+    sim.consume_foreign(available - POLICY.quota // 10)
+    sim.clock.advance(300)
+    await provider.get_resource(gateway, OUTDOOR, purpose=Purpose.POLL_SETTINGS)
+    assert gate.level(gateway) is Level.CRITICAL
+    before = len(asked(sim))
+    again = await item.async_run()
+    assert again.state == "deferred" and again.sent == 0, again
+    assert len(asked(sim)) == before
+    assert item.open_paths() == opened
+    assert await provider.probe(gateway)
+    assert len(asked(sim)) == before + 1
+
+
+async def test_oa_ll_s39_a_query_without_data_in_an_answering_run_leaves_nothing_open(
+    open_web_api, session
+) -> None:
+    """OA-LL-S39 (RV-OA-LL round 18 F-2, X150): one query of leaves answers
+    404 for every described path while the other queries of the run answer.
+    The run as a whole is no wave: the parts are done as before (the
+    refusals of that query wait in doubt, ``judged_refusals``), nothing
+    stays open and no search of missing parts follows (it would warn of
+    missing parts at every change of a plant without such a part)."""
+    sim = open_web_api
+    plain = await discovery(build(sim, session), sim, MemoryProgress()).async_run()
+    known = set(plain.found)
+    chunk = next(
+        paths
+        for paths in (
+            tuple(item.path for item in answered) for answered in plain.leaf_answers
+        )
+        if len(known.intersection(paths)) >= 3
+    )
+    sim.gateway.missing |= set(chunk)
+    item = discovery(build(sim, session), sim, MemoryProgress(), held=lambda: known)
+    result = await item.async_run()
+    assert result.state == "complete"
+    _refused, waved = judged_refusals(result, known)
+    assert waved & set(chunk), chunk
+    assert item.open_paths() == ()
+    assert (await item.async_run()).state == "not_due"

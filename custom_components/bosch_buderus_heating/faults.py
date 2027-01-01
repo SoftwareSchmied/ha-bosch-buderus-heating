@@ -7,7 +7,7 @@ import logging
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Container, Iterable, Mapping
+from collections.abc import Callable, Collection, Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from . import fault_texts, rrc
 from .const import DOMAIN
@@ -29,6 +30,7 @@ from .name_match import same_name
 from .pointt import Gateway, Resource
 from .pointt.exceptions import ProtocolError, ResourceOmitted
 from .pointt.models import BatchItemResult, JsonValue, no_answer_in_time
+from .refusal_wave import without_waves
 
 if TYPE_CHECKING:
     from .discovery import DiscoveryDiagnostics
@@ -67,6 +69,11 @@ FAULT_CODE_SEARCH_URL = (
 )
 # A wall clock set back by more than this no longer confirms a held state.
 _CLOCK_SKEW = timedelta(seconds=60)
+# 0f Nr. 27 (K-4 for the faults): the confirmation a hand-over passes to the
+# next source of the gateway in this run of Home Assistant, per store of the
+# baseline (RV-OA-LL round 19: not over a new start, P47: a source started
+# after it shows no state until the cloud answers).
+_HANDED: HassKey[dict[str, datetime]] = HassKey(f"{DOMAIN}_handed_fault_states")
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1003,8 +1010,10 @@ class FaultTracker:
 
     @property
     def has_supported_source(self) -> bool:
-        """Return whether at least one current-fault resource is supported."""
-        return bool(self._supported_active_paths())
+        """Return whether at least one current-fault resource is supported;
+        a held state was confirmed by such a resource (also one a hand-over
+        passed on, before this source read the resources itself)."""
+        return bool(self._supported_active_paths()) or self.held
 
     @property
     def has_known_state(self) -> bool:
@@ -1171,6 +1180,12 @@ class FaultTracker:
             }
             self._locally_known = set(self._local_faults)
             self._local_result = "restored"
+        confirmed = self._hass.data.get(_HANDED, {}).pop(self._store.key, None)
+        if confirmed is not None:
+            # 0f Nr. 27 (K-4): the state of the source that handed over is
+            # held within its validity (``held``) until this source's own
+            # read decides; an explicit answer ends it as usual.
+            self._confirmed_at, self._hold = confirmed, True
         self._initialized = True
 
     def async_add_listener(
@@ -1211,6 +1226,17 @@ class FaultTracker:
         if self._handed_over:
             return
         if self._initialized:
+            # 0f Nr. 27 (K-4): the state this view shows goes with the
+            # baseline; the next source holds it within its validity until
+            # its own read decides (the fault entities are added anew for it
+            # and had no state until its first read of the faults).
+            handed = self._hass.data.setdefault(_HANDED, {})
+            handed.pop(self._store.key, None)
+            confirmed = (
+                self._confirmed_at if self._has_valid_state or self.held else None
+            )
+            if confirmed is not None:
+                handed[self._store.key] = confirmed
             await self.async_flush()
         self._handed_over = True
         self._handed_over_at = self._clock()
@@ -1278,12 +1304,17 @@ class FaultTracker:
         *,
         observed_at: datetime | None = None,
         read_again: Container[str] | None = None,
+        held: Collection[str] = (),
     ) -> None:
         """Record bounded capability outcomes without response bodies.
 
         ``read_again`` names the paths the cloud reads again (``None``: all
         of them, as in a cycle); only those keep a source without an answer
-        waiting for one.
+        waiting for one. ``held``: the paths described for the source (the
+        whole read is judged as ``judged_refusals`` judges a run, X150): a
+        404 of a fault source in a wave of these results is no answer while
+        the tracker has a state to hold (RV-OA-LL round 19 (a), P4, P8); it
+        stays held within its validity (``held``).
         """
         if self._holding_for_next_source():
             # P86: like the resources, the outcomes wait for the taking source
@@ -1291,6 +1322,8 @@ class FaultTracker:
             return
         now = observed_at or datetime.now(UTC)
         results = tuple(results)
+        if self._has_valid_state or self.held:
+            results = without_waves(results, held)[0]
         changed = self._learn_profile(
             (result.path, result.resource) for result in results
         )

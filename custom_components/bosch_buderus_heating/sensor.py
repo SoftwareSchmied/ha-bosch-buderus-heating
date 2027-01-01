@@ -94,6 +94,9 @@ from .component_devices import track_component_devices
 from .control import HeldCapabilities, track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
 from .derived import (
+    DEW_POINT_HUMIDITY_LEAF,
+    DEW_POINT_KEY,
+    DEW_POINT_TEMPERATURE,
     MAGNUS_A,
     MAGNUS_B_CELSIUS,
     DewPointCalculation,
@@ -328,9 +331,6 @@ _REQUEST_METRIC_DESCRIPTIONS = (
 
 _SYSTEM_PRESSURE_PATH = "/heatSources/systemPressure"
 _SYSTEM_PRESSURE_RANGE_PATH = "/heatSources/systemPressureRange"
-_HEATING_CIRCUIT_ROOM_TEMPERATURE = re.compile(
-    r"^/heatingCircuits/(?P<circuit>[^/]+)/roomtemperature$"
-)
 # A4: volume flows (pump, brine circuit, hot water) carry the translations of
 # their measuring range attribute.
 _VOLUME_FLOW = re.compile(r"volumeflow$", re.IGNORECASE)
@@ -1916,10 +1916,10 @@ def _dew_point_descriptions(
     """Describe one calculated dew-point sensor per complete circuit pair."""
     descriptions: list[BoschBuderusSensorEntityDescription] = []
     for temperature_path in sorted(resources):
-        match = _HEATING_CIRCUIT_ROOM_TEMPERATURE.fullmatch(temperature_path)
+        match = DEW_POINT_TEMPERATURE.fullmatch(temperature_path)
         if match is None:
             continue
-        humidity_path = f"/heatingCircuits/{match.group('circuit')}/actualHumidity"
+        humidity_path = f"{match[1]}/{DEW_POINT_HUMIDITY_LEAF}"
         temperature = resources[temperature_path]
         humidity = resources.get(humidity_path)
         if (
@@ -1928,7 +1928,7 @@ def _dew_point_descriptions(
             or not supports_entity(humidity)
         ):
             continue
-        key = f"heatingCircuits:{match.group('circuit')}:calculated_dew_point"
+        key = f"heatingCircuits:{match.group('circuit')}:{DEW_POINT_KEY}"
         descriptions.append(
             BoschBuderusSensorEntityDescription(
                 key=key,

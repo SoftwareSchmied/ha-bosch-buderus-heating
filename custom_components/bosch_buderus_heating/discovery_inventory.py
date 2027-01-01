@@ -80,7 +80,8 @@ SOON_SEARCHES = 2
 # START-2: a search without an answer moves without using an attempt. After
 # this many such postponements in a row (two hours at the minimum gap; an
 # answered search starts the count anew) the series ends until the next start,
-# which still expects the parts.
+# which still expects the parts. A search the request gate held back was not
+# sent: it counts neither as an attempt nor here (DiscoveryRecovery.hold).
 MAX_RECOVERY_POSTPONEMENTS = 24
 _TEMPLATE_LIMIT = 20
 
@@ -1195,6 +1196,23 @@ class DiscoveryRecovery:
             return
         if now is not None and self._next_due is not None:
             self._next_due = max(self._next_due, now + MIN_RECOVERY_GAP_SECONDS)
+
+    def hold(self, now: float) -> None:
+        """A request gate held the search back, nothing was sent (RV-OA-LL
+        round 20 H-R20-1; P7, P1, P4).
+
+        Neither an attempt nor a search without an answer: the series stands
+        still while the gate holds it back (the steps of the schedule move on
+        by the time held, so a long level critical or low of the gate never
+        uses up its day) and asks again after the minimum gap. The gate
+        decides when the search goes out, once its level or pause lets it.
+        """
+        last = now if self._next_due is None else self._next_due
+        due = max(last, now) + MIN_RECOVERY_GAP_SECONDS
+        if self.state == "pending":
+            self._started += due - last
+        self._next_due = due
+        self.last_result = "deferred"
 
     def finish(self, found: Iterable[str], now: float, *, result: str) -> None:
         """Record one attempt and plan the next one, or give up.

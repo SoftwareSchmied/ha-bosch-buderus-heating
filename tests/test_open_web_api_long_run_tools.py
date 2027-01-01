@@ -10,6 +10,7 @@ import asyncio
 import dataclasses
 import gc
 import time
+import weakref
 from types import SimpleNamespace
 from typing import Any
 
@@ -22,6 +23,7 @@ from custom_components.bosch_buderus_heating.local_read import ReadState
 from custom_components.bosch_buderus_heating.request_gate import GateTicket, Purpose
 from tests.helpers import runtime_rule
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
+from tests.helpers.mode_harness import GATEWAY_ID
 from tests.helpers.oa_ll_runs import (
     DAY,
     IDENTITY_PATHS,
@@ -34,10 +36,13 @@ from tests.helpers.oa_ll_runs import (
     blockades,
     freshness_gaps,
     frozen_heap,
+    gate,
     known_gap,
     large_plant,
+    long_run,
     long_run_harness,
     paired_paths,
+    restart_home_assistant,
     sliding_max,
     slow_callbacks,
     too_many,
@@ -456,3 +461,40 @@ async def test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned() ->
     assert allocated.collected > 0, allocated
     assert allocated.own >= 0.2 and allocated.computed >= 0.2, allocated
     assert blockades(slow, COLLECTION_LIMIT) == [allocated]
+
+
+@pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
+async def test_oa_ll_s46_a_new_start_keeps_no_old_request_gate(
+    hass: Any,
+    hass_storage: dict[str, Any],
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OA-LL-S46 (RV-OA-LL round 20 W-2, OA-P-21, INV-36): a new start of
+    Home Assistant in a run (restart_home_assistant) builds the request gate
+    of the Open Web API anew. The harness keeps only the new one: the old
+    gate, with its book and the copies of its store, is free (the harness
+    kept every old gate, which OA-P-21 measured as growth of the
+    integration over the week). A request without a purpose the old gate
+    admitted stays counted (ModeHarness.unclassified)."""
+    async with long_run(
+        hass,
+        "O",
+        hass_storage=hass_storage,
+        tmp_path=tmp_path,
+        monkeypatch=monkeypatch,
+    ) as (harness, _book):
+        await harness.advance(300, step=60)
+        old = gate(hass)
+        assert old is not None and harness.gates == [old]
+        async with old.admit(GATEWAY_ID, "/system/basicInfo"):
+            pass
+        assert harness.unclassified() == 1
+        kept = weakref.ref(old)
+        del old
+        await restart_home_assistant(harness)
+        await harness.advance(60, step=60)
+        assert harness.gates == [gate(hass)]
+        assert harness.unclassified() == 1
+        gc.collect()
+        assert kept() is None

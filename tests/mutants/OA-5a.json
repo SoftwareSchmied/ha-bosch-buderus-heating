@@ -295,8 +295,8 @@
       "id": "M-OA-5a-21",
       "description": "the ID folders ask with subset all",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.CORE\n",
-      "replace": "                    wanted[start : start + MAX_QUERY_PATHS], result, subset=Subset.ALL\n",
+      "search": "                    wanted[start : start + MAX_QUERY_PATHS],\n                    result,\n                    subset=Subset.CORE,\n",
+      "replace": "                    wanted[start : start + MAX_QUERY_PATHS],\n                    result,\n                    subset=Subset.ALL,\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s13_discovery_in_level_low_finishes_the_core_parts"
       ]
@@ -343,9 +343,9 @@
     },
     {
       "id": "M-OA-5a-26",
-      "description": "the plan is rebuilt after every complete discovery",
+      "description": "the plan is counted again after every complete discovery, also once its new start is asked",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if self._plan_rebuilt:\n            return\n",
+      "search": "        if self._rebuild_reason is not None:\n            return\n",
       "replace": "        if False:\n            return\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s14_the_plan_is_rebuilt_once_with_the_real_paths"
@@ -415,8 +415,8 @@
       "id": "M-OA-5a-33",
       "description": "a search for missing parts takes the stored descriptions as found",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if options.get(\"rediscovery\"):\n",
-      "replace": "        if False:\n",
+      "search": "        return dict(result.found) if options.get(\"rediscovery\") else discovered\n",
+      "replace": "        return discovered\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
       ]
@@ -668,7 +668,7 @@
       "id": "M-OA-5a-58",
       "description": "RV-OA-5a-2 W1 (X3): a complete discovery no longer computes the plan again",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        if result.state == \"complete\":\n            self._plan_after_discovery(discovered, result.shape)\n",
+      "search": "        if result.state == \"complete\" and result.found:\n            self._plan_after_discovery(discovered, result.shape)\n",
       "replace": "        if False:\n            self._plan_after_discovery(discovered, result.shape)\n",
       "killers": [
         "tests/test_open_web_api_source.py::test_oa_5a_the_cycle_rebuilds_after_the_discovery_and_holds_once_a_day"
