@@ -27,6 +27,11 @@ What it keeps (plan 3.7 "Budgetmodell"):
   since the start; due from "spacing - half the wake interval"; a reading
   is the requests with the same mark of the producer, or unmarked ones
   within the reading window of the policy; a probe is always one request;
+  a marked reading is spaced from the last marked one, an unmarked one from
+  the last reading of either kind (TOR-Z4: a side reading never takes the
+  slot of the cycle); a request is checked and stamped at the time it goes
+  out, after any wait before sending (TOR-Z5 F-3; the model check asks
+  the model at that time, see Admission.at);
 - at most one request at a time (single flight, also in state "unknown");
 - state "unknown" after every start until the first usable header; that
   header reconciles: shortfall = max(0, (q - a) - own book), spread evenly
@@ -38,7 +43,8 @@ What it keeps (plan 3.7 "Budgetmodell"):
   rate limit header but no recognisable broken rule, readable or not (for
   Retry-After); the access pause after a 429 without header (300 s, doubled
   up to 1 h, never shorter than Retry-After; the step falls to 0 after a
-  good answer or 24 h without 429); a burst-429 pauses nothing;
+  good answer or 24 h without a 429 that pauses); a burst-429 pauses
+  nothing and does not count for the step (RV-Z4 F-1b);
 - the store: pauses at once, the book and the header state at most 60 s
   late; a restart reloads it ("stop": written first; "crash": the last 60 s
   may be lost; "missing": nothing; "backup": an older copy).
@@ -206,6 +212,10 @@ class Admission:
     stage: Stage
     reason: str | None = None
     ticket: int | None = None
+    # The time of the decision if the system waited before it (the burst
+    # wait of the gate, RV-Z4 F-2, TOR-Z5 F-3): when an admitted request
+    # went out or a waited one was held back; None: at the time it was asked.
+    at: float | None = None
 
     @property
     def admitted(self) -> bool:
@@ -541,7 +551,8 @@ class BudgetModel:
             self.gateway_pause_until = stored.gateway_pause_until
         self.in_flight: dict[int, BudgetRequest] = {}
         self.last_admitted: dict[Purpose, Fraction] = {}
-        self.last_marks: dict[Purpose, int | None] = {}
+        # TOR-Z4: the start and the mark of the last marked reading.
+        self.last_marked: dict[Purpose, tuple[Fraction, int]] = {}
         self.unknown = True
         self.headerless_2xx = 0
         self.headers_unusable = False
@@ -660,9 +671,12 @@ class BudgetModel:
             return Admission("deferred", stage, DISCOVERY)
         key = spacing_key(request)
         last = None if key is None else self.last_admitted.get(key)
-        mark = None if key is None else self.last_marks.get(key)
+        marked = None if key is None else self.last_marked.get(key)
+        mark = None if marked is None else marked[1]
+        # TOR-Z4: a marked reading is spaced from the last marked one.
+        since = last if request.reading is None else marked and marked[0]
         if not same_reading(request, last, mark, self.policy, moment) and not is_due(
-            last, spacing, self.policy, moment
+            since, spacing, self.policy, moment
         ):
             return Admission("deferred", stage, SPACING)
         if self.in_flight:
@@ -683,15 +697,17 @@ class BudgetModel:
         self._next_ticket += 1
         self.in_flight[ticket] = request
         key = spacing_key(request)
+        marked = None if key is None else self.last_marked.get(key)
         if key is not None and not same_reading(
             request,
             self.last_admitted.get(key),
-            self.last_marks.get(key),
+            None if marked is None else marked[1],
             self.policy,
             Fraction(now),
         ):
             self.last_admitted[key] = Fraction(now)
-            self.last_marks[key] = request.reading
+            if request.reading is not None:
+                self.last_marked[key] = (Fraction(now), request.reading)
         if request.purpose is Purpose.UNCLASSIFIED:
             self.counters["unclassified"] += 1
         return Admission("admitted", decision.stage, ticket=ticket)
@@ -761,7 +777,9 @@ class BudgetModel:
     ) -> None:
         cloud = self._cloud
         if status == 429:
-            cloud.last_429 = now
+            if reading is not None and reading.broken_rules() == {"burst"}:
+                return  # burst-429: the client repeats once, no pause
+            self._rate_limited(now)
             if reading is None and not _has_rate_lines(headers):
                 # No header (network edge): pause of the access, 300 s doubled
                 # per step, never shorter than Retry-After, at most 1 h.
@@ -779,12 +797,17 @@ class BudgetModel:
                 self._save_pause()
                 return
             broken = reading.broken_rules()
-            if broken == {"burst"}:
-                return  # burst-429: the client repeats once, no pause
             self.gateway_pause_until = now + _retry_after(headers, reading, broken)
             self._save_pause()
         elif status is not None and 200 <= status < 300:
             cloud.step = 0
+
+    def _rate_limited(self, now: Fraction) -> None:
+        """A 429 that pauses (the access or the gateway) is the last 429 for
+        the step of the access pause (RV-Z4 F-1b, as the gate): a burst-429
+        pauses nothing and does not count; _age lets the step fall to 0 24 h
+        after the last one."""
+        self._cloud.last_429 = now
 
     def view(self, now: float) -> BudgetView:
         moment = Fraction(now)

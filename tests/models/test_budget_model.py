@@ -18,7 +18,9 @@ from hypothesis.stateful import run_state_machine_as_test
 
 from tests.models.budget_machine import BudgetMachine, Server, rate_headers
 from tests.models.budget_model import (
+    ACCESS_PAUSE_FIRST,
     BOOK_SLOTS,
+    CRITICAL_SETTINGS_SPACING,
     DAY,
     RECONCILED,
     SLOT_SECONDS,
@@ -704,6 +706,32 @@ def _send(
     return decision
 
 
+@pytest.mark.parametrize(
+    ("between", "after"),
+    [
+        ((("ratelimit", '"default";a=x;w=-1'), ("retry-after", "60")), DAY + 1),
+        ((("ratelimit", '"default";a=900, "burst";a=0'),), DAY - 1),
+    ],
+    ids=["gateway", "burst"],
+)
+def test_only_a_429_that_pauses_counts_for_the_step(
+    between: tuple[tuple[str, str], ...], after: int
+) -> None:
+    """MOD-02 (RV-Z4 F-1, F-1b, as the gate): the step of the access pause
+    counts only a 429 that pauses; a burst-429 pauses nothing and does not
+    keep the step for another day."""
+    model, _ = _model(1000)
+    held = model.admit(T0, BudgetRequest(Purpose.WRITE))
+    model.settle(T0, held.ticket or 0, Answer(429))
+    now = T0 + after
+    held = model.admit(now, BudgetRequest(Purpose.WRITE))
+    model.settle(now, held.ticket or 0, Answer(429, between))
+    now = (model.view(now).paused_until or now) + 2
+    held = model.admit(now, BudgetRequest(Purpose.WRITE))
+    model.settle(now, held.ticket or 0, Answer(429))
+    assert model.view(now).paused_until == now + ACCESS_PAUSE_FIRST
+
+
 def test_pauses_follow_the_evidence_of_the_429() -> None:
     """MOD-02, OA-T1b-S36 (RV-OA-2a W3, W4): a 429 with a rate limit header
     that cannot be read pauses the gateway for Retry-After (plan 3.12); a 429
@@ -753,3 +781,24 @@ def test_a_reading_is_one_cycle_of_requests() -> None:
     assert _send(model, T0 + 900, BudgetRequest(explicit)).admitted
     assert _send(model, T0 + 920, BudgetRequest(explicit)).admitted
     assert model.decide(T0 + 1000, BudgetRequest(explicit)).reason == "spacing"
+
+
+def test_a_side_reading_takes_not_the_slot_of_the_cycle() -> None:
+    """MOD-02, TOR-Z4 (W-1 of RV-Z3): in stage critical a side reading of the
+    settings without a mark goes when the slot is due, and the cycle 10 s
+    later as well (a marked reading is spaced from the last marked one); the
+    next side reading waits for the spacing from the last reading of either
+    kind, the next cycle for the spacing from cycle 2."""
+    model, _ = _model(1000, reading_window=30)
+    settings, spacing, critical = Purpose.POLL_SETTINGS, CRITICAL_SETTINGS_SPACING, 100
+    assert _send(model, T0, BudgetRequest(settings, reading=1), critical).admitted
+    assert model.view(T0).stage is Stage.CRITICAL
+    side = T0 + spacing
+    assert _send(model, side, BudgetRequest(settings), critical).admitted
+    assert _send(
+        model, side + 10, BudgetRequest(settings, reading=2), critical
+    ).admitted
+    later = side + 100
+    assert model.decide(later, BudgetRequest(settings)).reason == "spacing"
+    cycle = BudgetRequest(settings, reading=3)
+    assert model.decide(side + 10 + spacing / 2, cycle).reason == "spacing"

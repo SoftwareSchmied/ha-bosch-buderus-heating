@@ -351,7 +351,9 @@ class BudgetMachine(ModelMachine):
         self.bound: tuple[Fraction, float] | None = None
         self.quota_seen: int = 0
         self.last_admitted: dict[Purpose, float] = {}
-        self.last_marks: dict[Purpose, int | None] = {}
+        # TOR-Z4: the start and the mark of the last marked reading.
+        self.last_marked_at: dict[Purpose, float] = {}
+        self.last_marks: dict[Purpose, int] = {}
         self.last_stage: Stage | None = None
         self.reconciled: tuple[float, int] | None = None
         self.started = self.now
@@ -538,6 +540,9 @@ class BudgetMachine(ModelMachine):
         assert spacing is not None
         key = self._spacing_key(request)
         last = None if key is None else self.last_admitted.get(key)
+        # TOR-Z4: a marked reading is spaced from the last marked one.
+        if key is not None and request.reading is not None:
+            last = self.last_marked_at.get(key)
         same = key is not None and self._same_reading(request, key)
         self.check(
             "spacing",
@@ -566,11 +571,16 @@ class BudgetMachine(ModelMachine):
             )
         if key is not None and not same:
             self.last_admitted[key] = now
-            self.last_marks[key] = request.reading
+            if request.reading is not None:
+                self.last_marked_at[key] = now
+                self.last_marks[key] = request.reading
 
     def _admit(self, request: BudgetRequest) -> Admission:
         before = self._observe(f"before {request.purpose}")
         decision = self.system.admit(self.now, request)
+        # RV-Z4 F-2: the time a system waited before it sent passes for the
+        # machine and the reference alike.
+        self.now = self.now if decision.at is None else decision.at
         if self.reference is not None:
             expected = self.reference.admit(self.now, request)
             self._same(decision, expected, request)

@@ -202,7 +202,7 @@ async def test_the_request_gate_of_the_open_web_api_runs_on_the_test_clock(
     the integration builds in the harness waits on the harness's clock: a
     burst of requests that empties the burst bucket moves the test clock by
     the wait instead of sleeping in real time (before: SystemClock,
-    RealWaitError from request_gate._take_burst in the mode harness)."""
+    RealWaitError from the burst wait of request_gate in the mode harness)."""
     async with mode_harness(
         hass, "O", hass_storage=hass_storage, tmp_path=tmp_path
     ) as harness:

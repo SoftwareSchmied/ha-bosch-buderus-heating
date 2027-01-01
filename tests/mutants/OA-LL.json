@@ -976,6 +976,80 @@
       ]
     },
     {
+      "id": "M-OA-LL-88-1",
+      "description": "TOR-Z3 (INV-36, P93, 0f Nr. 42): the search for a setpoint after a change of the mode asks again as the new check after a refusal (probe_recovery, its own spacing of 30 minutes in critical) instead of as a reading of the settings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "SETPOINT_SEARCH: Final = Purpose.POLL_SETTINGS\n",
+      "replace": "SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-2",
+      "description": "TOR-Z4 (W-1 of RV-Z3): a side reading without a mark (the setpoint search, the read of the fault sources) sets the slot of the marked readings again (marked_reading, as last_reading), so it takes the slot of the cycle; in critical the next cycle waits up to an hour",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                if ticket.reading is not None:\n                    state.marked_reading[purpose] = now\n                    state.reading_marks[purpose] = ticket.reading\n",
+      "replace": "                state.marked_reading[purpose] = now\n                state.reading_marks[purpose] = ticket.reading\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle",
+        "tests/test_request_gate.py::test_oa_tor_z4_side_readings_cost_at_most_one_request_an_hour",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-3",
+      "description": "TOR-Z5 (RV-Z4 F-1): the gateway pause stamps the last 429 directly again, without the fall of an old step, so a gateway 429 after a quiet day revives the step of the access pause (600 s instead of 300 s)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        state.pause_until = max(state.pause_until or until, until)\n        self._rate_limited(now)\n",
+      "replace": "        state.pause_until = max(state.pause_until or until, until)\n        self._last_rate_limit = now\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[gateway]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-4",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the gate counts every 429 for the step of the access pause, a burst 429 too (it pauses nothing)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        elif facts.pause == \"burst\":\n            if ticket is not None and ticket.sends == 1:\n",
+      "replace": "        elif facts.pause == \"burst\":\n            self._rate_limited(now)\n            if ticket is not None and ticket.sends == 1:\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-5",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the reference model counts every 429 for the step of the access pause, a burst-429 too",
+      "file": "tests/models/budget_model.py",
+      "search": "            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n            self._rate_limited(now)\n",
+      "replace": "            self._rate_limited(now)\n            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-6",
+      "description": "TOR-Z5 (RV-Z4 F-2): the model check keeps its own time after a burst wait of the gate, so gate and reference decide a reading at the edge of the window at different times",
+      "file": "tests/models/budget_machine.py",
+      "search": "        self.now = self.now if decision.at is None else decision.at\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate_budget.py::test_gate_budget_one_time_after_a_burst_wait"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-7",
+      "description": "TOR-Z5 F-3: the gate checks a request before its burst wait (as before), so a request without a mark asked just before the end of its reading window goes out after it as a new reading without its spacing",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n                # Something may have changed while the request waited in line\n                # or for the burst bucket: the check, the burst tokens and the\n                # stamp of the reading have the time it goes out (TOR-Z5\n                # F-3: a request checked before a burst wait went out after\n                # its reading window as a new reading without its spacing).\n                self._check(state, ticket)\n",
+      "replace": "                self._check(state, ticket)\n                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_a_request_is_checked_after_its_burst_wait",
+        "tests/test_request_gate_budget.py::test_gate_budget_checks_a_request_after_its_burst_wait"
+      ]
+    },
+    {
       "id": "M-OA-LL-89",
       "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",

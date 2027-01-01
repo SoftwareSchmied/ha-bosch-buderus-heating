@@ -73,6 +73,7 @@ from custom_components.bosch_buderus_heating.read_plan import (
 )
 from custom_components.bosch_buderus_heating.request_gate import (
     HELD_BY_LEVEL,
+    READING_WINDOW_SECONDS,
     HeldBack,
     Level,
     Purpose,
@@ -1833,8 +1834,8 @@ def classified_plant(
 async def test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure(
     hass: HomeAssistant, level: Level
 ) -> None:
-    """TOR-Z2 Z2-T1 (INV-36, P93): the search for a setpoint after a change
-    of the mode asks as the new check after a refusal in every level; the
+    """TOR-Z2 Z2-T1 (INV-36, P93), TOR-Z3: the search for a setpoint after a
+    change of the mode asks as a reading of the settings in every level; the
     gate holds it back in its pause: no failure of the reading, the next
     wait asks again and reads it once the pause is over."""
     clock = Clock()
@@ -1851,7 +1852,7 @@ async def test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure(
         del coordinator.data[SETPOINT]
         await coordinator._async_recover_manual_setpoint(MODE, SETPOINT)
         assert [(purpose, paths) for purpose, _subset, paths in cloud.subsets] == [
-            (Purpose.PROBE_RECOVERY, (SETPOINT,))
+            (Purpose.POLL_SETTINGS, (SETPOINT,))
         ] * 2
         assert [paths for _time, _purpose, paths in sent] == [(SETPOINT,)]
         assert "request_failed" not in str(coordinator.capability_metrics(SETPOINT))
@@ -1931,7 +1932,7 @@ async def _held_reads(coordinator: Any, cloud: Cloud, caplog: Any) -> None:
     coordinator._discover_resources = discover
     await coordinator._async_discover_data()
     assert [(purpose, paths) for purpose, _subset, paths in cloud.subsets][-4:] == [
-        *[(Purpose.PROBE_RECOVERY, (SETPOINT,))] * 3,
+        *[(Purpose.POLL_SETTINGS, (SETPOINT,))] * 3,
         (Purpose.POLL_SETTINGS, coordinator._fault_candidates_pending),
     ]
     assert NOTIFICATIONS in coordinator._fault_candidates_pending
@@ -1948,10 +1949,12 @@ async def _held_reads(coordinator: Any, cloud: Cloud, caplog: Any) -> None:
 async def test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """TOR-Z2 Z2-T3 (RV-OA-TOR-Z2 3b): in the level critical a setting
-    is read at most hourly and a new check every 30 minutes; a search and a
-    read of the fault sources just sent, the next ones are held back by the
-    spacing of the level, without a failure or a warning."""
+    """TOR-Z2 Z2-T3 (RV-OA-TOR-Z2 3b), TOR-Z3: in the level critical the
+    settings are read at most hourly, the search for a setpoint with them; a
+    search 3 s after a read of the fault sources belongs to its reading (the
+    window of an unmarked reading), after the window the spacing of the
+    level holds back the next searches and reads of the fault sources,
+    without a failure or a warning."""
     clock = Clock()
     caplog.set_level(logging.WARNING, logger=INTEGRATION)
 
@@ -1973,11 +1976,96 @@ async def test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure(
         await coordinator._async_recover_manual_setpoint(MODE, SETPOINT)
         assert [(purpose, paths) for _time, purpose, paths in sent] == [
             (Purpose.POLL_SETTINGS, (NOTIFICATIONS,)),
-            (Purpose.PROBE_RECOVERY, (SETPOINT,)),
+            (Purpose.POLL_SETTINGS, (SETPOINT,)),
         ]
         coordinator.resources.pop(NOTIFICATIONS)
+        clock.now += READING_WINDOW_SECONDS
         await _held_reads(coordinator, cloud, caplog)
         assert len(sent) == 2
+        await coordinator.async_shutdown()
+
+
+# The spacing of the settings in critical (the table of the policy).
+SETTINGS_SPACING = (
+    open_web_api_policy(lambda _method, _path: True, ())
+    .purposes[Purpose.POLL_SETTINGS][list(Level).index(Level.CRITICAL)]
+    .every_seconds
+)
+# The probe of RV-Z3: the next cycle 10 s after the side reading.
+CYCLE_AFTER_SIDE = 10.0
+
+
+async def _side_reading(coordinator: Any, side: str) -> None:
+    """A reading of the settings without the mark of a cycle: the search
+    for a setpoint after a change of the mode, or the later read of the
+    fault sources."""
+    if side == "setpoint_search":
+        del coordinator.data[SETPOINT]
+        await coordinator._async_recover_manual_setpoint(MODE, SETPOINT)
+    else:
+        coordinator.resources.pop(NOTIFICATIONS)
+        coordinator._fault_candidates_pending = (NOTIFICATIONS,)
+        await coordinator._async_read_fault_candidates(dict(coordinator.data))
+
+
+async def _cycle_settings(coordinator: Any, clock: Clock) -> bool:
+    """A reading of the settings of a new cycle, marked by the read cycle of
+    the coordinator as its own requests are; whether the gate let it
+    through."""
+    group = next(
+        group
+        for group, paths in coordinator._paths_by_group.items()
+        if SETPOINT in paths
+    )
+    cycle = coordinator.read_cycle
+    cycle.begin(now=clock.now)
+    try:
+        with cycle.request((group,), (SETPOINT,)):
+            await coordinator.client.get_resources_bulk("gateway-1", (SETPOINT,))
+    except RequestDeferred:
+        return False
+    return True
+
+
+@LEVELS
+@pytest.mark.parametrize("side", ["setpoint_search", "fault_sources"])
+async def test_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle(
+    hass: HomeAssistant, level: Level, side: str
+) -> None:
+    """TOR-Z4 (W-1 of RV-Z3, P4, P7, P8): the setpoint search and the
+    later read of the fault sources are readings of the settings without the
+    mark of the cycle. Sent when the slot is due (an hour after the settings
+    of cycle 1), they take no slot: cycle 2, 10 s later, reads its settings
+    in every level (before: held back up to an hour in critical, the
+    settings up to two hours old). The book: test_request_gate.py."""
+    clock = Clock()
+
+    async def wait(seconds: float) -> None:
+        clock.now += seconds
+
+    with (
+        classified_plant(hass, clock, level, paused=False) as (
+            coordinator,
+            cloud,
+            sent,
+        ),
+        patch.object(_plant_clock, "_recovery_wait", wait),
+        patch.object(_plant_clock, "MANUAL_SETPOINT_RETRY_DELAYS", (0.0,)),
+    ):
+        assert await _cycle_settings(coordinator, clock)
+        clock.now += SETTINGS_SPACING
+        before = len(sent)
+        await _side_reading(coordinator, side)
+        assert [(purpose, paths) for _at, purpose, paths in sent[before:]] == [
+            (
+                Purpose.POLL_SETTINGS,
+                (SETPOINT,) if side == "setpoint_search" else (NOTIFICATIONS,),
+            )
+        ]
+        clock.now += CYCLE_AFTER_SIDE
+        assert await _cycle_settings(coordinator, clock)
+        assert sent[-1][1:] == (Purpose.POLL_SETTINGS, (SETPOINT,))
+        assert cloud.gate.unclassified == 0
         await coordinator.async_shutdown()
 
 
