@@ -809,6 +809,7 @@ class LocalSource:
                 ),
                 resources=snapshot.resources,
                 problem=snapshot.problem,
+                discovery_exhausted=snapshot.discovery_exhausted,
             )
         )
 

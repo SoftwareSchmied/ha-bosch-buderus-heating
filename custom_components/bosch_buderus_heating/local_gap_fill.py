@@ -21,7 +21,7 @@ its first discovery (or its stored inventory) nothing fills a gap.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Any
 
 from .coordinator import Freshness, ResourceSnapshot, SnapshotSource
@@ -88,11 +88,14 @@ def gap_snapshots(coordinator: Any, memo: GapMemo) -> dict[str, ResourceSnapshot
         return {}
     delivered = coordinator.data or {}
     withholds = getattr(coordinator, "withholds", None)
+    # DEV-NAME: a path the cloud found and holds back until the facts of its
+    # name are known is delivered by it; its entity waits as well.
+    held: Collection[str] = getattr(coordinator, "held_for_names", ())
     observations: Mapping[str, LocalObservation] = selection.local_observations()
     found: dict[str, ResourceSnapshot] = {}
     templates: Mapping[str, Resource] | None = None
     for path, observation in observations.items():
-        if path in delivered or not fills_gap(path):
+        if path in delivered or path in held or not fills_gap(path):
             continue
         # A stored path the cloud withholds (refused, or outside the positive
         # list of the Open Web API) stays in its resources only for the object

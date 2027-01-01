@@ -403,7 +403,7 @@ async def test_oa_5a_n4_s13_a_reading_of_the_discovery_counts_at_its_answer(
 
     def discovery(gateway: Any, inventory: Any, answered: Any = None) -> Any:
         seen["answered"] = answered
-        return SimpleNamespace(async_run=run)
+        return SimpleNamespace(async_run=run, open_paths=tuple)
 
     coordinator._owa_source = SimpleNamespace(
         connection=SimpleNamespace(discovery=discovery)
