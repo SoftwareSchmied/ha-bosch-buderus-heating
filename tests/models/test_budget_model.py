@@ -18,6 +18,7 @@ from hypothesis.stateful import run_state_machine_as_test
 
 from tests.models.budget_machine import BudgetMachine, Server, rate_headers
 from tests.models.budget_model import (
+    ACCESS_PAUSE_FIRST,
     BOOK_SLOTS,
     CRITICAL_SETTINGS_SPACING,
     DAY,
@@ -703,6 +704,32 @@ def _send(
         answer = Answer(200, rate_headers("full", available, 87, 1000))
         model.settle(now, decision.ticket or 0, answer)
     return decision
+
+
+@pytest.mark.parametrize(
+    ("between", "after"),
+    [
+        ((("ratelimit", '"default";a=x;w=-1'), ("retry-after", "60")), DAY + 1),
+        ((("ratelimit", '"default";a=900, "burst";a=0'),), DAY - 1),
+    ],
+    ids=["gateway", "burst"],
+)
+def test_only_a_429_that_pauses_counts_for_the_step(
+    between: tuple[tuple[str, str], ...], after: int
+) -> None:
+    """MOD-02 (RV-Z4 F-1, F-1b, as the gate): the step of the access pause
+    counts only a 429 that pauses; a burst-429 pauses nothing and does not
+    keep the step for another day."""
+    model, _ = _model(1000)
+    held = model.admit(T0, BudgetRequest(Purpose.WRITE))
+    model.settle(T0, held.ticket or 0, Answer(429))
+    now = T0 + after
+    held = model.admit(now, BudgetRequest(Purpose.WRITE))
+    model.settle(now, held.ticket or 0, Answer(429, between))
+    now = (model.view(now).paused_until or now) + 2
+    held = model.admit(now, BudgetRequest(Purpose.WRITE))
+    model.settle(now, held.ticket or 0, Answer(429))
+    assert model.view(now).paused_until == now + ACCESS_PAUSE_FIRST
 
 
 def test_pauses_follow_the_evidence_of_the_429() -> None:

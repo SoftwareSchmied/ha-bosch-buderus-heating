@@ -998,6 +998,46 @@
       ]
     },
     {
+      "id": "M-OA-LL-88-3",
+      "description": "TOR-Z5 (RV-Z4 F-1): the gateway pause stamps the last 429 directly again, without the fall of an old step, so a gateway 429 after a quiet day revives the step of the access pause (600 s instead of 300 s)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        state.pause_until = max(state.pause_until or until, until)\n        self._rate_limited(now)\n",
+      "replace": "        state.pause_until = max(state.pause_until or until, until)\n        self._last_rate_limit = now\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[gateway]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-4",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the gate counts every 429 for the step of the access pause, a burst 429 too (it pauses nothing)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        elif facts.pause == \"burst\":\n            if ticket is not None and ticket.sends == 1:\n",
+      "replace": "        elif facts.pause == \"burst\":\n            self._rate_limited(now)\n            if ticket is not None and ticket.sends == 1:\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-5",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the reference model counts every 429 for the step of the access pause, a burst-429 too",
+      "file": "tests/models/budget_model.py",
+      "search": "            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n            self._rate_limited(now)\n",
+      "replace": "            self._rate_limited(now)\n            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-6",
+      "description": "TOR-Z5 (RV-Z4 F-2): the model check keeps its own time after a burst wait of the gate, so gate and reference decide a reading at the edge of the window at different times",
+      "file": "tests/models/budget_machine.py",
+      "search": "        self.now = self.now if decision.at is None else decision.at\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate_budget.py::test_gate_budget_one_time_after_a_burst_wait"
+      ]
+    },
+    {
       "id": "M-OA-LL-89",
       "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",

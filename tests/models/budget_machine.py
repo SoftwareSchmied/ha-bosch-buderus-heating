@@ -578,6 +578,9 @@ class BudgetMachine(ModelMachine):
     def _admit(self, request: BudgetRequest) -> Admission:
         before = self._observe(f"before {request.purpose}")
         decision = self.system.admit(self.now, request)
+        # RV-Z4 F-2: the time a system waited before it sent passes for the
+        # machine and the reference alike.
+        self.now = self.now if decision.at is None else decision.at
         if self.reference is not None:
             expected = self.reference.admit(self.now, request)
             self._same(decision, expected, request)

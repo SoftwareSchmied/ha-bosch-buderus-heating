@@ -44,6 +44,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.request_gate import (
+    ACCESS_PAUSE_SECONDS,
     HELD_BY_LEVEL,
     LEVELS,
     QUEUE_LIMIT,
@@ -916,6 +917,31 @@ async def test_oa_2a_s05_cooldowns_and_gateway_pauses_after_a_429(gates, clock) 
     assert await exchange(gate, scope=OTHER, headers=rate(900)) == "admitted"
     facts = read_answer("GET", OUTDOOR, 429, {"ratelimit": "default;a=x"}, 0.0)
     assert (facts.pause, facts.budget) == ("gateway", None)
+
+
+@pytest.mark.parametrize(
+    ("between", "after"),
+    [(rate(480), DAY_SECONDS + 1), (rate(490, burst=0), DAY_SECONDS - 1)],
+    ids=["gateway", "burst"],
+)
+async def test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step(
+    gates, clock, between: dict[str, str], after: float
+) -> None:
+    """RV-Z4 F-1, F-1b: the step of the access pause counts only a 429 that
+    pauses. After 24 h without one the step is 0, and a gateway 429 then never
+    revives the old step; a burst 429 pauses nothing and does not keep the
+    step for another day. Each time the next 429 without header pauses the
+    access for the first step."""
+    gate = gates(clock)
+    await exchange(gate, status=429, headers={})
+    clock.advance(after)
+    assert await exchange(gate, status=429, headers=between) == "admitted"
+    # Past the pause of the gateway (if any) and past one day since the first.
+    clock.advance((gate.paused_until(GW) or clock.time()) - clock.time() + 2)
+    await exchange(gate, status=429, headers={})
+    paused = gate.paused_until(GW)
+    assert paused is not None
+    assert paused - clock.time() == pytest.approx(ACCESS_PAUSE_SECONDS)
 
 
 async def test_oa_2a_s06_only_sent_requests_are_booked(gates, clock) -> None:

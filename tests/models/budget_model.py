@@ -41,7 +41,8 @@ What it keeps (plan 3.7 "Budgetmodell"):
   rate limit header but no recognisable broken rule, readable or not (for
   Retry-After); the access pause after a 429 without header (300 s, doubled
   up to 1 h, never shorter than Retry-After; the step falls to 0 after a
-  good answer or 24 h without 429); a burst-429 pauses nothing;
+  good answer or 24 h without a 429 that pauses); a burst-429 pauses
+  nothing and does not count for the step (RV-Z4 F-1b);
 - the store: pauses at once, the book and the header state at most 60 s
   late; a restart reloads it ("stop": written first; "crash": the last 60 s
   may be lost; "missing": nothing; "backup": an older copy).
@@ -209,6 +210,9 @@ class Admission:
     stage: Stage
     reason: str | None = None
     ticket: int | None = None
+    # When an admitted request went out, if the system waited before (the
+    # burst wait of the gate, RV-Z4 F-2); None: at the time it was asked.
+    at: float | None = None
 
     @property
     def admitted(self) -> bool:
@@ -770,7 +774,9 @@ class BudgetModel:
     ) -> None:
         cloud = self._cloud
         if status == 429:
-            cloud.last_429 = now
+            if reading is not None and reading.broken_rules() == {"burst"}:
+                return  # burst-429: the client repeats once, no pause
+            self._rate_limited(now)
             if reading is None and not _has_rate_lines(headers):
                 # No header (network edge): pause of the access, 300 s doubled
                 # per step, never shorter than Retry-After, at most 1 h.
@@ -788,12 +794,17 @@ class BudgetModel:
                 self._save_pause()
                 return
             broken = reading.broken_rules()
-            if broken == {"burst"}:
-                return  # burst-429: the client repeats once, no pause
             self.gateway_pause_until = now + _retry_after(headers, reading, broken)
             self._save_pause()
         elif status is not None and 200 <= status < 300:
             cloud.step = 0
+
+    def _rate_limited(self, now: Fraction) -> None:
+        """A 429 that pauses (the access or the gateway) is the last 429 for
+        the step of the access pause (RV-Z4 F-1b, as the gate): a burst-429
+        pauses nothing and does not count; _age lets the step fall to 0 24 h
+        after the last one."""
+        self._cloud.last_429 = now
 
     def view(self, now: float) -> BudgetView:
         moment = Fraction(now)

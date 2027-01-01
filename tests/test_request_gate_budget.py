@@ -53,20 +53,21 @@ REASONS = {"paused_access": budget_model.PAUSED, "paused_gateway": budget_model.
 
 
 class _ModelClock:
-    """The steady time of the machine; a burst wait lets the gate run ahead."""
+    """The steady time of the machine, one time for the gate and the
+    reference (RV-Z4 F-2): a burst wait of the gate passes for the machine
+    too (the admission says when the request went out)."""
 
     def __init__(self, now: float) -> None:
         self.now = now
-        self.skew = 0.0
 
     def monotonic(self) -> float:
-        return self.now + self.skew
+        return self.now
 
     def time(self) -> float:
         return WALL + self.monotonic()
 
     async def sleep(self, seconds: float) -> None:
-        self.skew += seconds
+        self.now += seconds
 
     def call_later(self, delay: float, callback: Any) -> Any:
         raise AssertionError("a request waited in line in the model check")
@@ -153,6 +154,7 @@ class GateAdapter:
         kept["pause_until"] = entry["pause_until"]
 
     def _at(self, now: float) -> None:
+        assert now >= self._clock.now, "the machine went behind the time of the gate"
         self._clock.now = now
         if self._dirty_since is not None and now >= self._dirty_since + STORE_DELAY:
             self._flush()
@@ -229,7 +231,10 @@ class GateAdapter:
         assert decision.admitted, f"decide held {request} back ({decision.reason})"
         number = next(self._tickets)
         self._held[number] = (admission, context)
-        return budget_model.Admission("admitted", decision.stage, ticket=number)
+        # RV-Z4 F-2: after a burst wait the request went out later.
+        return budget_model.Admission(
+            "admitted", decision.stage, ticket=number, at=self._clock.now
+        )
 
     def settle(self, now: float, ticket: int, answer: Any) -> None:
         self._at(now)
@@ -321,6 +326,37 @@ def test_gate_budget_critical_tour(local: bool) -> None:
     machine.set_up(quota=100, local=local, main=900)
     machine.critical_tour()
     assert machine.checked == set(machine.claims)
+
+
+def test_gate_budget_one_time_after_a_burst_wait() -> None:
+    """GateBudget (MOD-02, RV-Z4 F-2): a burst wait of the gate passes for the
+    machine and the reference too, so a reading at the edge of the reading
+    window is the same reading for both (stage critical, poll_core spaced)."""
+    machine = GateBudgetWindow()
+    machine.set_up(quota=100, local=False, main=900)
+    core, write = budget_model.Purpose.POLL_CORE, budget_model.Purpose.WRITE
+    everything = budget_model.Subset.ALL
+    machine.request(core, everything, "ok", "full")
+    # Other programs take the bucket down to stage critical; a write shows it.
+    floor = budget_model.STAGE_FLOOR[budget_model.Stage.LOW] * machine.server.quota
+    while machine.server.available(machine.now) >= floor:
+        machine.foreign_use("one")
+    machine.request(write, everything, "ok", "full")
+    assert machine.system.view(machine.now).stage is budget_model.Stage.CRITICAL
+    machine.advance(3600)
+    start = machine.now
+    machine.request(core, everything, "ok", "full")
+    machine.hold(write)
+    machine.answer_held("burst_429", "full")
+    asked = machine.now
+    machine.request(write, everything, "ok", "full")
+    # The write waited for the burst bucket: later than the step of a request.
+    assert machine.now > asked + 1
+    while machine.now + 1 - start < READING_WINDOW_SECONDS:
+        machine.advance(1)
+    machine.request(core, everything, "ok", "full")
+    machine.request(core, everything, "ok", "full")
+    machine.teardown()
 
 
 def _leave_a_ticket_to_the_collector() -> None:

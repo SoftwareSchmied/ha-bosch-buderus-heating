@@ -144,7 +144,7 @@ HELD_BY_LEVEL: Final = "stage"
 READ_WAIT_SECONDS: Final = 30.0
 # The pause of all accesses after a 429 without a header: 300 s, doubled per
 # step up to one hour; the step falls back to 0 after a good answer or after
-# 24 h without a 429.
+# 24 h without a 429 that pauses (a burst 429 pauses nothing, RV-Z4 F-1b).
 ACCESS_PAUSE_SECONDS: Final = 300.0
 ACCESS_PAUSE_MAX_SECONDS: Final = 3600.0
 # The pause of a gateway when a 429 names no wait at all.
@@ -1009,22 +1009,30 @@ class RequestGate:
     def _pause_gateway(self, state: _Scope, wait: float | None, now: float) -> None:
         until = now + _bounded(wait, GATEWAY_PAUSE_SECONDS)
         state.pause_until = max(state.pause_until or until, until)
-        self._last_rate_limit = now
+        self._rate_limited(now)
         self._changed(True)
 
     def _pause_access(self, wait: float | None, now: float) -> None:
         """300 s, doubled per step, never shorter than Retry-After (OA-F-08),
         at most 1 h (Plan 3.7)."""
-        self._backoff_step = self._current_backoff(now)
+        self._rate_limited(now)
         step = ACCESS_PAUSE_SECONDS * 2**self._backoff_step
         until = now + min(ACCESS_PAUSE_MAX_SECONDS, max(step, _bounded(wait, step)))
         self._access_until = max(self._access_until or until, until)
         self._backoff_step += 1
-        self._last_rate_limit = now
         self._changed(True)
 
+    def _rate_limited(self, now: float) -> None:
+        """A 429 that pauses (the access or a gateway) is the last 429 for the
+        step of the access pause (RV-Z4 F-1): the step first falls back to 0
+        if the one before is 24 h ago, so a later 429 never revives an old
+        step. A burst 429 pauses nothing and does not count (F-1b)."""
+        self._backoff_step = self._current_backoff(now)
+        self._last_rate_limit = now
+
     def _current_backoff(self, now: float) -> int:
-        """The step of the access pause; back to 0 after 24 h without 429."""
+        """The step of the access pause; back to 0 after 24 h without a 429
+        that pauses (_rate_limited)."""
         if (
             self._last_rate_limit is not None
             and now - self._last_rate_limit >= DAY_SECONDS
