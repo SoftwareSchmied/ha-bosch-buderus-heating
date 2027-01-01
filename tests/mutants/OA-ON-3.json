@@ -241,6 +241,36 @@
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-25",
+      "description": "RV-ON-N1 H1: the local plant of the harness answers the operating status of the hot water as the number 21 again (M-RV-X1)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    {\"/heatingCircuits/hcN/overallStatus\", \"/dhwCircuits/dhwN/overallStatus\"}\n",
+      "replace": "    {\"/heatingCircuits/hcN/overallStatus\"}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-26",
+      "description": "RV-ON-N1 H2: the local plant of the harness does not offer one reading only the local access has (the operating status of the hot water, 404), so it is never shown from the local access; the other four still are",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        self.reads.append(request)\n        now = self.monotonic()\n",
+      "replace": "        self.reads.append(request)\n        now = self.monotonic()\n        if request.path == \"/dhwCircuits/dhw1/overallStatus\":\n            from tests.test_local_polling import missing\n\n            return missing(request)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-27",
+      "description": "RV-ON-N1 H4: \"unknown\" in the end mode no longer counts as a value of the list still shown (M-RV-X2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif state is not None and state[\"state\"] not in (\n                STATE_UNAVAILABLE,\n                STATE_UNKNOWN,\n            ):\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
     }
   ]
 }

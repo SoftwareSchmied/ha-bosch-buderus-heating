@@ -1370,7 +1370,7 @@ async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
     offer are never an available reading of the source of the Open Web API
     from the change on (the app's value is not kept), and what their
     entities show is the local reading or nothing, checked each minute for
-    six minutes; the local reading is shown at some point."""
+    six minutes; the local reading of each of them is shown at some point."""
     harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
     harness.bridge.ordered = True
     kept: dict[str, list[float]] = {}
@@ -1403,15 +1403,17 @@ async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
                     shown.setdefault(path, []).append(display.source)
     assert kept == {}, kept
     assert shown == {}, shown
-    assert local_shown, "no local reading of the three was shown"
+    # Each of the readings, not just one of them (RV-ON-N1 H2).
+    missing = set(APP_VALUES_KEPT.values()) - local_shown
+    assert not missing, f"never shown from the local access: {sorted(missing)}"
 
 
 def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     """OA-ON-3-S02 (H-1, RV-ON-2 round 5 (a) to (d), 0f no. 31): P1 reports
     a value that is unavailable with its object after a change
     ("unavailable"), but one of the list of the row with its reason; in the
-    end mode a value of the list still shown is a finding ("still shown",
-    frozen instead of lost); in a state between, a value of the list may
+    end mode a value of the list still shown, also as "unknown", is a finding
+    ("still shown", frozen instead of lost); in a state between, a value of the list may
     still be shown. P5 leaves a control of the list to P1. Only once the
     hour of the change ran, and with the old bridge not for a reading only
     the local access gives at the end."""
@@ -1469,6 +1471,15 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
         f"gone: {('sensor', shown)}",
         f"unavailable: {other}",
         f"missing: {names[shown]} (b)",
+    ]
+    # "unknown" in the end mode is a value still shown (the strict reading,
+    # RV-ON-N1 H4): the entity has an object, and the value of the list did
+    # not turn unavailable as its loss asks.
+    unknown = {"state": STATE_UNKNOWN, "restored": False, "sourceless": False}
+    blank = replace(after, states={**after.states, shown: unknown})
+    assert p1(replace(evidence, after=blank), named) == [
+        f"unavailable: {other}",
+        f"still shown: {shown} (b)",
     ]
     # A registered entity without a state shows no value either (P1 names it
     # as an entity without an object).
@@ -1623,29 +1634,38 @@ async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
     operating status of a circuit as the capture of a K40 has it (a text of
     its enum, ``TEXTS_ANSWERED``), so once the app leaves and the local plant
     view serves it alone (A -> AL -> L, two reloads) the sensor keeps the
-    device class enum and its options and gets no state class. Answered as
+    device class enum and its options and gets no state class, for the
+    heating circuit and the hot water circuit (RV-ON-N1 H1). Answered as
     the number 21 it became a measurement sensor without its enum (P3), and
     a later change to the Open Web API logged an undeclared enum value (P7)."""
-    status = "sensor.heating_heating_circuit_1_operating_status"
+    statuses = (
+        "sensor.heating_heating_circuit_1_operating_status",
+        "sensor.heating_hot_water_1_operating_status",
+    )
     harness = mode_harness(hass, "A", hass_storage=hass_storage, tmp_path=tmp_path)
     harness.bridge.ordered = True
     async with harness:
         await harness.advance(120, step=60)
-        before = er.async_get(hass).async_get(status)
-        assert before is not None and before.original_device_class == "enum"
+        before = {}
+        for status in statuses:
+            entry = er.async_get(hass).async_get(status)
+            assert entry is not None and entry.original_device_class == "enum", status
+            before[status] = entry.capabilities
         for step in ("add_local", "remove_app"):
             await harness.run_step(step)
             await harness.advance(120, step=60)
         for _ in range(2):
             await harness.reload_and_restart(("reload",))
             await harness.advance(120, step=60)
-        row = er.async_get(hass).async_get(status)
-        state = hass.states.get(status)
+        rows = {status: er.async_get(hass).async_get(status) for status in statuses}
+        states = {status: hass.states.get(status) for status in statuses}
     assert harness.current_mode() == "L"
-    assert row is not None and row.original_device_class == "enum", row
-    assert row.capabilities == before.capabilities, row.capabilities
-    assert state is not None and state.state in state.attributes["options"], state
-    assert "state_class" not in state.attributes, state
+    for status in statuses:
+        row, state = rows[status], states[status]
+        assert row is not None and row.original_device_class == "enum", row
+        assert row.capabilities == before[status], row.capabilities
+        assert state is not None and state.state in state.attributes["options"], state
+        assert "state_class" not in state.attributes, state
 
 
 async def test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change(
