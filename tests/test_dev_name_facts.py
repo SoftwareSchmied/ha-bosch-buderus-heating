@@ -10,7 +10,9 @@ level below the readings of the heat sources, a wave of the Open Web API
 leaves them open, the local access asks the readings of the heat sources
 before their types. In every order the names, and so the entity IDs, are
 those of the order with the facts first: single heat pump, cascade, hybrid
-and boiler. Every value and ID is synthetic.
+and boiler. The same holds for the names the plant model's result decides
+(the boiler's heat of a hybrid system, X112): the platforms wait until the
+model has read its stored row. Every value and ID is synthetic.
 """
 
 from __future__ import annotations
@@ -24,17 +26,31 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import discovery_partial, local_gap_fill
+from custom_components.bosch_buderus_heating.burner_share import hybrid_plant
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     ResourceSnapshot,
 )
+from custom_components.bosch_buderus_heating.derived_store import (
+    DerivedStore,
+    derived_store,
+)
 from custom_components.bosch_buderus_heating.device import grouped_entity_name
+from custom_components.bosch_buderus_heating.dhw_charge import (
+    DhwChargeEvent,
+    charge_capable,
+    track_dhw_charge_event,
+)
+from custom_components.bosch_buderus_heating.dhw_charge import (
+    unique_id as dhw_charge_unique_id,
+)
 from custom_components.bosch_buderus_heating.discovery_partial import (
     HEAT_SOURCES,
     names_waiting,
@@ -53,6 +69,8 @@ from custom_components.bosch_buderus_heating.open_web_api.client import BASIC_IN
 from custom_components.bosch_buderus_heating.open_web_api.discovery import (
     DiscoveryResult,
 )
+from custom_components.bosch_buderus_heating.performance import COLLECTIONS
+from custom_components.bosch_buderus_heating.plant_inputs import current_plant
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
@@ -63,8 +81,16 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
     resource_name,
 )
 from custom_components.bosch_buderus_heating.rrc import ZONE_LIST
+from custom_components.bosch_buderus_heating.sensor import _track_resource_sensors
 from tests.ha_test_helpers import MockConfigEntry
 from tests.helpers.rrc_cloud import cloud_patches, load_tree
+from tests.test_derived_values import (
+    PUMP_TYPE,
+    FakeSelection,
+    Plant,
+    _stop_coordinators,
+    air,
+)
 from tests.test_first_discovery_partial import (
     DELAY,
     GATEWAY,
@@ -87,7 +113,9 @@ from tests.test_open_web_api_discovery import (
 from tests.test_open_web_api_provider import build
 from tests.test_open_web_api_read_cycle import _offering, _refusing_coordinator
 
-__all__ = ["session"]
+# The fixtures of other modules: the Open Web API session, the stop of
+# the coordinators of a Plant.
+__all__ = ["_stop_coordinators", "session"]
 
 KINDS = ("heat_pump", "cascade", "hybrid", "boiler")
 # The types of the heat sources of each kind of plant (None: no heat pump
@@ -774,25 +802,6 @@ async def _app_entities(
     return result, shown, gaps
 
 
-# X112: on a hybrid system the gateway's heat counters are named after the
-# boiler and the hot water charge event needs the heat pump's own counters.
-# Both follow the plant model's result, which a discovery shown at once does
-# not have yet when its entities are registered (a partial result has it
-# from the pass before). That is no fact of the heat sources (reported
-# apart in DEV-NAME, "Bau"); these entities are left out of the comparison.
-_PLANT_MODEL_NAMES = re.compile(
-    rf"{GATEWAY}:(?:gateway:\w+_heat_produced|dhwCircuits:calculated_dhw_charge)"
-)
-
-
-def _heat_source_facts_only(ids: dict[Any, Any]) -> dict[Any, Any]:
-    return {
-        key: value
-        for key, value in ids.items()
-        if not _PLANT_MODEL_NAMES.fullmatch(key[1])
-    }
-
-
 @pytest.mark.usefixtures("socket_enabled", "enable_custom_integrations")
 @pytest.mark.parametrize("kind", KINDS)
 async def test_app_partial_results_keep_the_entity_ids(
@@ -807,10 +816,176 @@ async def test_app_partial_results_keep_the_entity_ids(
     assert shown == 0
     ids, shown, gaps = await _app_entities(hass, kind, partial=True)
     assert shown >= 1
-    if kind == "hybrid":
-        ids, expected = _heat_source_facts_only(ids), _heat_source_facts_only(expected)
     assert ids == expected
     # The order of the app's discovery: a block ends between the two; no
     # partial result is shown there.
     assert any(gap for gap, _shown in gaps), gaps
     assert not any(gap and shown for gap, shown in gaps), gaps
+
+
+# ------------------------------------------------------- the plant model
+# X112: on a hybrid system the gateway's collections count the boiler's heat
+# and are named after it; the hot water charge event needs the heat pump's
+# own counters then. Both follow the plant model's result, which exists once
+# the model has read its stored row. The platforms every access publishes
+# through (the coordinators of the app, the Open Web API and the local
+# access are all ManagedPointTCoordinator) hold these entities until then.
+HYBRID = {
+    # As the cloud answers: the type of each heat source.
+    "cloud": {
+        "/heatSources/hs1/type": "Heatpump",
+        PUMP_TYPE: "air_water",
+        "/heatSources/hs2/type": "Boiler",
+    },
+    # As the local access answers: the type of the system.
+    "local": {"/system/type": "Hybrid", PUMP_TYPE: "air_water"},
+}
+# How the access delivers the facts of the model: as readings of the cloud
+# (app, Open Web API, KM200) or as local readings (L, OL).
+FORMS_OF_FACTS = ("cloud", "local")
+
+
+class _LocalFacts(FakeSelection):
+    """The local access with its readings as the plant model reads them."""
+
+    def local_states(self) -> Any:  # type: ignore[override]
+        return (
+            SimpleNamespace(
+                last_observations=(), current_observations=tuple(self.only.values())
+            ),
+        )
+
+    def supplement_snapshots(self) -> dict[str, Any]:
+        return {}
+
+
+class _Lifecycle:
+    def __init__(self) -> None:
+        self.unloads: list[Any] = []
+
+    def async_on_unload(self, listener: Any) -> None:
+        self.unloads.append(listener)
+
+
+def _hybrid(hass: HomeAssistant, freezer: FrozenDateTimeFactory, form: str) -> Plant:
+    plant = air(hass, freezer)
+    plant.selection = _LocalFacts()
+    plant.coordinator.local_selection = plant.selection  # type: ignore[assignment]
+    plant.coordinator.resources.pop(PUMP_TYPE)
+    plant.coordinator.data.pop(PUMP_TYPE)
+    plant.cloud("/dhwCircuits/dhw1/actualTemp", 48.0, unit="°C")
+    for path, value in HYBRID[form].items():
+        if form == "cloud":
+            plant.cloud(path, value)
+        else:
+            plant.local(path, value)
+    return plant
+
+
+async def _platform_entities(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    form: str,
+    *,
+    model_first: bool,
+) -> tuple[dict[str, str | None], bool, Plant]:
+    """The names of the gateway's collections as the platforms add them (the
+    name Home Assistant registers), and whether the charge event is added,
+    with the plant model's row read before or after the platforms start."""
+    plant = _hybrid(hass, freezer, form)
+    coordinator = plant.coordinator
+    added: dict[str, str | None] = {}
+    events: list[Any] = []
+
+    def add(entities: Any, *_args: Any, **_kwargs: Any) -> None:
+        for entity in entities:
+            if isinstance(entity, DhwChargeEvent):
+                events.append(entity)
+            elif entity.entity_description.resource_path in COLLECTIONS.values():
+                added[entity.unique_id] = entity.name
+
+    read = asyncio.Event()
+    load = DerivedStore.async_load
+
+    async def later(self: DerivedStore) -> None:
+        await read.wait()
+        await load(self)
+
+    if model_first:
+        await derived_store(hass).async_load()
+    entry = _Lifecycle()
+    with patch.object(DerivedStore, "async_load", later):
+        if model_first:
+            read.set()
+        track_dhw_charge_event(entry, coordinator, add)  # type: ignore[arg-type]
+        _track_resource_sensors(entry, coordinator, add)  # type: ignore[arg-type]
+        read.set()
+        await hass.async_block_till_done()
+    assert current_plant(coordinator) is not None
+    return added, bool(events), plant
+
+
+@pytest.mark.parametrize(
+    "model_first", [True, False], ids=["model_first", "model_later"]
+)
+@pytest.mark.parametrize("form", FORMS_OF_FACTS)
+async def test_the_plant_models_names_do_not_depend_on_the_order(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, form: str, model_first: bool
+) -> None:
+    """Both orders give the names of a hybrid system (the boiler's heat) and
+    the charge event the plant model's result decides."""
+    names, event, plant = await _platform_entities(
+        hass, freezer, form, model_first=model_first
+    )
+    assert hybrid_plant(plant.coordinator)
+    assert event == charge_capable(plant.coordinator)
+    heat = {uid: name for uid, name in names.items() if uid.endswith("_heat_produced")}
+    assert len(heat) == len(COLLECTIONS), names
+    assert all(
+        name is not None and f"{DASH}Boiler{DASH}" in name for name in heat.values()
+    ), heat
+
+
+async def test_the_plant_model_holds_no_registered_entity(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """An entity registered before gets its object at once, with the model
+    still reading its row; its ID stays (P3)."""
+    plant = _hybrid(hass, freezer, "cloud")
+    registry = er.async_get(hass)
+    gateway = plant.coordinator.gateway.gateway_id
+    unique_id = f"{gateway}:gateway:total_heat_produced"
+    registry.async_get_or_create(
+        "sensor", DOMAIN, unique_id, config_entry=plant.coordinator.config_entry
+    )
+    registry.async_get_or_create(
+        "event",
+        DOMAIN,
+        dhw_charge_unique_id(gateway),
+        config_entry=plant.coordinator.config_entry,
+    )
+    first: list[str] = []
+    read = asyncio.Event()
+    load = DerivedStore.async_load
+
+    async def later(self: DerivedStore) -> None:
+        await read.wait()
+        await load(self)
+
+    def add(entities: Any, *_args: Any, **_kwargs: Any) -> None:
+        first.extend(
+            "event" if isinstance(entity, DhwChargeEvent) else entity.unique_id
+            for entity in entities
+        )
+
+    entry = _Lifecycle()
+    with patch.object(DerivedStore, "async_load", later):
+        track_dhw_charge_event(entry, plant.coordinator, add)  # type: ignore[arg-type]
+        _track_resource_sensors(entry, plant.coordinator, add)  # type: ignore[arg-type]
+        assert unique_id in first
+        assert "event" in first
+        # The rest of the gateway's collections waits for the model.
+        assert f"{gateway}:gateway:heating_heat_produced" not in first
+        read.set()
+        await hass.async_block_till_done()
+    assert f"{gateway}:gateway:heating_heat_produced" in first

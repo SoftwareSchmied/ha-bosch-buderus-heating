@@ -1,12 +1,12 @@
 {
   "package": "FIX-DEVNAME",
-  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. Applied only to a private copy, never to the repository.",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result. Applied only to a private copy, never to the repository.",
   "mutants": [
     {
       "id": "M-FIX-DEVNAME-1",
       "file": "custom_components/bosch_buderus_heating/discovery_partial.py",
-      "search": "    (HEAT_SOURCES, None, HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/type\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/heatPumpType\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n)",
-      "replace": ")",
+      "search": "    (HEAT_SOURCES, None, HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/type\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/heatPumpType\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n",
+      "replace": "",
       "killers": [
         "tests/test_dev_name_facts.py::test_the_heat_sources_and_their_types_settle_a_partial_result",
         "tests/test_dev_name_facts.py::test_app_partial_results_keep_the_entity_ids"
@@ -42,6 +42,27 @@
         "tests/test_dev_name_facts.py::test_local_nothing_waits_once_the_search_is_over"
       ],
       "note": "the local search never counts as ended: a type it never asked keeps the readings of the heat sources waiting"
+    },
+    {
+      "id": "M-FIX-DEVNAME-5",
+      "file": "custom_components/bosch_buderus_heating/discovery_partial.py",
+      "search": "    (PLANT_MODEL, None, _GATEWAY_COLLECTIONS),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_models_names_do_not_depend_on_the_order",
+        "tests/test_dev_name_facts.py::test_the_plant_model_holds_no_registered_entity"
+      ],
+      "note": "the plant model's result is no fact of the names: the gateway's collections of a hybrid system are named before the model has read its row (no \"Boiler\"), the charge event is decided without it"
+    },
+    {
+      "id": "M-FIX-DEVNAME-6",
+      "file": "custom_components/bosch_buderus_heating/dhw_charge.py",
+      "search": "        if waits_for_names(DHW_COLLECTION, waiting) and not registered:\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_models_names_do_not_depend_on_the_order"
+      ],
+      "note": "the charge event is added or left out before the plant model has its result"
     }
   ]
 }

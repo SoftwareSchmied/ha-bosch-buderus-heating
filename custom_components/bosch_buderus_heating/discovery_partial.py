@@ -11,14 +11,17 @@ they come from the path, so the end state is the one of a complete discovery.
 
 The entity IDs come from the names Home Assistant sees when it first
 registers an entity, and some names depend on facts of the plant (DEV-NAME,
-option 1b): the kind of plant (room controller or not) and the heat sources
+option 1b): the kind of plant (room controller or not), the heat sources
 with their types ("Heat pump" or "Heat generator",
-``device.grouped_entity_name``). ``_EVIDENCE`` lists these facts as data.
+``device.grouped_entity_name``) and the result of the plant model (the
+boiler's heat of a hybrid system, X112). ``_EVIDENCE`` lists these facts as
+data.
 A partial result waits until they are answered (``profile_settled``); an
 access that leaves some of them open for a while (the Open Web API after a
 wave, the local access before it asked them) holds back the new entities
-whose names they decide (``names_waiting``, ``waits_for_names``). The rule
-of the names stays as it is; it is only applied once its facts are known.
+whose names they decide (``names_waiting``, ``waits_for_names``); so do
+the platforms while the plant model reads its stored row. The rule of the
+names stays as it is; it is only applied once its facts are known.
 """
 
 from __future__ import annotations
@@ -44,6 +47,12 @@ HEAT_SOURCES: Final = "/heatSources"
 # In a fact and its container: each heat source the list before it names
 # (the heat source groups of the plant model, ``logical_device_for_path``).
 _EACH: Final = "{}"
+# No path: the result of the plant model (``plant_inputs``), open while the
+# model still reads its stored row (``plant_inputs.plant_result_open``).
+PLANT_MODEL: Final = "plant_model"
+# The gateway's collections of energy and heat (``performance.COLLECTIONS``
+# and the others of the same place, ``burner_share.boiler_electricity``).
+_GATEWAY_COLLECTIONS: Final = f"{HEAT_SOURCES}/emon"
 
 # The facts the names of entities depend on: (fact, the container that lists
 # it or None for a root, the root of the paths whose names it decides).
@@ -52,12 +61,16 @@ _EACH: Final = "{}"
 #   of a heating system.
 # - The heat sources and the type of each: one heat pump names the group of
 #   the heat sources "Heat pump", anything else "Heat generator".
+# - The result of the plant model: on a hybrid system the gateway's
+#   collections count the boiler's heat and are named after it (X112); the
+#   hot water charge event is made of the hot water collection.
 _EVIDENCE: Final = (
     (ZONE_LIST, "/zones", _EVERY_NAME),
     (PRODUCT_TYPE_PATH, "/gateway", _EVERY_NAME),
     (HEAT_SOURCES, None, HEAT_SOURCES),
     (f"{HEAT_SOURCES}/{_EACH}/type", f"{HEAT_SOURCES}/{_EACH}", HEAT_SOURCES),
     (f"{HEAT_SOURCES}/{_EACH}/heatPumpType", f"{HEAT_SOURCES}/{_EACH}", HEAT_SOURCES),
+    (PLANT_MODEL, None, _GATEWAY_COLLECTIONS),
 )
 
 
