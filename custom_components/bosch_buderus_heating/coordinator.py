@@ -120,9 +120,11 @@ from .discovery import (
     async_discover_resources,
 )
 from .discovery_inventory import (
+    MIN_RECOVERY_GAP_SECONDS,
     RECOVERY_SCHEDULE,
     DiscoveryInventory,
     DiscoveryRecovery,
+    ReconcilePlan,
     is_transient_result,
 )
 from .discovery_partial import partial_time_passed, profile_settled
@@ -448,6 +450,10 @@ class IdleAfterFailure(UpdateFailed):
     the coordinator unsuccessful, and neither the failure counters nor the
     outage log count this cycle.
     """
+
+
+class DiscoveryHeld(UpdateFailed):
+    """A request gate held the discovery back: nothing failed (RV-OA-LL R21)."""
 
 
 DEFAULT_RATE_LIMIT_BACKOFF = timedelta(minutes=5)
@@ -1120,7 +1126,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._startup_reason: str | None = None
         self._inventory_age_seconds: int | None = None
         self._stored_resources: dict[str, Resource] = {}
-        self._reconcile_due: float | None = None
+        self.reconcile = ReconcilePlan()
         # A6: a discovery the owner asked for in the options dialog.
         self._rescan_due: float | None = None
         self.rescan_result: str | None = None
@@ -1130,9 +1136,6 @@ class BoschBuderusDataUpdateCoordinator(
         self._program_search_wanted = False
         self._program_search_failures = 0
         self._program_search_retry_at: float | None = None
-        self._reconcile_attempts = 0
-        self._reconcile_postponed = 0
-        self._reconcile_result: str | None = None
         self._assume_stored = False
         self._inventory_confirmed_at: float | None = None
         self._write_service = WriteService(
@@ -2949,7 +2952,7 @@ class BoschBuderusDataUpdateCoordinator(
         now, which reads the programs too. A discovery due only later (after
         a failed start or firmware discovery) does not hold it back. After a
         failed search it waits like the discovery recovery (5 min, 15 min,
-        1 h …)."""
+        1 h …); one a request gate held back is no failure."""
         if not self._program_search_wanted or self.rescan_state() in (
             "paused",
             "unavailable",
@@ -2966,7 +2969,7 @@ class BoschBuderusDataUpdateCoordinator(
             or self.rescan_result == "running"
             or any(
                 due is not None and due <= now
-                for due in (self.firmware.due, self._reconcile_due)
+                for due in (self.firmware.due, self.reconcile.due)
             )
         ):
             return
@@ -3774,9 +3777,9 @@ class BoschBuderusDataUpdateCoordinator(
                 # when they answer, the discovery below runs in this cycle.
                 await self._async_check_roots()
                 if (
-                    self._reconcile_due is not None
+                    self.reconcile.due is not None
                     and self.last_update_success
-                    and monotonic() >= self._reconcile_due
+                    and monotonic() >= self.reconcile.due
                     and monotonic() >= self._cloud_backoff_until
                     and monotonic() >= self._circuit_open_until
                 ):
@@ -5882,15 +5885,16 @@ class BoschBuderusDataUpdateCoordinator(
             discovered = await self._async_discover_data_once(
                 announce=announce, fresh=fresh
             )
-        except BaseException:
+        except BaseException as err:
             if program_search:
                 # The programs were not read: the search a program command
-                # waits for is not lost.
+                # waits for is not lost; a hold is no failure (N22).
                 self._program_search_wanted = True
-                self._program_search_failures += 1
+                held = isinstance(err, DiscoveryHeld)
+                self._program_search_failures += not held
                 index = min(self._program_search_failures, len(RECOVERY_SCHEDULE))
-                self._program_search_retry_at = (
-                    monotonic() + RECOVERY_SCHEDULE[index - 1]
+                self._program_search_retry_at = monotonic() + (
+                    MIN_RECOVERY_GAP_SECONDS if held else RECOVERY_SCHEDULE[index - 1]
                 )
             if self._partial_shown:
                 # Nothing of it is a result: a new discovery starts from zero.
@@ -5898,8 +5902,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._rebuild_poll_groups()
             raise
         else:
-            self._program_search_failures = 0
-            self._program_search_retry_at = None
+            self._program_search_failures, self._program_search_retry_at = 0, None
             return discovered
         finally:
             self._partial_started = None
@@ -5978,6 +5981,8 @@ class BoschBuderusDataUpdateCoordinator(
             raise UpdateFailed(
                 "The cloud rate limit was reached during discovery"
             ) from err
+        except RequestDeferred as err:
+            raise DiscoveryHeld("A request gate held the discovery back") from err
         except PointTError as err:
             # No reading of this cycle explains the failure: an older report
             # would name the category of an earlier outage.
@@ -6185,7 +6190,7 @@ class BoschBuderusDataUpdateCoordinator(
             for path, resource in resources.items()
         }
         self.last_update_success = False
-        self._reconcile_due = now_monotonic
+        self.reconcile.due = now_monotonic
         if rate_limit is not None:
             # The account was rate limited during start-up: keep the brake.
             self._activate_rate_limit_backoff(rate_limit, now_monotonic)
@@ -6231,6 +6236,7 @@ class BoschBuderusDataUpdateCoordinator(
         """After a firmware change, discover the plant once more (P22)."""
         watch = self.firmware
         watch.attempts += 1
+        fresh = watch.fresh()
         previous_resources = dict(self.resources)
         previous_data = dict(self.data or {})
         # New firmware: earlier "not found"/"forbidden" pauses no longer hold.
@@ -6238,15 +6244,15 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak.clear()
         self._malformed_streak.clear()
         try:
-            discovered = await self._async_discover_data(announce=False, fresh=True)
+            discovered = await self._async_discover_data(announce=False, fresh=fresh)
+        except DiscoveryHeld:
+            watch.hold(monotonic(), MIN_RECOVERY_GAP_SECONDS)
+            return dict(self.data or {})
         except UpdateFailed:
             self._discovery_cycle_failed = True
             now = monotonic()
             if now < self._cloud_backoff_until:
-                watch.attempts -= 1
-                watch.postponed += 1
-                watch.due = self._cloud_backoff_until
-                watch.result = "postponed"
+                watch.postpone(self._cloud_backoff_until)
             else:
                 watch.failed(now, RECOVERY_SCHEDULE)
             return dict(self.data or {})
@@ -6352,7 +6358,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._rescan_due is not None
             or self.rescan_result == "running"
             or self.firmware.due is not None
-            or self._reconcile_due is not None
+            or self.reconcile.due is not None
         ):
             return "running"
         return "ready"
@@ -6373,6 +6379,7 @@ class BoschBuderusDataUpdateCoordinator(
 
     async def _async_rescan(self) -> dict[str, ResourceSnapshot]:
         """A6: the requested discovery, like the one after a firmware change."""
+        fresh = self.rescan_result != "deferred"  # goes on after a hold
         self._rescan_due = None
         self.rescan_result = "running"
         previous_resources = dict(self.resources)
@@ -6381,7 +6388,11 @@ class BoschBuderusDataUpdateCoordinator(
         self._server_error_streak.clear()
         self._malformed_streak.clear()
         try:
-            discovered = await self._async_discover_data(announce=False, fresh=True)
+            discovered = await self._async_discover_data(announce=False, fresh=fresh)
+        except DiscoveryHeld:  # as FirmwareWatch.hold
+            self._rescan_due = monotonic() + MIN_RECOVERY_GAP_SECONDS
+            self.rescan_result = "deferred"
+            return dict(self.data or {})
         except UpdateFailed:
             self._discovery_cycle_failed = True
             if monotonic() < self._cloud_backoff_until:
@@ -6401,25 +6412,21 @@ class BoschBuderusDataUpdateCoordinator(
 
     async def _async_reconcile(self) -> dict[str, ResourceSnapshot]:
         """After a start with the inventory, discover the plant once."""
-        self._reconcile_attempts += 1
+        self.reconcile.attempts += 1
         try:
             discovered = await self._async_discover_data()
+        except DiscoveryHeld:
+            self.reconcile.hold(monotonic())
+            return dict(self.data or {})
         except UpdateFailed:
             self._discovery_cycle_failed = True
             now = monotonic()
             if now < self._cloud_backoff_until:
-                # A rate limit moves the discovery; it does not use an attempt.
-                self._reconcile_attempts -= 1
-                self._reconcile_postponed += 1
-                self._reconcile_due = self._cloud_backoff_until
-                self._reconcile_result = "postponed"
+                self.reconcile.postpone(self._cloud_backoff_until)
             else:
-                index = min(self._reconcile_attempts, len(RECOVERY_SCHEDULE)) - 1
-                self._reconcile_due = now + RECOVERY_SCHEDULE[index]
-                self._reconcile_result = "failed"
+                self.reconcile.failed(now)
             return dict(self.data or {})
-        self._reconcile_due = None
-        self._reconcile_result = "success"
+        self.reconcile.due, self.reconcile.result = None, "success"
         self._stored_resources = {}
         # This discovery also checked the capabilities of a changed firmware.
         self.firmware.due = None
@@ -6438,14 +6445,7 @@ class BoschBuderusDataUpdateCoordinator(
                 if self._inventory_age_seconds is not None
                 else None
             ),
-            "discovery_attempts": self._reconcile_attempts,
-            "discovery_postponed": self._reconcile_postponed,
-            "discovery_result": self._reconcile_result,
-            "next_discovery_in_seconds": (
-                max(0, math.ceil(self._reconcile_due - now))
-                if self._reconcile_due is not None
-                else None
-            ),
+            **self.reconcile.diagnostics(now),
         }
 
     def _drop_kept_resource(self, path: str) -> None:

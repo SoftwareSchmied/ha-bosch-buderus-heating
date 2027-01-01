@@ -23,6 +23,9 @@ import pytest
 from custom_components.bosch_buderus_heating import rrc_events, write_window
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    RECOVERY_SCHEDULE,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     RequestTimeout,
@@ -31,6 +34,10 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.request_gate import (
+    HELD_BY_LEVEL,
+    HeldBack,
+)
 from custom_components.bosch_buderus_heating.rrc_program_admin import (
     MAX_PROGRAMS,
     RrcProgramCopyPartial,
@@ -1401,6 +1408,61 @@ async def test_failed_searches_wait_longer_each_time(hass, clock):
     for _ in range(5):
         await cycle(coordinator, clock)
     assert len(searches) == 6 and new_name_read(coordinator, 2)
+
+
+def search_fails(gateway: TreeGateway) -> list[Exception | None]:
+    """While the returned slot holds an error, the reads of a search raise it
+    (the regular reads answer)."""
+    error: list[Exception | None] = [None]
+    bulk = gateway.client.get_resources_bulk.side_effect
+    single = gateway.client.get_resource.side_effect
+
+    async def bulk_read(gateway_id, paths, **kwargs):
+        if error[0] is not None and "/programs" in paths:
+            raise error[0]
+        return await bulk(gateway_id, paths, **kwargs)
+
+    async def single_read(gateway_id, path, **kwargs):
+        if error[0] is not None and path == "/programs":
+            raise error[0]
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resources_bulk.side_effect = bulk_read
+    gateway.client.get_resource.side_effect = single_read
+    return error
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["held", "failed"])
+async def test_oa_ll_s53_a_program_search_the_gate_holds_back_is_no_failure(
+    hass, clock, held: bool
+):
+    """OA-LL-S53 (RV-OA-LL round 21 point 8, coordinator decision; P1, P7): a
+    request gate holds the search a new program asked for back for half an
+    hour. No hold counts as a failed search: the search goes on (deferred)
+    and, after one search that then fails for real, waits only the first
+    step (5 minutes) before the search that reads the new program. The
+    counter-check: searches that fail for real in that half hour wait
+    longer each time, so the next one is not due within 5 minutes."""
+    coordinator, gateway, searches = await started(hass, clock)
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 3
+    error = search_fails(gateway)
+    error[0] = HeldBack(HELD_BY_LEVEL) if held else RequestTimeout("no answer")
+    for _ in range(30):
+        await cycle(coordinator, clock)
+    assert coordinator.last_update_success
+    if held:
+        assert coordinator.rescan_result == "deferred" and len(searches) > 3
+        error[0] = RequestTimeout("no answer")
+        while coordinator.rescan_result != "failed":
+            await cycle(coordinator, clock)
+    else:
+        assert coordinator.rescan_result == "failed" and len(searches) == 3
+    error[0] = None
+    asked = len(searches)
+    for _ in range(int(RECOVERY_SCHEDULE[0] // 60)):
+        await cycle(coordinator, clock)
+    assert new_name_read(coordinator) is held
+    assert len(searches) == asked + held
 
 
 async def test_a_search_that_succeeds_ends_the_wait(hass, clock):

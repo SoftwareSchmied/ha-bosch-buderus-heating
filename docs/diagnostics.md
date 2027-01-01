@@ -925,12 +925,17 @@ were used), with `reason` (for example `gateway_list_timeout`,
 `gateway_not_listed` when the answered gateway list did not contain the
 gateway, or `discovery_rate_limited`), `inventory_age_hours`, `discovery_attempts`,
 `discovery_result` and `next_discovery_in_seconds` for the discovery that
-follows the first working cycle.
+follows the first working cycle. A discovery the request gate of the Open Web
+API held back was not sent: it uses no attempt (`discovery_result`
+`deferred`), and the discovery asks the gate again after 5 minutes.
 
 `firmware_changes` shows firmware updates: `changes_while_running`,
 `changed_since_last_start`, `last_change_age_seconds` and the discovery a change
 triggers (`discovery_attempts`, `discovery_postponed`, `discovery_result`,
-`next_discovery_in_seconds`). The gateway runtime adds
+`next_discovery_in_seconds`). A discovery the request gate of the Open Web API
+held back uses neither an attempt nor a postponement (`discovery_result`
+`deferred`): it asks the gate again after 5 minutes and goes on with the run
+it began. The gateway runtime adds
 `changed_contracts_detected`, the number of known readings that changed their
 value type (for example text instead of a number) since discovery. See [compatibility](compatibility.md).
 

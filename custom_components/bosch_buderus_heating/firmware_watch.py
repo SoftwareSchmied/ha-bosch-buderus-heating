@@ -109,6 +109,25 @@ class FirmwareWatch:
         )
         return True
 
+    def fresh(self) -> bool:
+        """Only the first run after a change starts the discovery anew; a
+        later one (after a hold, a pause or a failure) goes on with the run it
+        began (RV-OA-LL round 21 point 8, coordinator decision; P7, P8)."""
+        return self.result is None
+
+    def postpone(self, until: float) -> None:
+        """A pause moves the discovery; it uses no attempt."""
+        self.attempts -= 1
+        self.postponed += 1
+        self.due, self.result = until, "postponed"
+
+    def hold(self, now: float, gap: float) -> None:
+        """A request gate held the discovery back: nothing was sent, so it is
+        no attempt and no postponement; it asks the gate again after ``gap``
+        (RV-OA-LL round 21 point 8; P7, P1)."""
+        self.attempts -= 1
+        self.due, self.result = now + gap, "deferred"
+
     def failed(self, now: float, schedule: tuple[int, ...]) -> None:
         """Plan the next attempt; the schedule counts from the first failure."""
         if self.failed_since is None:

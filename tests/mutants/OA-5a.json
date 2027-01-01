@@ -315,8 +315,8 @@
       "id": "M-OA-5a-23",
       "description": "the discovery after a firmware change does not run fresh (RV-OA-5b K3)",
       "file": "custom_components/bosch_buderus_heating/coordinator.py",
-      "search": "            discovered = await self._async_discover_data(announce=False, fresh=True)\n        except UpdateFailed:\n            self._discovery_cycle_failed = True\n            now = monotonic()\n",
-      "replace": "            discovered = await self._async_discover_data(announce=False)\n        except UpdateFailed:\n            self._discovery_cycle_failed = True\n            now = monotonic()\n",
+      "search": "        fresh = watch.fresh()\n",
+      "replace": "        fresh = False\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
       ]
