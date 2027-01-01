@@ -1417,6 +1417,36 @@
         "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source",
         "tests/test_p86_icom_handover_outage.py::test_a_restart_in_the_hand_over_announces_a_fault_once"
       ]
+    },
+    {
+      "id": "M-OA-LL-132",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-1): a hand-over leaves the confirmation of an earlier hand-over that was never loaded in place: after an explicit answer ended the state, the next source still holds it",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "            handed.pop(self._store.key, None)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s43_a_confirmation_never_loaded_ends_with_the_state"
+      ]
+    },
+    {
+      "id": "M-OA-LL-133",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-2): a hand-over passes only a state its own read confirmed: a source that holds a state taken over passes nothing on (the chain of K-4 breaks)",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "                self._confirmed_at if self._has_valid_state or self.held else None\n",
+      "replace": "                self._confirmed_at if self._has_valid_state else None\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s44_a_held_state_goes_on_along_a_chain_of_sources"
+      ]
+    },
+    {
+      "id": "M-OA-LL-134",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-3): the wave rule of the faults applies also without a state to hold: a 404 of the list of the faults of a source without a state is no explicit answer any more",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "        if True:\n            results = without_waves(results, held)[0]\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer"
+      ]
     }
   ]
 }

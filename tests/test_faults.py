@@ -1437,3 +1437,66 @@ async def test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer(
     tracker.record_results(results, observed_at=datetime.now(UTC), held=described)
     assert tracker.held is not data
     assert len(tracker.active_faults) == 1
+
+
+async def test_oa_ll_s43_a_confirmation_never_loaded_ends_with_the_state(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S43 (RV-OA-LL round 20 A-1, M-RV20-1; P4): a hand-over whose
+    taking source never loaded the baseline (its start failed, the source
+    took the baseline back) left its confirmation for the next source. An
+    explicit answer then ends the state; the next hand-over replaces that
+    confirmation, so the source after it holds nothing."""
+    owner = object()
+    source = await _confirmed(hass)
+    await source.async_hand_over(owner)
+    await source.async_resume(owner)
+    source.record_results(
+        (BatchItemResult("gateway", "/notifications", 404),),
+        observed_at=datetime.now(UTC),
+    )
+    assert not source.held
+    await source.async_hand_over()
+    taking = await _loaded(hass, source._serialize())
+    assert not taking.held
+    assert not taking.has_supported_source
+
+
+async def test_oa_ll_s44_a_held_state_goes_on_along_a_chain_of_sources(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S44 (RV-OA-LL round 20 A-1, M-RV20-2; 0f Nr. 27, K-4): a source
+    that took a confirmed state over holds it (no read of its own yet) and
+    hands over again before its first read of the faults: the state goes on
+    to the next source, still within the validity of the first
+    confirmation."""
+    first = await _confirmed(hass)
+    await first.async_hand_over()
+    second = await _loaded(hass, first._serialize())
+    assert second.held
+    await second.async_hand_over()
+    third = await _loaded(hass, second._serialize())
+    assert third.held
+    assert third.held_until() == second.held_until()
+    assert third.has_supported_source
+
+
+async def test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S45 (RV-OA-LL round 20 A-1, M-RV20-3; X150, P4): the wave rule
+    of the faults (S41) applies only while the tracker has a state to hold.
+    A source without one takes the 404 of the list of the faults as the
+    answer it is, also in a read that is a wave for the described paths."""
+    tracker = await _loaded(hass)
+    assert not tracker.has_known_state
+    described = {"/notifications", *_WAVE_PATHS}
+    tracker.record_results(
+        [
+            BatchItemResult("gateway", path, 404)
+            for path in ("/notifications", *_WAVE_PATHS)
+        ],
+        observed_at=datetime.now(UTC),
+        held=described,
+    )
+    assert tracker.diagnostics()["resource_results"]["/notifications"] == "404"

@@ -1257,6 +1257,15 @@ async def test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_va
         assert DEMAND in refused[GATEWAY_ID]
 
 
+# The entities of the faults (FaultTracker: the state of the faults and the
+# events of their changes).
+FAULT_ENTITIES: Final = (
+    "binary_sensor.heating_system_fault",
+    "event.heating_system_notifications",
+    "sensor.heating_active_faults",
+)
+
+
 # The entities a wave in the first discovery after a cloud change from A or AL
 # left without a value (RV-OA-LL round 17, W-1: up to 63 minutes in O, 38 in
 # OL), though the Open Web API of the harness offers their paths.
@@ -1305,11 +1314,12 @@ async def test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap(
     the binding takes the carried values of the first on. None of the
     entities that showed a value before the change goes unavailable in the
     90 minutes after it (before round 17's fix none of WAVE_HELD showed one
-    for 18 to 63 minutes). Not part of WAVE_HELD: the fault entities (in
-    the wave the read of the faults answers 404 and ends the state they
-    hold; at the start of a source without a wave: S25) and the readings
-    of the Open Web API alone (the wave hides them from the first
-    discovery until the search of missing parts finds them: S24)."""
+    for 18 to 63 minutes). Neither do the fault entities: a 404 of the
+    faults in the wave is no answer, the state they hold stays within its
+    validity (RV-OA-LL round 19 (a), S41; at the start of a source without
+    a wave: S25). Not part of the check: the readings of the Open Web API
+    alone (the wave hides them from the first discovery until the search of
+    missing parts finds them: S24)."""
     harness = mode_harness(
         hass, start, hass_storage=hass_storage, tmp_path=tmp_path, source_on=True
     )
@@ -1319,7 +1329,7 @@ async def test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap(
         def gaps() -> set[str]:
             return {
                 entity_id
-                for entity_id in WAVE_HELD
+                for entity_id in (*WAVE_HELD, *FAULT_ENTITIES)
                 if (state := hass.states.get(entity_id)) is None
                 or state.state == STATE_UNAVAILABLE
             }
@@ -1506,15 +1516,6 @@ async def test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_wee
     # one run at most.
     assert len({at for at, _ in asked if at > first}) <= MAX_WAVE_RUNS - 1, asked
     assert len(later) <= (MAX_WAVE_RUNS - 1) * sum(1 for at, _ in asked if at == first)
-
-
-# The entities of the faults (FaultTracker: the state of the faults and the
-# events of their changes).
-FAULT_ENTITIES: Final = (
-    "binary_sensor.heating_system_fault",
-    "event.heating_system_notifications",
-    "sensor.heating_active_faults",
-)
 
 
 @pytest.mark.parametrize(("start", "wave"), [("A", False), ("AL", False), ("A", True)])
