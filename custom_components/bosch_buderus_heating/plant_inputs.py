@@ -1376,7 +1376,8 @@ def known_heat_source_types(
     ``/heatSources`` itself): the inputs of its last result (the current
     readings over its stored row) once it read the row, before that the
     stored row itself (read when the entry starts, ``ManagedEntry.start``);
-    empty without a row. No request, nothing written."""
+    empty without a row or with a damaged one. No request, nothing
+    written."""
     tracker = existing_tracker(coordinator)
     inputs = tracker.last_inputs if tracker is not None and tracker.loaded else None
     if inputs is not None:
@@ -1389,10 +1390,10 @@ def known_heat_source_types(
     )
     if stored is None:
         return {}, {}
-    return (
-        dict(stored.inputs["heat_source_types"]),
-        dict(stored.inputs["heat_pump_types"]),
-    )
+    # N2: a damaged row (its version, no valid inputs) knows no type.
+    source_types: Mapping[str, str] = stored.inputs.get("heat_source_types") or {}
+    pump_types: Mapping[str, str] = stored.inputs.get("heat_pump_types") or {}
+    return dict(source_types), dict(pump_types)
 
 
 def components(coordinator: object) -> ShownComponents | None:
