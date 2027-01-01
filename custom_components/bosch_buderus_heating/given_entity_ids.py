@@ -35,7 +35,7 @@ from homeassistant.helpers import floor_registry as fr
 from homeassistant.util import slugify
 
 from .const import DOMAIN
-from .device import grouped_entity_name
+from .device import grouped_entity_name, known_heat_pump
 from .hc_controls_extra import plant_has_heat_pump
 from .log_helpers import log_failure
 from .resource_catalog import (
@@ -88,7 +88,8 @@ def reading_name(
         path,
         subkey,
         language=coordinator.hass.config.language,
-        heat_pump=named_by_plant_type(path) and plant_has_heat_pump(coordinator),
+        heat_pump=named_by_plant_type(path)
+        and (plant_has_heat_pump(coordinator) or known_heat_pump(coordinator)),
         **rrc_kwargs(context_of(coordinator).rrc_plant),
     )
     return grouped_entity_name(coordinator, path, name)

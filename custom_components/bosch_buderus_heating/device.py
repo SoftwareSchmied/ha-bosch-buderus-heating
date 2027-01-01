@@ -21,6 +21,7 @@ from .entity_scheme import cloud_kind
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
 from .name_match import same_name
+from .plant_inputs import CENTRAL, known_heat_source_types
 from .pointt import Resource
 from .program_names import (
     coded_display_name,
@@ -503,16 +504,59 @@ def _is_heat_pump(
 ) -> bool:
     root = resource_path.strip("/").split("/", 1)[0]
     heat_pump_type = _resource_string(coordinator, f"/{root}/{logical_id}/heatPumpType")
+    source_type = _resource_string(coordinator, f"/{root}/{logical_id}/type")
+    if heat_pump_type is None and source_type is None:
+        # N1: no type of this heat source read yet (a new start of the local
+        # plant view): the types known from before; a reading wins (P4).
+        source_types, pump_types = _known_types(coordinator)
+        heat_pump_type = pump_types.get(logical_id)
+        source_type = source_types.get(logical_id)
+    return _reads_as_heat_pump(heat_pump_type, source_type)
+
+
+def _reads_as_heat_pump(heat_pump_type: str | None, source_type: str | None) -> bool:
+    """A known heat pump type, or the source type ``heatPump``."""
     if (
         heat_pump_type is not None
         and heat_pump_type.casefold() not in _UNKNOWN_HEAT_PUMP_TYPES
     ):
         return True
-    source_type = _resource_string(coordinator, f"/{root}/{logical_id}/type")
     if source_type is None:
         return False
     normalized = re.sub(r"[^a-z]", "", source_type.casefold())
     return normalized in {"heatpump", "waermepumpe"}
+
+
+def _known_types(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[Mapping[str, str], Mapping[str, str]]:
+    """N1 (RV-J8-DEV-NAME): the types of the heat sources (by heat source:
+    source types, heat pump types) known from before, for a view that names
+    its entities before it reads their facts: the local plant view, whose
+    registered entities are objects at once (ON-N3). It takes them from the
+    plant model (``plant_inputs.known_heat_source_types``, at a start its
+    stored row), so a new start names them as before. A view that reads
+    first (a cloud) names by its readings alone."""
+    if not coordinator.read_only_view:
+        return {}, {}
+    source_types, pump_types = known_heat_source_types(coordinator)
+    pump_types.pop(CENTRAL, None)
+    return source_types, pump_types
+
+
+def known_heat_pump(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """N1: a heat source without a type reading that reads as a heat pump by
+    the types known from before (``_known_types``); the names of a plant
+    with a heat pump (``resource_catalog.named_by_plant_type``) ask it
+    after the readings (``hc_controls_extra.plant_has_heat_pump``)."""
+    source_types, pump_types = _known_types(coordinator)
+    read = set(coordinator.resources) | set(coordinator.data or {})
+    return any(
+        _reads_as_heat_pump(pump_types.get(key), source_types.get(key))
+        for key in {*source_types, *pump_types}
+        if f"/heatSources/{key}/heatPumpType" not in read
+        and f"/heatSources/{key}/type" not in read
+    )
 
 
 # B2 (FX7): a heat source's own collection of heating or hot water.
@@ -537,12 +581,7 @@ def _heat_pump_name(
     would give one of them an entity ID with "_2" (where a hint of a hybrid
     system keeps both, or the gateway's collection is found only later).
     """
-    heat_source_ids = {
-        logical.logical_id
-        for path in set(coordinator.resources) | set(coordinator.data or {})
-        if (logical := logical_device_for_path(path)) is not None
-        and logical.kind == "heat_source"
-    }
+    heat_source_ids = _heat_source_ids(coordinator)
     label = localize(language, "Wärmepumpe", "Heat pump")
     if len(heat_source_ids) <= 1 and not numbered:
         return label
@@ -553,17 +592,26 @@ def _heat_pump_name(
 def _central_heat_source_name(
     coordinator: BoschBuderusDataUpdateCoordinator, language: str
 ) -> str:
-    heat_source_ids = {
-        logical.logical_id
-        for path in set(coordinator.resources) | set(coordinator.data or {})
-        if (logical := logical_device_for_path(path)) is not None
-        and logical.kind == "heat_source"
-    }
+    heat_source_ids = _heat_source_ids(coordinator)
     if len(heat_source_ids) == 1:
         logical_id = next(iter(heat_source_ids))
         if _is_heat_pump(coordinator, f"/heatSources/{logical_id}", logical_id):
             return localize(language, "Wärmepumpe", "Heat pump")
     return localize(language, "Wärmeerzeuger", "Heat generator")
+
+
+def _heat_source_ids(coordinator: BoschBuderusDataUpdateCoordinator) -> set[str]:
+    """The heat sources of the plant: those of its readings and (N1) those
+    whose types are known from before (``_known_types``)."""
+    source_types, pump_types = _known_types(coordinator)
+    paths = set(coordinator.resources) | set(coordinator.data or {})
+    paths.update(f"/heatSources/{key}/type" for key in (*source_types, *pump_types))
+    return {
+        logical.logical_id
+        for path in paths
+        if (logical := logical_device_for_path(path)) is not None
+        and logical.kind == "heat_source"
+    }
 
 
 def _kind_label(kind: str, language: str) -> str:

@@ -101,12 +101,17 @@ class ManagedEntry:
         self._closed = False
 
     async def start(self) -> None:
+        from .derived_store import derived_store
         from .discovery_inventory import discovery_inventory
 
-        # O64: both files load side by side; each keeps its own error handling.
+        # O64: the files load side by side; each keeps its own error handling.
+        # N1 (RV-J8-DEV-NAME): the saved calculated values too, whose plant
+        # row names the entities of a local plant view before its first
+        # reading (``plant_inputs.known_heat_source_types``).
         results = await asyncio.gather(
             self.inventory.load(),
             discovery_inventory(self.hass, self.entry.entry_id).async_load(),
+            derived_store(self.hass).async_load(),
             return_exceptions=True,
         )
         for result in results:
