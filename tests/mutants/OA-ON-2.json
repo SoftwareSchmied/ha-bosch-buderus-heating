@@ -26,7 +26,7 @@
       "id": "M-OA-ON-2-3",
       "description": "P1: the gap does not give way when the cloud delivers the path",
       "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
-      "search": "        if path in delivered or not fills_gap(path):\n            continue\n        # A stored path the cloud withholds (refused, or outside the positive\n        # list of the Open Web API) stays in its resources only for the object\n        # of its entity (0f no. 31, P10): the cloud does not deliver it, so the\n        # local reading fills the gap (ON-3).\n        if path in resources and not (callable(withholds) and withholds(path)):\n            continue\n",
+      "search": "        if path in delivered or path in held or not fills_gap(path):\n            continue\n        # A stored path the cloud withholds (refused, or outside the positive\n        # list of the Open Web API) stays in its resources only for the object\n        # of its entity (0f no. 31, P10): the cloud does not deliver it, so the\n        # local reading fills the gap (ON-3).\n        if path in resources and not (callable(withholds) and withholds(path)):\n            continue\n",
       "replace": "        if not fills_gap(path):\n            continue\n",
       "killers": [
         "tests/test_oa_on2_units.py::test_oa_on_2_s05_a_gap_is_filled_until_the_cloud_delivers"

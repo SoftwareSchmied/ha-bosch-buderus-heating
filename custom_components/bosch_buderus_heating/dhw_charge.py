@@ -60,6 +60,7 @@ from .derived_activity import (
 )
 from .derived_inputs import Trace, known_paths, number, read
 from .device import device_info_for_resource, grouped_entity_name
+from .discovery_partial import PLANT_MODEL, names_waiting, waits_for_names
 from .i18n import localize
 from .performance import (
     COLLECTIONS,
@@ -70,6 +71,7 @@ from .performance import (
     ratio,
     unknown_reason,
 )
+from .plant_inputs import plant_result_open
 from .update_gate import follow_clock
 
 if TYPE_CHECKING:
@@ -444,19 +446,32 @@ def track_dhw_charge_event(
 ) -> None:
     """Add the charge event once the plant shows hot water charges."""
     added = False
+    # DEV-NAME: whether the heat pump's hot water counters exist follows the
+    # plant model's result (a hybrid system counts the boiler in the
+    # gateway's collection); an entity registered before stays.
+    waiting: set[str] = set()
 
     @callback
     def discover() -> None:
         nonlocal added
         if added:
             return
-        if not charge_capable(coordinator) and not _registered(coordinator):
+        registered = _registered(coordinator)
+        if waits_for_names(DHW_COLLECTION, waiting) and not registered:
+            return
+        if not charge_capable(coordinator) and not registered:
             return
         added = True
         monitor = charge_monitor(coordinator, entry)
         monitor.update()
         async_add_entities([DhwChargeEvent(coordinator, monitor)])
 
+    def release() -> None:
+        waiting.clear()
+        discover()
+
+    if plant_result_open(entry, coordinator, release):
+        waiting.update(names_waiting((PLANT_MODEL,)))
     discover()
     if not added:
         entry.async_on_unload(coordinator.async_add_listener(discover))

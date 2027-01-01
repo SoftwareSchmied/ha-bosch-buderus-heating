@@ -11,7 +11,7 @@ so a renamed member cannot switch a feature off without notice.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, tzinfo
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -127,6 +127,12 @@ class CoordinatorView(Protocol):
     # ON-2-T3: the paths the access of a cloud coordinator refused (the Open
     # Web API, REFUSED); read by the guards of a write (``write_guards``).
     refuses: Callable[[str], bool]
+    # DEV-NAME: the paths the Open Web API found whose new entity waits for
+    # the facts of its name (no local gap fills them, ``local_gap_fill``),
+    # and the roots of the names whose facts it left open (the local-only
+    # sensors under them wait, ``local_only_sensor``).
+    held_for_names: Collection[str]
+    names_open: frozenset[str]
 
 
 #: The names of the members of ``CoordinatorView``.

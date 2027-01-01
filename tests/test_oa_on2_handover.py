@@ -180,8 +180,8 @@ async def _through_the_change(
         # new cloud does not deliver is unavailable from the first
         # publication of the new source on, not handed over; still down at
         # the end of the change, the table of the cloud change judges it
-        # (OFFER_LACKING_*, REFUSED_READINGS of FOUND_WITH_SOURCE), not
-        # INV-28. Any other entity is measured up to the first own cycle.
+        # (P1 with the lists of the row), not INV-28. Any other entity is
+        # measured up to the first own cycle.
         end, lost = took[0], lost & undelivered
     exempt = {
         entity_id

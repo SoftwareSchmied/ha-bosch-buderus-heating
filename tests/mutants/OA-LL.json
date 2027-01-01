@@ -516,8 +516,8 @@
       "id": "M-OA-LL-44",
       "description": "a refused path of the app's description counts as a part the discovery of the Open Web API misses: every change from the app starts a search series and warns of the missing parts (OA-ON-2-S03)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "            path: resource for path, resource in expected.items() if path not in refused\n",
-      "replace": "            path: resource for path, resource in expected.items()\n",
+      "search": "            if path not in refused and path not in self._named_later\n",
+      "replace": "            if path not in self._named_later\n",
       "killers": [
         "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found",
         "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
@@ -579,8 +579,8 @@
       "id": "M-OA-LL-50",
       "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: refused paths and paths outside its positive list without an entity become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3, round 12)",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path in registered or (offers(path) and path not in refused)\n            },\n            **options,\n        )\n",
-      "replace": "        super().start_from_inventory(resources, **options)\n",
+      "search": "        super().start_from_inventory(\n            self._hold_for_names(\n                {\n                    path: resource\n                    for path, resource in resources.items()\n                    if path in registered or (offers(path) and path not in refused)\n                }\n            ),\n            **options,\n        )\n",
+      "replace": "        super().start_from_inventory(self._hold_for_names(resources), **options)\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
       ]

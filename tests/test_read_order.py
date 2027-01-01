@@ -19,6 +19,7 @@ from custom_components.bosch_buderus_heating.local_api.catalog import (
 from custom_components.bosch_buderus_heating.local_plant_view import (
     registered_paths,
 )
+from custom_components.bosch_buderus_heating.local_polling._data import NAME_FACTS
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     ResourceInventory,
 )
@@ -89,6 +90,40 @@ def test_oa_11c_s18_a_registered_path_goes_first_only_until_its_first_read():
     for record in planner.inventory.records.values():
         record.due = 1000
     assert _order(planner, 1000) == list(PATHS)
+
+
+def test_dev_name_the_facts_of_the_names_go_after_the_reads_due_with_them():
+    """DEV-NAME (option A, OA-11a-S06): the search asks the facts of the
+    names first, but with the read order after a start, of the reads due at
+    the same time, they go after the others (also after ones created later,
+    and after the paths of registered entities): a start shows the values of
+    before first; the entities that wait for the facts are new ones. Without
+    the read order (OA-11c-S26) the order of before stays (by creation)."""
+    fact = NAME_FACTS[0]
+    inventory = ResourceInventory(CONTEXT.identity)
+    planner = PollPlanner(inventory, 0)
+    no_discovery(planner)
+    for created, path in ((0, fact), *((1, path) for path in PATHS)):
+        request = request_for_path(path)
+        record = inventory.add(request, created)
+        inventory.accept(success(request, created), created)
+        record.due = 1
+
+    def order(now: float) -> list[str]:
+        picked = []
+        for step in range(len(PATHS) + 1):
+            work = planner.pick(now + step, DATA)
+            assert work is not None
+            picked.append(work.request.path)
+            planner.finish(work, success(work.request, now + step), now + step)
+        return picked
+
+    planner.preferred = lambda: frozenset({PATHS[2]})
+    assert order(1) == [PATHS[2], PATHS[0], PATHS[1], fact]
+    planner.preferred = None
+    for record in inventory.records.values():
+        record.due = 100
+    assert order(100) == [fact, *PATHS]
 
 
 async def test_oa_11c_s16_the_paths_of_switched_on_registered_entities(hass):

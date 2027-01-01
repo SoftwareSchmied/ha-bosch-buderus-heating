@@ -335,7 +335,8 @@ async def test_oa_5a_s16_firmware_and_request_start_the_discovery_anew(
         refused=Mock(return_value={}),
     )
     discovery = Mock(
-        async_run=AsyncMock(return_value=DiscoveryResult("not_due", shape=None))
+        async_run=AsyncMock(return_value=DiscoveryResult("not_due", shape=None)),
+        open_paths=Mock(return_value=()),
     )
     owa.__dict__.update(
         _discovery=discovery, inventory=inventory, gateway=Gateway(GATEWAY), hass=hass

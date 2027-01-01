@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
@@ -1297,6 +1297,30 @@ def track_plant(
         coordinator.hass.async_create_task(tracker.async_load(), eager_start=True)
     tracker.subscribe(entry)
     return tracker
+
+
+def plant_result_open(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    release: Callable[[], None],
+) -> bool:
+    """DEV-NAME: whether the plant model of a gateway still reads its stored
+    row and has no result yet (``discovery_partial.PLANT_MODEL``). The names
+    and entities its result decides wait for it: ``release`` runs once the
+    row is read, cancelled with the config entry."""
+    tracker = track_plant(entry, coordinator)
+    owner = getattr(coordinator, "config_entry", None)
+    if tracker is None or tracker.loaded or owner is None:
+        return False
+
+    async def read() -> None:
+        await tracker.async_load()
+        release()
+
+    owner.async_create_background_task(
+        coordinator.hass, read(), "home_comfort_plant_model_names", eager_start=False
+    )
+    return True
 
 
 def existing_tracker(coordinator: object) -> PlantTracker | None:

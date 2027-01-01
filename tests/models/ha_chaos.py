@@ -546,12 +546,14 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         r"|system_supply_temperature|pool_current_temperature)$",
         strict=False,
     ),
-    # ON-N4 settled the gap (3) (OA-T1d, taken for the limit of the old bridge
-    # of ADDED_LOCAL_STALLS: OL, restart, remove_local, outage_open_web_api,
-    # add_local, cloud_change_to_app lost the hot gas temperature): a product
-    # fault. The view that handed over to the next source built its local
-    # single entities again only from a current reading (K-4,
-    # managed_pointt.carry_over, local_only_forms; ON-N4-S03/S05).
+    # ON-N3 and ON-N4 settled the gap (3) of the hot gas temperature a local
+    # access added to O read too late (OL: restart, remove_local,
+    # outage_open_web_api, add_local, cloud_change_to_app; owner OA-T1d), a
+    # product fault: a registered local single entity of a fixed form stays
+    # its object while a local access is configured, unavailable until its
+    # reading (ON-N3), and the view that handed over to the next source
+    # built its local single entities again only from a current reading
+    # (K-4, managed_pointt.carry_over, local_only_forms; ON-N4-S03/S05).
     # OA-11b settled the gaps of the clean-up of a removed local access (P1
     # and P10 after a reload or new start, P1 after a later cloud change,
     # INV-23): its statistics sensors and local single entities stay (BA-1),

@@ -273,6 +273,21 @@ CLASSES: dict[str, str] = {
     "/zones/{zoneId}/name": "metadata",
 }
 
+# DEV-NAME (option A): the facts of the names among the local reads (the
+# heat pump type of each heat source, ``discovery_partial._EVIDENCE``). The
+# search asks them before every other candidate (``policy.candidates``), so
+# before the readings of the heat sources whose names they decide: the
+# running entry and a new start know them in the same order, and a new start
+# adds no entity the running entry still holds back (P3).
+NAME_FACTS: tuple[str, ...] = (
+    "/heatSources/hs1/heatPumpType",
+    "/heatSources/hs2/heatPumpType",
+    "/heatSources/hs3/heatPumpType",
+    "/heatSources/hs4/heatPumpType",
+    "/heatSources/hs5/heatPumpType",
+    "/heatSources/hs6/heatPumpType",
+)
+
 ANCHORS: tuple[str, ...] = (
     "/gateway/brand",
     "/gateway/versionFirmware",
@@ -346,22 +361,16 @@ ANCHORS: tuple[str, ...] = (
     "/heatSources/hs6/pumpVolumeFlow",
     "/zones/zone13/averageCurrentTemperature",
     "/devices/device13/roomtemperature",
-    "/heatSources/hs1/heatPumpType",
     "/zones/zone14/averageCurrentTemperature",
     "/devices/device14/roomtemperature",
-    "/heatSources/hs2/heatPumpType",
     "/zones/zone15/averageCurrentTemperature",
     "/devices/device15/roomtemperature",
-    "/heatSources/hs3/heatPumpType",
     "/zones/zone16/averageCurrentTemperature",
     "/devices/device16/roomtemperature",
-    "/heatSources/hs4/heatPumpType",
     "/zones/zone1/currentRoomSetpoint",
     "/devices/device17/roomtemperature",
-    "/heatSources/hs5/heatPumpType",
     "/zones/zone2/currentRoomSetpoint",
     "/devices/device18/roomtemperature",
-    "/heatSources/hs6/heatPumpType",
     "/zones/zone3/currentRoomSetpoint",
     "/devices/device19/roomtemperature",
     "/zones/zone4/currentRoomSetpoint",
