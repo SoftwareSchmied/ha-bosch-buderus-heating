@@ -1621,6 +1621,16 @@
       "killers": [
         "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
       ]
+    },
+    {
+      "id": "M-OA-LL-152",
+      "description": "RV-OA-LL round 21 point 8 (coordinator decision): a program search the gate holds back counts as a failed search (the waits grow up to a day)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                self._program_search_failures += not held\n",
+      "replace": "                self._program_search_failures += 1\n",
+      "killers": [
+        "tests/test_rrc_program_management.py::test_oa_ll_s53_a_program_search_the_gate_holds_back_is_no_failure"
+      ]
     }
   ]
 }

@@ -2952,7 +2952,7 @@ class BoschBuderusDataUpdateCoordinator(
         now, which reads the programs too. A discovery due only later (after
         a failed start or firmware discovery) does not hold it back. After a
         failed search it waits like the discovery recovery (5 min, 15 min,
-        1 h …)."""
+        1 h …); one a request gate held back is no failure."""
         if not self._program_search_wanted or self.rescan_state() in (
             "paused",
             "unavailable",
@@ -5885,15 +5885,16 @@ class BoschBuderusDataUpdateCoordinator(
             discovered = await self._async_discover_data_once(
                 announce=announce, fresh=fresh
             )
-        except BaseException:
+        except BaseException as err:
             if program_search:
                 # The programs were not read: the search a program command
-                # waits for is not lost.
+                # waits for is not lost; a hold is no failure (N22).
                 self._program_search_wanted = True
-                self._program_search_failures += 1
+                held = isinstance(err, DiscoveryHeld)
+                self._program_search_failures += not held
                 index = min(self._program_search_failures, len(RECOVERY_SCHEDULE))
-                self._program_search_retry_at = (
-                    monotonic() + RECOVERY_SCHEDULE[index - 1]
+                self._program_search_retry_at = monotonic() + (
+                    MIN_RECOVERY_GAP_SECONDS if held else RECOVERY_SCHEDULE[index - 1]
                 )
             if self._partial_shown:
                 # Nothing of it is a result: a new discovery starts from zero.
@@ -5901,8 +5902,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._rebuild_poll_groups()
             raise
         else:
-            self._program_search_failures = 0
-            self._program_search_retry_at = None
+            self._program_search_failures, self._program_search_retry_at = 0, None
             return discovered
         finally:
             self._partial_started = None
