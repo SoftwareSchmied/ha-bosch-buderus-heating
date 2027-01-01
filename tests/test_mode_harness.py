@@ -2205,6 +2205,128 @@ def test_a_local_single_entity_of_the_slow_scan_is_no_new_row() -> None:
     assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {other}"]}
 
 
+def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() -> None:
+    """ON-N4-S02: a row calculated from readings (its entity names them,
+    ``Register.made_from``) is a row of the slow local reads once the local
+    access read one of them first: no new row of P1 while the change ran, no
+    row a reload or new start adds while it settled (a reload reads at the
+    pace of the plant, the live entry only in its slow reads). A row made
+    from other paths, or without inputs it names, stays a finding."""
+    key = ("sensor", "000123:heatSources:calculated_primary_spread")
+    entity_id = "sensor.heating_primary_spread"
+    inputs = frozenset({"/heatSources/returnTemperature"})
+    made = replace(
+        _with_row(_register(), key, entity_id), made_from={entity_id: inputs}
+    )
+    plain = _with_row(_register(), key, entity_id)
+    e = _clean("L")
+    e.after = made
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    e.scanned = frozenset({"/system/x"})
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    e.scanned = inputs
+    assert transition_failures(e, checks=("P1",)) == {}
+    # The paths the chaos model gives as first read in its step.
+    e.scanned, e.gap_reads = frozenset(), inputs
+    assert transition_failures(e, checks=("P1",)) == {}
+    e.after = plain
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    # A reload and a new start.
+    e = _clean("OL")
+    e.reloaded = e.restarted = made
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/system/x"})
+    assert len(added_rows(e)) == 2
+    e.read_later = inputs
+    assert added_rows(e) == []
+    e.reloaded = e.restarted = plain
+    assert len(added_rows(e)) == 2
+    # Only a calculated row (CALCULATED): the entity of a path of its own
+    # stays a finding, though it names the path read first (a cloud path).
+    other = ("sensor", "000123:heatSources:returnTemperature")
+    e.reloaded = e.restarted = replace(
+        _with_row(_register(), other, entity_id), made_from={entity_id: inputs}
+    )
+    e.cloud_paths = inputs
+    assert len(added_rows(e)) == 2
+    # A part of a collection read first (no object while disabled): a row of
+    # the collection its unique ID names as its group, with the local access
+    # alone (L).
+    part = ("sensor", "000123:heatSources:emon:chConsumption:environmental_energy")
+    e = _clean("L")
+    e.reloaded = e.restarted = _with_row(_register(), part, "sensor.part")
+    e.read_later = frozenset({"/heatSources/emon/dhwConsumption"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatSources/emon/chConsumption"})
+    assert added_rows(e) == []
+    # A defrost row is made once the kind of the heat source is known: the
+    # heat pump type of any heat source (DERIVED_LOCAL_ROWS, a pattern).
+    defrost = ("binary_sensor", "000123:heatSources:calculated_defrost_active")
+    e = _clean("L")
+    e.reloaded = e.restarted = _with_row(_register(), defrost, "binary_sensor.d")
+    e.read_later = frozenset({"/heatSources/hs1/heatPumpTypeText"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatSources/hs3/heatPumpType"})
+    assert added_rows(e) == []
+
+
+# ON-N4 (RV-OA-LL round 19 (d)): readings only the local access gives under
+# the Open Web API (0f no. 26), by the end of their entity ID, and how long
+# the change from AL to OL is watched.
+ON_N4_LOCAL: Final = (
+    r"_current_modulation$",
+    r"_system_supply_temperature_t0$",
+    r"_heating_circuit_1_target_temperature$",
+    r"_hot_water_1_current_setpoint$",
+)
+ON_N4_MINUTES: Final = 90
+
+
+@pytest.mark.multiday
+@pytest.mark.timeout(900)
+async def test_on_n4_s01_local_values_stay_shown_after_al_to_ol(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """ON-N4-S01 (stage deep, marker multiday; RV-OA-LL round 19 (d)): after
+    AL -> OL the readings only the local access gives (ON_N4_LOCAL) show a
+    value in every minute of ON_N4_MINUTES, with every timer at its own test
+    time as on a running system: the local access reads them every minute
+    and a value stays valid three intervals (local_polling/inventory.py),
+    so none turns unavailable between two reads, and the view of the Open
+    Web API names the local access as their source. On the old bridge
+    (ordered=False) each was shown only some 3 min after a read: the pace of
+    the test bench, not of the product."""
+    harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(300, step=60)
+        shown = [state.entity_id for state in hass.states.async_all("sensor")]
+        entities = [
+            entity_id
+            for pattern in ON_N4_LOCAL
+            for entity_id in shown
+            if entity_id.startswith("sensor.heating_") and re.search(pattern, entity_id)
+        ]
+        assert len(entities) == len(ON_N4_LOCAL), entities
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        gaps: list[str] = []
+        for minute in range(1, ON_N4_MINUTES + 1):
+            await harness.advance(60, step=60)
+            gaps += [
+                f"m{minute} {entity_id}"
+                for entity_id in entities
+                if (state := hass.states.get(entity_id)) is None
+                or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            ]
+        assert not gaps, gaps[:20]
+        sources = {
+            entity_id: hass.states.get(entity_id).attributes.get("source")
+            for entity_id in entities
+        }
+        assert set(sources.values()) == {"local"}, sources
+
+
 def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() -> None:
     """OA-ON-2-S22 (ON-2-T, 0f no. 26): the cloud entity of a reading only the
     local access has (a paired reading the clouds do not offer) is a row of

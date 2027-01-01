@@ -777,6 +777,46 @@ async def test_the_gaps_of_long_sequences_still_fail(
     await _witness(hass, hass_storage, tmp_path, caplog, gap, machine)
 
 
+# ON-N4: the witness of the former gap (3b) (a new start of L after a long
+# sequence; deep[5] of MOD-04 reloads after it): with the chaos model settling
+# a reload or new start at the pace of the plant, the readings only the local
+# plant view gives have their objects again.
+SETTLED_3B: Final = (
+    "OL",
+    (
+        "remove_open_web_api",
+        "add_app",
+        "remove_app",
+        "add_app",
+        "outage_local",
+        "reload",
+        "outage_local",
+        "reload",
+        "restart",
+        "remove_app",
+        "restart",
+    ),
+)
+
+
+@pytest.mark.multiday
+@pytest.mark.timeout(SHRINK_LIMIT)
+async def test_on_n4_a_new_start_of_l_in_long_sequences_keeps_every_object(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """ON-N4 (stage deep, marker multiday): the former gap (3b) holds. Its
+    witness (SETTLED_3B) runs with every check of the stage deep and no gap
+    of its own: after the new start of L every switched-on entity is a real
+    object again (P10) and no value is lost (P1)."""
+    machine = type("HaChaosDeepWitness", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(runner, lambda: machine.replay(*SETTLED_3B))
+    finally:
+        _clear()
+    assert machine.examples >= 1
+
+
 async def _witness(
     hass, hass_storage, tmp_path, caplog, gap: Gap, kind: type[HaChaos]
 ) -> None:

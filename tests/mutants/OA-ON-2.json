@@ -738,8 +738,8 @@
       "id": "M-OA-ON-2-123",
       "description": "ON-2-T6 (MOD-04): a register the model builds anew (_strip) drops the paths and sources of the entities (P1 cannot tell a reading only the local access had)",
       "file": "tests/models/ha_chaos.py",
-      "search": "        register.devices,\n        {key: path for key, path in register.paths.items() if key not in entity_ids},\n        {key: kind for key, kind in register.sources.items() if key not in entity_ids},\n    )\n",
-      "replace": "        register.devices,\n    )\n",
+      "search": "        paths={\n            key: path for key, path in register.paths.items() if key not in entity_ids\n        },\n        sources={\n            key: kind for key, kind in register.sources.items() if key not in entity_ids\n        },\n",
+      "replace": "        paths={},\n        sources={},\n",
       "killers": [
         "tests/test_oa_on2_chaos_evidence.py::test_oa_on_2_s30_a_register_built_anew_keeps_paths_and_sources"
       ]

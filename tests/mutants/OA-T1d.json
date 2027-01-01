@@ -519,8 +519,8 @@
       "id": "M-OA-T1d-53",
       "description": "settle runs on the old bridge again: the readings of the local plant view are back only after 255 to 295 s",
       "file": "tests/helpers/mode_harness.py",
-      "search": "        self.bridge.ordered = ordered or self.ordered_settle\n",
-      "replace": "        self.bridge.ordered = ordered\n",
+      "search": "        self.bridge.ordered = True\n        try:\n            waited = await self._settle_steps(",
+      "replace": "        self.bridge.ordered = ordered\n        try:\n            waited = await self._settle_steps(",
       "killers": [
         "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
         "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
@@ -530,8 +530,8 @@
       "id": "M-OA-T1d-54",
       "description": "P10a no longer excuses the rows calculated from paths first read after the reload (DERIVED_LOCAL_ROWS)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "                key[1].endswith(end) and set(paths) & e.read_later\n",
-      "replace": "                False\n",
+      "search": "        and any(_names(path, read) for path in paths for read in reads)\n",
+      "replace": "        and False\n",
       "killers": [
         "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
         "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
@@ -747,6 +747,80 @@
       "killers": [
         "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
         "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-103",
+      "description": "ON-N4: P10a no longer excuses a row calculated from a reading a reload or new start read first (made_from_reads)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not made_from_reads(register, key, e.read_later)\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-104",
+      "description": "ON-N4: the register no longer keeps the readings of an entity (entity_use.entity_paths)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if inputs := entity_paths(entity):\n",
+      "replace": "        if inputs := frozenset():\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-105",
+      "description": "ON-N4: the chaos model drops the readings an entity is calculated from when it judges a step",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            for key, paths in register.made_from.items()\n",
+      "replace": "            for key, paths in {}.items()\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-106",
+      "description": "ON-N4: P1 no longer excuses a row calculated from a path the chaos model read first in its step (gap_reads)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not made_from_reads(e.after, key, e.scanned | e.gap_reads)\n",
+      "replace": "            and not made_from_reads(e.after, key, e.scanned)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[8]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-107",
+      "description": "ON-N4: a pattern of DERIVED_LOCAL_ROWS no longer names a path (the heat pump type of the defrost rows)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return path == read if isinstance(path, str) else path.fullmatch(read) is not None\n",
+      "replace": "    return path == read\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-108",
+      "description": "ON-N4 (product): a local reading stays valid one interval instead of three, so a value read every minute flickers",
+      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
+      "search": "            expired_at = observation.observed_monotonic + 3 * interval\n",
+      "replace": "            expired_at = observation.observed_monotonic + 1 * interval\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s01_local_values_stay_shown_after_al_to_ol"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-109",
+      "description": "ON-N4: a part of a reading no longer names the path of its group (_group_path: the rows of a collection read first after a new start)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    paths = (recorded,) if recorded else (_row_path(register, key), _group_path(key[1]))\n",
+      "replace": "    paths = (recorded,) if recorded else (_row_path(register, key), None)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
       ]
     }
   ]

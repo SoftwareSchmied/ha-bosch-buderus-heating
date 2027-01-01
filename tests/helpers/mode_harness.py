@@ -34,7 +34,7 @@ the evidence of a change with P1-P11 of plan 8.5 (a two-step way: the
 state in between with P1-P8, P10a the rows a reload adds); a change from
 an empty register fails ("nothing to check"). After a reload or restart
 the harness waits in steps of 5 s, each timer at its own test time (the
-chaos model keeps the old bridge there), until the mode's servers were
+chaos model too, ON-N4), until the mode's servers were
 asked again (``settle``); the hour after a change runs in steps of 60 s
 (steps of 600 s let chained stages wait for the next step, RV-OA-T1c W2).
 With a
@@ -88,7 +88,7 @@ from itertools import pairwise
 from pathlib import Path
 from time import monotonic
 from types import MappingProxyType
-from typing import Any, ClassVar, Final
+from typing import Any, Final
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -127,7 +127,18 @@ from custom_components.bosch_buderus_heating.configuration_management import (
     ConfigurationManagement,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.derived_defrost import (
+    ACTIVE_KEY,
+    COUNTER_KEYS,
+    EVENT_KEY,
+    LAST_KEY,
+)
+from custom_components.bosch_buderus_heating.derived_defrost import (
+    unique_id as defrost_unique_id,
+)
+from custom_components.bosch_buderus_heating.entity_use import entity_paths
 from custom_components.bosch_buderus_heating.flow_range import FLOW_RANGES
+from custom_components.bosch_buderus_heating.heat_source_kind import HEAT_PUMP_TYPE
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
 from custom_components.bosch_buderus_heating.local_pacing import LocalPassPacer
 from custom_components.bosch_buderus_heating.local_polling import (
@@ -292,19 +303,32 @@ CHECKS_BETWEEN: Final = ("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8")
 # type (a count without a unit, as a K40 sends it, OA-T1d-S32): a reload or
 # new start reads them at once.
 SLOW_LOCAL_ROWS: Final = (":heatSources:actualHeatDemand:values", ":numberOfStarts")
+# The part of the unique ID of a calculated row (translation key
+# calculated_*): made_from_reads judges only those (ON-N4).
+CALCULATED: Final = ":calculated_"
 # Rows calculated from local readings, by the end of their unique ID: the
 # paths they follow. A row whose path the local access reads first while a
 # reload or new start settles is no row the reload adds (added_rows), like a
 # local single entity of such a path: since settle reads at the pace of the
 # plant (ordered), a new start reads paths the live entry reads only later in
 # its slow reads (OA-T1d-N6; the flow sensor of the primary circuit also needs
-# the realistic unit of the local test plant, l/h, for its binary sensor).
-DERIVED_LOCAL_ROWS: Final[dict[str, tuple[str, ...]]] = {
+# the realistic unit of the local test plant, l/h, for its binary sensor). A
+# path or a pattern of paths (derived_late). The rows an entity names its
+# readings for come from the entity itself (made_from_reads, ON-N4).
+DERIVED_LOCAL_ROWS: Final[dict[str, tuple[str | re.Pattern[str], ...]]] = {
     **{f":{flow.key}": flow.paths for flow in FLOW_RANGES},
     ":heatSources:calculated_supply_overshoot": ("/heatSources/currentSupplySetpoint",),
     # The heat generator sensor of a known plant kind (the system type a K40
     # sends as text, ON-N5 stage 2; heat_generator_sensor.plant_ready).
     ":heat_generator": (SYSTEM_TYPE_PATH,),
+    # The defrost rows of an air heat pump: made once the kind of its heat
+    # source is known (derived_defrost.track_defrost_entities; the heat pump
+    # type decides first, heat_source_kind.classify). Since a new start
+    # settles ordered (ON-N4) it reads the type the live entry reads late.
+    **{
+        defrost_unique_id("", key): (HEAT_PUMP_TYPE,)
+        for key in (ACTIVE_KEY, EVENT_KEY, LAST_KEY, *COUNTER_KEYS)
+    },
 }
 
 
@@ -789,10 +813,6 @@ class ModeHarness:
     with ordered=True), and a value with an interval of 60 s ages out
     between two reads (the heat demand turns unavailable now and then, it
     never does with ordered=True; OA-T1d-N4, RV-OA-T1d round 4 KL-R4-1)."""
-
-    # settle() runs ordered (each timer at its own test time) whatever the
-    # bridge does otherwise; False keeps the old bridge there too.
-    ordered_settle: ClassVar[bool] = True
 
     def __init__(
         self,
@@ -1726,8 +1746,11 @@ class ModeHarness:
         # the stand-ins of the local plant view were back only after 255 to
         # 295 of the 300 s (RESTART_LIMIT), which made each half of P10 of
         # T06 and T17 take 14 to 19 s (TL-20; OA-T1d-N6). Ordered they are
-        # back after 10 to 15 s, as on a running system.
-        self.bridge.ordered = ordered or self.ordered_settle
+        # back after 10 to 15 s, as on a running system. The chaos model
+        # settles so as well (ON-N4): on the old bridge a new start of L read
+        # the readings only the local plant view gives one path per step, and
+        # they had no object yet after the settle (the former gap (3b)).
+        self.bridge.ordered = True
         try:
             waited = await self._settle_steps(since, real, servers)
         finally:
@@ -1860,6 +1883,9 @@ class Register:
     # names (``local``/``cloud``, a paired reading beside a local access).
     paths: Mapping[str, str] = field(default_factory=dict)
     sources: Mapping[str, str] = field(default_factory=dict)
+    # ON-N4: per entity the readings it reads, its own and those it combines,
+    # as the product names them (entity_use.entity_paths; made_from_reads).
+    made_from: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def entity_ids(self) -> dict[tuple[str, str], str]:
         return {key: row["entity_id"] for key, row in self.entities.items()}
@@ -1886,10 +1912,14 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
     states: dict[str, Mapping[str, Any]] = {}
     paths: dict[str, str] = {}
     sources: dict[str, str] = {}
+    made_from: dict[str, frozenset[str]] = {}
     for item in er.async_entries_for_config_entry(entities, entry_id):
-        description = getattr(objects.get(item.entity_id), "entity_description", None)
+        entity = objects.get(item.entity_id)
+        description = getattr(entity, "entity_description", None)
         if isinstance(path := getattr(description, "resource_path", None), str):
             paths[item.entity_id] = path
+        if inputs := entity_paths(entity):
+            made_from[item.entity_id] = inputs
         rows[(item.domain, item.unique_id)] = {
             "entity_id": item.entity_id,
             "name": item.name,
@@ -1909,8 +1939,7 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
                 "device_class": state.attributes.get("device_class"),
                 "restored": state.attributes.get("restored") is True,
                 # A stand-in without a source (plan 3.16, OA-11a).
-                "sourceless": getattr(objects.get(item.entity_id), "sourceless", False)
-                is True,
+                "sourceless": getattr(entity, "sourceless", False) is True,
             }
             if isinstance(source := state.attributes.get("source"), str):
                 sources[item.entity_id] = source
@@ -1918,7 +1947,7 @@ def capture(hass: HomeAssistant, entry_id: str) -> Register:
         _identifiers(device): {name: getattr(device, name) for name in DEVICE_FACTS}
         for device in dr.async_entries_for_config_entry(devices, entry_id)
     }
-    return Register(rows, states, facts, paths, sources)
+    return Register(rows, states, facts, paths, sources, made_from)
 
 
 def _closing(task: asyncio.Task[Any]) -> bool:
@@ -2263,11 +2292,17 @@ def p1(e: TransitionEvidence, named: Named) -> list[str]:
         # on after the start of the harness, OA-11a-S09).
         # ON-2 (0f no. 26): so is the cloud entity of a reading only the
         # local access has (``local_gap``), made once it read the path.
+        # ON-N4: and a row calculated from a path the local access read first
+        # in the step (made_from_reads, derived_late; the chaos model gives
+        # those paths as ``gap_reads``): a new start reads in order and the
+        # live entry then reads paths it had not read in its slow reads.
         found += [
             f"new: {key}"
             for key in sorted(after - before)
             if _local_path(key[1]) not in e.scanned
             and not local_gap(e, e.after, key, e.gap_reads)
+            and not made_from_reads(e.after, key, e.scanned | e.gap_reads)
+            and not derived_late(key, e.scanned | e.gap_reads)
             and not named.adds(key)
         ]
     found += [f"no object: {entity_id}" for entity_id in _placeholders(e.after)]
@@ -2406,17 +2441,33 @@ def local_gap(
     plant view, a counter too) or a recordings sensor of a recording only the
     local access has (ON-N5: the local test plant answers valid series and
     counters of parts), and its path is one of ``reads``: a row of the slow
-    local reads, like a local single entity of such a path."""
+    local reads, like a local single entity of such a path. ON-N4: a part of
+    a reading (an energy part, a calculated value of the path) is a row of
+    the path its unique ID names as its group (_group_path)."""
     recorded = _recorded_path(key[1])
-    path = recorded or _row_path(register, key)
-    return (
+    paths = (recorded,) if recorded else (_row_path(register, key), _group_path(key[1]))
+    return any(
         path is not None
         and path in reads
         and path not in e.cloud_paths
         and (
             recorded is not None or CLOUD_OF.get(e.mode, "") is None or fills_gap(path)
         )
+        for path in paths
     )
+
+
+def _group_path(unique_id: str) -> str | None:
+    """The path a part of a reading names as its group: its unique ID starts
+    with the key of the path, the part follows (an energy part such as the
+    environmental energy, a calculated value of the path such as the boiler
+    efficiency; managed_open_web_api.CALCULATED_FROM); None for a local
+    single entity or a recording."""
+    _gateway, sep, rest = unique_id.partition(":")
+    group, part, _name = rest.rpartition(":")
+    if not sep or not part or rest.startswith(("local_only:", "recordings:")):
+        return None
+    return "/" + group.replace(":", "/")
 
 
 def _fed_locally(e: TransitionEvidence, entity_id: str) -> bool:
@@ -2766,6 +2817,38 @@ def local_scan(key: tuple[str, str], added: set[tuple[str, str]]) -> bool:
     )
 
 
+def derived_late(key: tuple[str, str], reads: frozenset[str]) -> bool:
+    """The row is calculated from a path first read in ``reads`` as
+    DERIVED_LOCAL_ROWS names it (the path itself or a pattern of paths)."""
+    return any(
+        key[1].endswith(end)
+        and any(_names(path, read) for path in paths for read in reads)
+        for end, paths in DERIVED_LOCAL_ROWS.items()
+    )
+
+
+def _names(path: str | re.Pattern[str], read: str) -> bool:
+    return path == read if isinstance(path, str) else path.fullmatch(read) is not None
+
+
+def made_from_reads(
+    register: Register, key: tuple[str, str], reads: frozenset[str]
+) -> bool:
+    """ON-N4: the row is a calculated one (CALCULATED) of a reading the
+    local access read first in ``reads`` (its entity names it,
+    ``Register.made_from``): a row of the slow local reads like a local
+    single entity of such a path. The live entry adds it once its slow reads
+    reach that path; a reload or new start, which reads at the pace of the
+    plant, adds it at once (the calculated spread, overshoot and boiler
+    efficiency rows, MOD-04 with the chaos model settling ordered)."""
+    entity_id = register.entities.get(key, {}).get("entity_id")
+    return (
+        CALCULATED in key[1]
+        and entity_id is not None
+        and not register.made_from.get(entity_id, frozenset()).isdisjoint(reads)
+    )
+
+
 def _local_path(unique_id: str) -> str | None:
     """The path of a local single entity (None: another entity)."""
     _gateway, part, rest = unique_id.partition(":local_only:")
@@ -2777,7 +2860,7 @@ def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
     before the reload (``live``, else the one after the change), less the
     local single entities of paths first read after the reload began (the
     live entry reads them at the same time, ``read_later``) and the rows
-    calculated from such paths (DERIVED_LOCAL_ROWS); with a local
+    calculated from such paths (DERIVED_LOCAL_ROWS, made_from_reads); with a local
     access at the end, without those of the slow local reads unless
     ``scan``."""
     found = []
@@ -2790,10 +2873,8 @@ def added_rows(e: TransitionEvidence, *, scan: bool = False) -> list[str]:
             for key in register.entities.keys() - live.entities.keys()
             if _local_path(key[1]) not in e.read_later
             and not local_gap(e, register, key, e.read_later)
-            and not any(
-                key[1].endswith(end) and set(paths) & e.read_later
-                for end, paths in DERIVED_LOCAL_ROWS.items()
-            )
+            and not derived_late(key, e.read_later)
+            and not made_from_reads(register, key, e.read_later)
         }
         if "L" in e.mode and not scan:
             added = {key for key in added if not local_scan(key, added)}

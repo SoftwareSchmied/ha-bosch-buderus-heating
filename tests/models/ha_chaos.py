@@ -524,41 +524,9 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"(reached None, expected open_web_api"
         r"|no service call checked for open_web_api)$",
     ),
-    # (3b) The same limit after a reload of L (ON-N1, formerly part of B4):
-    # the local plant view reads the operating status of the circuits and the
-    # readings only it gives again one path per step, so after a second reload
-    # they have no object yet (P10). The ordered bridge shows them throughout
-    # (measured ON-N1: A, add_local, remove_app, reload, reload). ON-N5: with
-    # the answers of the real decoder the former witness (... remove_app,
-    # reload, reload) passes; the same limit shows after a new start of L
-    # (deep mod_04[5], the witness below).
-    Gap(
-        check="P10",
-        owner="OA-T1d",
-        why="limit of the old bridge: after a reload of L the local plant view"
-        " reads the operating status and the readings only it gives late",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "remove_app",
-                "add_app",
-                "outage_local",
-                "reload",
-                "outage_local",
-                "reload",
-                "restart",
-                "remove_app",
-                "restart",
-            ),
-        ),
-        starts=frozenset({"L"}),
-        pattern=r"^(reload|restart): no object \[('sensor\.\w+_(operating_status"
-        r"|current_modulation|system_supply_temperature)'(, )?)+\]$",
-        deep=True,
-    ),
-    # (3a) The same limit after an outage of the local access in OL: the
+    # (3a) The limit of the old bridge after an outage of the local access in
+    # OL (the steps keep the old bridge; a reload or new start settles
+    # ordered since ON-N4, which settled the former gap (3b)): the
     # readings only it gives (0f no. 26) are read again one path per step,
     # so 7 min after its return they are still without a value (measured
     # ON-3: old bridge back after 13 min and gone again, ordered after 2 min
@@ -766,14 +734,6 @@ class RecordTimes(logging.Handler):
 class ChaosHarness(ModeHarness):
     """The mode harness with outages of its servers and the evidence of one
     step of any kind (``observe``)."""
-
-    # A new start settles on the old bridge as every other part of a step:
-    # ordered, it read every path of the local plant within seconds while the
-    # live entry before and the hour after read about one path per step, and
-    # the sequences then judged the end of the slow reads against the start
-    # of a fast one (OA-T1d-N6: derived rows added by a reload, the readings
-    # the app plant lacks after add_app; ModeHarness.change keeps it ordered).
-    ordered_settle: ClassVar[bool] = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -1031,16 +991,29 @@ def _fire_due_pass(pacer: Any) -> None:
 def _strip(register: Register | None, entity_ids: set[str]) -> Register | None:
     if register is None:
         return None
-    return Register(
-        {
+    # Every field per entity without those entities, the others as they are
+    # (replace: a new field of the register keeps its rows, ON-N4 made_from).
+    return replace(
+        register,
+        entities={
             key: row
             for key, row in register.entities.items()
             if row["entity_id"] not in entity_ids
         },
-        {key: row for key, row in register.states.items() if key not in entity_ids},
-        register.devices,
-        {key: path for key, path in register.paths.items() if key not in entity_ids},
-        {key: kind for key, kind in register.sources.items() if key not in entity_ids},
+        states={
+            key: row for key, row in register.states.items() if key not in entity_ids
+        },
+        paths={
+            key: path for key, path in register.paths.items() if key not in entity_ids
+        },
+        sources={
+            key: kind for key, kind in register.sources.items() if key not in entity_ids
+        },
+        made_from={
+            key: paths
+            for key, paths in register.made_from.items()
+            if key not in entity_ids
+        },
     )
 
 
