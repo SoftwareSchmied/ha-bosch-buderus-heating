@@ -1481,6 +1481,12 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         self._names_open = roots
         waiting = {path for path in resources if waits_for_names(path, roots)}
         if waiting:
+            # R6 (rare): a registered entity keeps its object and its entity
+            # ID, but its shown name counts the heat sources shown, not the
+            # held ones: with a new heat source held it can read "Heat pump"
+            # instead of "Heat generator" until its next build (a new start,
+            # ``_reconcile``). Counting held paths in the names would be a
+            # second rule (P8).
             waiting.difference_update(
                 registered_paths(
                     self.hass,

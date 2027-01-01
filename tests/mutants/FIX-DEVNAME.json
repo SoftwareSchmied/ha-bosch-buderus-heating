@@ -1,6 +1,6 @@
 {
   "package": "FIX-DEVNAME",
-  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open. Applied only to a private copy, never to the repository.",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row. Applied only to a private copy, never to the repository.",
   "mutants": [
     {
       "id": "M-FIX-DEVNAME-1",
@@ -73,6 +73,26 @@
         "tests/test_dev_name_facts.py::test_owa_local_only_sensors_wait_for_the_facts_of_their_names"
       ],
       "note": "a local-only sensor of the heat sources is named while the Open Web API left the facts of its name open (\"Heat generator\" instead of \"Heat pump\")"
+    },
+    {
+      "id": "M-FIX-DEVNAME-8",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        super().start_from_inventory(\n            self._hold_for_names(\n                {\n                    path: resource\n                    for path, resource in resources.items()\n                    if path in registered or (offers(path) and path not in refused)\n                }\n            ),\n",
+      "replace": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path in registered or (offers(path) and path not in refused)\n            },\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_a_start_from_the_inventory_holds_while_the_facts_are_open"
+      ],
+      "note": "a new start from the stored inventory while the facts are open gives the new paths of the heat sources their objects at once (names without the facts)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-9",
+      "file": "custom_components/bosch_buderus_heating/sensor.py",
+      "search": "            entity = BoschBuderusSensor(coordinator, description)\n            if waits(entity):\n                continue  # added once the plant model has its result\n            seen.add(description.unique_key)\n",
+      "replace": "            entity = BoschBuderusSensor(coordinator, description)\n            seen.add(description.unique_key)\n            if waits(entity):\n                continue  # added once the plant model has its result\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_model_holds_a_reading_found_while_it_reads"
+      ],
+      "note": "a collection an update brings while the plant model reads its row is marked seen and never comes"
     }
   ]
 }
