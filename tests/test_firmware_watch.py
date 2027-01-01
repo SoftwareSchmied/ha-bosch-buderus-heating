@@ -596,6 +596,32 @@ async def test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred(
     assert fresh[0] is True and len(fresh) > 2 and not any(fresh[1:]), fresh
 
 
+@pytest.mark.parametrize("held", [True, False], ids=["held", "failed"])
+async def test_oa_ll_s54_a_held_discovery_leaves_its_cycle_to_the_reads(
+    hass: HomeAssistant, clock: Clock, held: bool
+) -> None:
+    """OA-LL-S54 (RV-OA-LL round 21 A-N22-1; P1): while a request gate holds
+    the discovery after a firmware change back, it asks the gate every 5
+    minutes, and each of these cycles still reads as usual (the hold does
+    not push the reads out). The counter-check: a discovery that fails for
+    real still takes the place of the reads of its cycle."""
+    cloud = Cloud(plant())
+    coordinator = _coordinator(hass, cloud)
+    await coordinator.async_refresh()
+    cloud.tree = with_new_part("5.31")
+    cloud.request_errors["/gateway"] = holding(held)
+    clock.now += 15 * 60
+    await coordinator.async_refresh()  # the change is seen
+    read = []
+    for _ in range(30):
+        clock.now += STEP
+        before = cloud.requested(MODULATION)
+        await coordinator.async_refresh()
+        read.append(cloud.requested(MODULATION) - before)
+    assert cloud.requested("/gateway") > 1
+    assert (0 not in read) is held, read
+
+
 async def _respond(client, result):
     client.calls.append(result.request)
     return result

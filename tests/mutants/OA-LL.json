@@ -1705,6 +1705,16 @@
       "killers": [
         "tests/test_rrc_program_management.py::test_oa_ll_s53_a_program_search_the_gate_holds_back_is_no_failure"
       ]
+    },
+    {
+      "id": "M-OA-LL-153",
+      "description": "RV-OA-LL round 21 A-N22-1: a discovery the gate holds back takes the place of the reads of its cycle (every 5 minutes a cycle without reads)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                        with suppress(DiscoveryHeld):\n                            snapshots, discovery_cycle = await discover(), True\n",
+      "replace": "                        discovery_cycle = True\n                        try:\n                            snapshots = await discover()\n                        except DiscoveryHeld:\n                            snapshots = dict(self.data or {})\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s54_a_held_discovery_leaves_its_cycle_to_the_reads"
+      ]
     }
   ]
 }
