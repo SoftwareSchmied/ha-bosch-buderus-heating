@@ -223,6 +223,9 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
     assert "/heatSources/returnTemperature" in paired
     assert "/heatingCircuits/hc1/operationMode" not in paired
     assert set(local.answers) == paired
+    # The identity paths count as answered as well (the hours of OA-P-02).
+    assert all(map(local.answers_path, IDENTITY_PATHS | paired))
+    assert not local.answers_path("/heatingCircuits/hc1/operationMode")
     client = local.client(SteadyClock())(CONTEXT, None, None)
     found = await client.read(request_for_path("/heatSources/returnTemperature"))
     document = plant.documents["/heatSources/returnTemperature"]

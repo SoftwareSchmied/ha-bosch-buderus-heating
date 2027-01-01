@@ -237,6 +237,24 @@ def test_oa_on_2_s07_only_a_view_handed_over_is_carried() -> None:
     assert new._carried_ends == {MOD: AT + timedelta(minutes=5)}
 
 
+def test_on_n4_s04_a_view_handed_over_carries_its_local_single_entities() -> None:
+    """ON-N4-S04 (P3, P4; K-4): the new source takes over the local single
+    entities the view that hands over built, with their form, so it builds
+    them as well while no reading of them is current; a view that does not
+    hand over, or one of another gateway, gives none."""
+    form = object()
+    previous = _coordinator(local_only_forms={NOT_PAIRED: form})
+    new = _coordinator()
+    new.carry_over(previous)
+    assert dict(new.carried_local_only) == {}
+    previous.hand_over()
+    other = _coordinator(gateway=SimpleNamespace(gateway_id="other"))
+    other.carry_over(previous)
+    assert dict(other.carried_local_only) == {}
+    new.carry_over(previous)
+    assert dict(new.carried_local_only) == {NOT_PAIRED: form}
+
+
 def test_oa_on_2_s08_a_view_that_hands_over_takes_no_change() -> None:
     """OA-ON-2-S08 (P5, INV-28, plan 8.5 P9): the view of the old cloud
     shows its controls until the next source publishes, but a change is

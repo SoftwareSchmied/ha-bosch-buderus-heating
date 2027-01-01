@@ -680,7 +680,7 @@ def answered_reads(local: PairedLocal, since: float = 0.0) -> int:
     return sum(
         1
         for request, at in zip(local.reads, local.read_times, strict=True)
-        if at >= since and request.path in local.answers
+        if at >= since and local.answers_path(request.path)
     )
 
 
@@ -878,7 +878,7 @@ def steady_rate(local: PairedLocal, start: float) -> tuple[float, list[int]]:
         index = int((at - start) // HOUR)
         if 0 <= index < LOCAL_HOURS:
             hourly[index].append(request.path)
-    answered = [sum(path in local.answers for path in hour) for hour in hourly]
+    answered = [sum(local.answers_path(path) for path in hour) for hour in hourly]
     steady = [
         count
         for index, (count, hour) in enumerate(zip(answered, hourly, strict=True))

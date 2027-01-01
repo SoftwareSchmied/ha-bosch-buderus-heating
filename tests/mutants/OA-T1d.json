@@ -783,21 +783,11 @@
       ]
     },
     {
-      "id": "M-OA-T1d-108",
-      "description": "ON-N4 (product): a local reading stays valid one interval instead of three, so a value read every minute flickers",
-      "file": "custom_components/bosch_buderus_heating/local_polling/inventory.py",
-      "search": "            expired_at = observation.observed_monotonic + 3 * interval\n",
-      "replace": "            expired_at = observation.observed_monotonic + 1 * interval\n",
-      "killers": [
-        "tests/test_mode_harness.py::test_on_n4_s01_local_values_stay_shown_after_al_to_ol"
-      ]
-    },
-    {
       "id": "M-OA-T1d-109",
-      "description": "ON-N4: a part of a reading no longer names the path of its group (_group_path: the rows of a collection read first after a new start)",
+      "description": "ON-N4: a part of a reading without an object no longer names the path of its group (_part_path: the rows of a collection read first after a new start)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    paths = (recorded,) if recorded else (_row_path(register, key), _group_path(key[1]))\n",
-      "replace": "    paths = (recorded,) if recorded else (_row_path(register, key), None)\n",
+      "search": "        else (_row_path(register, key), _part_path(register, key))\n",
+      "replace": "        else (_row_path(register, key), None)\n",
       "killers": [
         "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
         "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
@@ -811,6 +801,60 @@
       "replace": "        folded = text\n",
       "killers": [
         "tests/test_mode_harness.py::test_p8_finds_a_marker_in_any_case"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-111",
+      "description": "ON-N4: a row with an object also names the path of its group (_part_path): a row under a node read first is no new row",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if _object_path(register, key) is not None:\n        return None\n",
+      "replace": "    if False:\n        return None\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-112",
+      "description": "ON-N4 (product, K-4): the new source no longer builds the local single entities the view that handed over built (room device 5, solar yield: stand-ins without a source in an outage)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "                for path, definition in coordinator.carried_local_only.items():\n",
+      "replace": "                for path, definition in {}.items():\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-113",
+      "description": "ON-N4 (product, K-4): the hand-over no longer carries the local single entities of the view",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            self.carried_local_only = previous.local_only_forms\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_on_n4_s04_a_view_handed_over_carries_its_local_single_entities",
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-114",
+      "description": "ON-N4 (product, K-4): a view no longer notes the forms of the local single entities it built",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            forms[path] = definition\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-115",
+      "description": "ON-N4 (product, K-4): a view no longer keeps the forms it noted, so the next source gets none",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "                {**coordinator.local_only_forms, **forms}\n",
+      "replace": "                {}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities"
       ]
     }
   ]

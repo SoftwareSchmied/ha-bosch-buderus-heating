@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 from functools import partial
 from time import monotonic
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol, cast
 
 from homeassistant.components.sensor import (
@@ -637,8 +638,15 @@ def track_local_only_sensors(
             # BA-2: no active source of the plant delivers such a path; D19:
             # an entity kept for a path the cloud offers shows its reading.
             return
+        additions: list[SensorEntity] = []
+        forms: dict[str, LocalOnlyDefinition] = {}
+
+        def build(path: str, definition: LocalOnlyDefinition) -> None:
+            seen.add(path)
+            forms[path] = definition
+            additions.append(BoschBuderusLocalOnlySensor(coordinator, path, definition))
+
         with selection.update_pass():
-            additions: list[SensorEntity] = []
             observations = selection.local_only_observations() if local else {}
             # ON-N3: with a local access, a registered local single entity of
             # a fixed form is its object at once, unavailable until its
@@ -662,10 +670,7 @@ def track_local_only_sensors(
                     ) is not None and not _waits_for_names(
                         coordinator, path, definition, at_start
                     ):
-                        seen.add(path)
-                        additions.append(
-                            BoschBuderusLocalOnlySensor(coordinator, path, definition)
-                        )
+                        build(path, definition)
                     continue
                 from .local_plant_view import local_sensor
 
@@ -683,13 +688,27 @@ def track_local_only_sensors(
                     coordinator, path, sensor.definition, at_start
                 ):
                     continue
-                seen.add(path)
-                additions.append(
-                    BoschBuderusLocalOnlySensor(coordinator, path, sensor.definition)
-                )
+                build(path, sensor.definition)
+            if local:
+                # ON-N4 (K-4): a local single entity the view that handed over
+                # built stays an object of its source while its reading is
+                # not current (between two reads): built with its form.
+                for path, definition in coordinator.carried_local_only.items():
+                    if path in seen or (
+                        path in coordinator.resources
+                        and not keeps_local_entity(coordinator, path)
+                    ):
+                        continue
+                    build(path, definition)
             if not date_added and seen >= INSTALLATION_DATE_PATHS:
                 date_added.append(True)
                 additions.append(BoschBuderusInstallationDateSensor(coordinator))
+        if forms:
+            # ON-N4 (K-4): what a next source of the binding takes over
+            # (managed_pointt.carry_over); replaced, never changed in place.
+            coordinator.local_only_forms = MappingProxyType(
+                {**coordinator.local_only_forms, **forms}
+            )
         # A path the cloud offers later (for example after a new discovery):
         # its cloud entity takes over; the entry is handed over when that is
         # unambiguous (8C-c); one nobody uses goes as before, one in use

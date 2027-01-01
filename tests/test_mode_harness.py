@@ -25,6 +25,7 @@ import weakref
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
+from http import HTTPStatus
 from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
 from unittest.mock import patch
@@ -32,7 +33,8 @@ from unittest.mock import patch
 import aiohttp
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
@@ -64,7 +66,11 @@ from custom_components.bosch_buderus_heating.local_api.catalog import (
 from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
 from custom_components.bosch_buderus_heating.local_api.errors import Problem
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
+from custom_components.bosch_buderus_heating.local_only_sensor import (
+    BoschBuderusLocalOnlySensor,
+)
 from custom_components.bosch_buderus_heating.local_read import ReadState
+from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
@@ -940,9 +946,10 @@ def test_the_found_rows_name_real_checks_and_rows() -> None:
 # as the registry row offers it), and every finding of their checks fails.
 # The kinds of findings they had once (OA-T1d-S03, S04: FOUND_WITH_SOURCE)
 # were settled one by one (ON-3: no_source, named_added and the lists of the
-# table; ON-2; OA-LL-N11; OA-T1d-S32; ON-N3 the last, the hot gas temperature
-# of T19), so the kinds went with their mechanism (ON-N3-FIX, P8). The gaps
-# the model knows are its strict xfails (MODEL_FOUND, tests/models/ha_chaos.py).
+# table; ON-2; OA-LL-N11; OA-T1d-S32; ON-N3 and ON-N4 the last, the hot gas
+# temperature of T19: K-4, managed_pointt.carry_over, local_only_forms), so
+# the kinds went with their mechanism (ON-N3-FIX, P8). The gaps the model
+# knows are its strict xfails (MODEL_FOUND, tests/models/ha_chaos.py).
 
 
 def _two_steps(t) -> bool:
@@ -2055,6 +2062,17 @@ def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() ->
     assert len(added_rows(e)) == 2
     e.read_later = frozenset({"/heatSources/emon/chConsumption"})
     assert added_rows(e) == []
+    # A row with an object is a row of its object's path alone: the node of
+    # its group read first makes no row of it (a setpoint of a circuit).
+    setpoint = ("sensor", "000123:heatingCircuits:hc3:currentRoomSetpoint")
+    e.reloaded = e.restarted = replace(
+        _with_row(_register(), setpoint, "sensor.setpoint"),
+        paths={"sensor.setpoint": "/heatingCircuits/hc3/currentRoomSetpoint"},
+    )
+    e.read_later = frozenset({"/heatingCircuits/hc3"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatingCircuits/hc3/currentRoomSetpoint"})
+    assert added_rows(e) == []
     # A defrost row is made once the kind of the heat source is known: the
     # heat pump type of any heat source (DERIVED_LOCAL_ROWS, a pattern).
     defrost = ("binary_sensor", "000123:heatSources:calculated_defrost_active")
@@ -2121,6 +2139,58 @@ async def test_on_n4_s01_local_values_stay_shown_after_al_to_ol(
             for entity_id in entities
         }
         assert set(sources.values()) == {"local"}, sources
+
+
+# ON-N4-S03: the time the local access has to build its local single entities
+# in OL, and how long the new source of the binding is watched.
+ON_N4_SCAN_SECONDS: Final = 300
+ON_N4_NEW_SOURCE_SECONDS: Final = 60
+ON_N4_STEP_SECONDS: Final = 10
+# As many failed answers as the new source can ask for in that time.
+ON_N4_DOWN_ANSWERS: Final = 100_000
+
+
+async def test_on_n4_s03_a_new_source_keeps_the_local_single_entities(
+    hass, enable_custom_integrations, hass_storage, tmp_path, monkeypatch
+) -> None:
+    """ON-N4-S03 (P3, P4; K-4): the source of the Open Web API starts anew
+    for a new read plan (REBUILD_LOCAL_READINGS) while the cloud fails and no
+    reading of the local single entities is current (between two reads):
+    the new source builds them again as objects of their source, as long as
+    the local access runs. They were stand-ins without a source (the chaos
+    model: OL, restart, outage of the Open Web API, room device 5 and the
+    solar yield)."""
+    harness = mode_harness(hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(ON_N4_SCAN_SECONDS, step=ON_N4_STEP_SECONDS)
+        local = _local_single_objects(hass)
+        assert local
+        old = {entity.coordinator for entity in local.values()}
+        assert len(old) == 1
+        (coordinator,) = old
+        harness.simulator.status_next = [
+            HTTPStatus.SERVICE_UNAVAILABLE
+        ] * ON_N4_DOWN_ANSWERS
+        monkeypatch.setattr(LocalSelection, "local_only_observations", lambda _: {})
+        assert coordinator._owa_source.rebuild_read_plan(
+            managed_open_web_api.REBUILD_LOCAL_READINGS
+        )
+        await harness.advance(ON_N4_NEW_SOURCE_SECONDS, step=ON_N4_STEP_SECONDS)
+        now = _local_single_objects(hass)
+        assert set(now) == set(local), sorted(set(local) - set(now))
+        assert not [e for e, entity in now.items() if entity.coordinator is coordinator]
+        assert not [e for e, entity in now.items() if entity.sourceless]
+
+
+def _local_single_objects(hass: HomeAssistant) -> dict[str, Any]:
+    """The local single entities (their objects) by entity ID."""
+    return {
+        entity_id: entity
+        for platform in entity_platform.async_get_platforms(hass, DOMAIN)
+        for entity_id, entity in platform.entities.items()
+        if isinstance(entity, BoschBuderusLocalOnlySensor)
+    }
 
 
 def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() -> None:
@@ -2308,7 +2378,8 @@ def test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows() -> None:
     local test plant answers valid series since ON-N5) and, with the local
     access alone (L: the local plant view serves every reading), a counter
     (a counter of parts since ON-N5), also a part a disabled entity without
-    an object shows (the pool starts): the counter its identity names. Under
+    an object shows (the pool starts): the counter its unique ID names as
+    the group of the part (_part_path, ON-N4). Under
     a cloud the counter stays a new row (counters take no part in the gap
     fill, 0f no. 26), and so does every row of a path not read in the
     step."""

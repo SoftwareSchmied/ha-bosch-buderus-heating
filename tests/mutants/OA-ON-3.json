@@ -294,10 +294,10 @@
     },
     {
       "id": "M-OA-ON-3-30",
-      "description": "ON-N5: P1 takes a part of a start counter whose disabled entity has no object (the pool starts) by the path its unique ID spells again, not by the counter its identity names, so it is a new row although the local access read the counter in the step",
+      "description": "ON-N5: P1 takes a part of a start counter whose disabled entity has no object (the pool starts) by the path its unique ID spells again, not by the counter it names as the group of the part (_part_path, ON-N4), so it is a new row although the local access read the counter in the step",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    counter = registered_start_counter_path(key[1], gateway)\n",
-      "replace": "    counter = None\n",
+      "search": "    return \"/\" + group.replace(\":\", \"/\")\n",
+      "replace": "    return \"/\" + rest.replace(\":\", \"/\")\n",
       "killers": [
         "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
       ]

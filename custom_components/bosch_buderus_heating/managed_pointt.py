@@ -628,6 +628,8 @@ class ManagedPointTCoordinator(
                 end = limit if validity is None else snapshot.last_success + validity
                 carried[path], ends[path] = snapshot, min(end, limit)
             self._carried, self._carried_ends = carried, ends
+            # ON-N4 (K-4): the local single entities that view built.
+            self.carried_local_only = previous.local_only_forms
 
     def _carried_shown(
         self, path: str, carried: ResourceSnapshot, now: datetime
