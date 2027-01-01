@@ -171,7 +171,6 @@ def _coordinator(**attributes: Any) -> Any:
         "data": {},
         "local_selection": None,
         "_remove_local_listener": None,
-        "local_only_forms": {},
     }
     for name, value in {**defaults, **attributes}.items():
         setattr(coordinator, name, value)
