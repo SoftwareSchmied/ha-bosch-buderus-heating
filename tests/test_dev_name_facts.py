@@ -351,13 +351,12 @@ class _Discovery:
         return self._open
 
 
-async def _owa_exposures(
+def _owa_coordinator(
     hass: HomeAssistant,
     runs: list[tuple[dict[str, Resource], tuple[str, ...]]],
     registered: tuple[str, ...] = (),
     form: str = "path",
-) -> tuple[list[dict[str, Resource]], Any]:
-    """What the coordinator shows after the first run and each search."""
+) -> Any:
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     _register(hass, entry, *registered, form=form)
@@ -370,6 +369,17 @@ async def _owa_exposures(
     )
     coordinator._plan_after_discovery = lambda _resources, _shape: None
     coordinator._discovery = _Discovery(runs)
+    return coordinator
+
+
+async def _owa_exposures(
+    hass: HomeAssistant,
+    runs: list[tuple[dict[str, Resource], tuple[str, ...]]],
+    registered: tuple[str, ...] = (),
+    form: str = "path",
+) -> tuple[list[dict[str, Resource]], Any]:
+    """What the coordinator shows after the first run and each search."""
+    coordinator = _owa_coordinator(hass, runs, registered, form)
     shown: dict[str, Resource] = {}
     exposures = []
     for number in range(len(runs)):
@@ -469,6 +479,39 @@ async def test_owa_a_registered_entity_keeps_its_object(
     assert CENTRAL in exposures[0]
     assert starts(1) not in exposures[0]
     assert exposures[-1].keys() == _owa_tree("heat_pump").keys()
+
+
+async def test_owa_a_start_from_the_inventory_holds_while_the_facts_are_open(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The progress of the discovery is stored with its open paths: a new
+    start from the stored inventory while a wave left the facts open holds
+    the new paths whose names they decide, as the run did; a registered
+    entity keeps its object (P3)."""
+    # What the wave found; the type of the heat source stayed open.
+    tree = _owa_tree("heat_pump")
+    tree.pop(pump_type(1))
+    coordinator = _owa_coordinator(hass, [(tree, ())], registered=(CENTRAL,))
+    coordinator._discovery._open = (pump_type(1),)
+    parent = next(
+        item
+        for item in type(coordinator).__mro__[1:]
+        if "start_from_inventory" in vars(item)
+    )
+    started: dict[str, Resource] = {}
+    monkeypatch.setattr(
+        parent,
+        "start_from_inventory",
+        lambda _self, resources, **_options: started.update(resources),
+    )
+    coordinator.start_from_inventory(
+        dict(tree), reason="start_from_inventory", age_seconds=0, seen={}
+    )
+    assert CIRCUIT in started
+    assert CENTRAL in started
+    assert starts(1) not in started
+    assert set(coordinator.held_for_names) == {starts(1)}
+    assert coordinator.names_open == {HEAT_SOURCES}
 
 
 async def test_owa_a_final_refusal_of_the_type_names_a_heat_generator(
@@ -1057,3 +1100,42 @@ async def test_the_plant_model_holds_no_registered_entity(
         read.set()
         await hass.async_block_till_done()
     assert f"{gateway}:gateway:heating_heat_produced" in first
+
+
+async def test_the_plant_model_holds_a_reading_found_while_it_reads(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A collection of the gateway that an update brings while the model
+    still reads its row waits as well and comes once the model has its
+    result, with the boiler's name; it is not lost."""
+    plant = _hybrid(hass, freezer, "cloud")
+    coordinator = plant.coordinator
+    path = COLLECTIONS["ch"]
+    coordinator.resources.pop(path)
+    snapshot = coordinator.data.pop(path)
+    added: dict[str, str | None] = {}
+    read = asyncio.Event()
+    load = DerivedStore.async_load
+
+    async def later(self: DerivedStore) -> None:
+        await read.wait()
+        await load(self)
+
+    def add(entities: Any, *_args: Any, **_kwargs: Any) -> None:
+        for entity in entities:
+            if entity.entity_description.resource_path == path:
+                added[entity.unique_id] = entity.name
+
+    entry = _Lifecycle()
+    with patch.object(DerivedStore, "async_load", later):
+        _track_resource_sensors(entry, coordinator, add)  # type: ignore[arg-type]
+        coordinator.data[path] = snapshot
+        coordinator.async_update_listeners()
+        assert added == {}
+        read.set()
+        await hass.async_block_till_done()
+    heat = {uid: name for uid, name in added.items() if uid.endswith("_heat_produced")}
+    assert heat, f"the reading found while the model read its row never came: {added}"
+    assert all(
+        name is not None and f"{DASH}Boiler{DASH}" in name for name in heat.values()
+    ), heat

@@ -500,8 +500,11 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
     ) -> frozenset[str] | None:
         """DEV-NAME: the roots of the paths whose names wait for a fact of
         ``discovery_partial._EVIDENCE`` the local access has not answered
-        yet (read with a value or a definite problem; while its search goes
-        on, also one it has not asked yet); None once none can wait any more.
+        yet (read with a value or any problem, a passing one too: a 503, a
+        429 or a timeout counts as an answer, so the name then is "Heat
+        generator" and keeps its bound, as some gateways answer a missing
+        path with a lasting 5xx, P80; while its search goes on, also one it
+        has not asked yet); None once none can wait any more.
         The local reads come one by one: the search asks the readings of the
         heat sources before their types."""
         facts = _local_facts()
