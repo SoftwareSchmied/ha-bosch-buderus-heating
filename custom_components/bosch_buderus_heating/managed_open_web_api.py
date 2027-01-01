@@ -53,7 +53,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from . import coordinator as _plant_clock
-from .access_types import ACCESS_TYPES
+from .access_types import ACCESS_TYPES, access_type
 from .capabilities import ViewCapabilities
 from .circuit_supply import canonical_supply_path
 from .cloud_http import SecretValue
@@ -237,8 +237,10 @@ _NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY, SnapshotSource.LO
 
 def source_offered() -> bool:
     """Whether a binding of the kind starts its source: dark until the
-    registry row offers the kind (OA-ON)."""
-    return ACCESS_TYPES[OPEN_WEB_API_KIND].offered
+    registry row offers the kind (OA-ON; read through access_type, so the
+    row alone switches it, RV-ON-3 K4)."""
+    access = access_type(OPEN_WEB_API_KIND)
+    return access is not None and access.offered
 
 
 def access_scope(entry_id: str, connection_id: str) -> str:

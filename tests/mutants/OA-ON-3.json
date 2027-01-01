@@ -372,6 +372,16 @@
       "killers": [
         "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
       ]
+    },
+    {
+      "id": "M-OA-ON-3-38",
+      "description": "RV-ON-3 K4: the source reads the imported table of the registry again (ACCESS_TYPES by name), so switching the registry row dark leaves the source offered",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    access = access_type(OPEN_WEB_API_KIND)\n    return access is not None and access.offered\n",
+      "replace": "    return ACCESS_TYPES[OPEN_WEB_API_KIND].offered\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_on_3_k4_the_registry_row_alone_switches_the_source"
+      ]
     }
   ]
 }
