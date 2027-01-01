@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 from functools import partial
 from time import monotonic
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol, cast
 
 from homeassistant.components.sensor import (
@@ -634,7 +635,7 @@ def track_local_only_sensors(
             # an entity kept for a path the cloud offers shows its reading.
             return
         additions: list[SensorEntity] = []
-        forms = _local_only_forms(coordinator)
+        forms: dict[str, LocalOnlyDefinition] = {}
 
         def build(path: str, definition: LocalOnlyDefinition) -> None:
             seen.add(path)
@@ -677,7 +678,7 @@ def track_local_only_sensors(
                 # ON-N4 (K-4): a local single entity the view that handed over
                 # built stays an object of its source while its reading is
                 # not current (between two reads): built with its form.
-                for path, definition in _carried_local_only(coordinator).items():
+                for path, definition in coordinator.carried_local_only.items():
                     if path in seen or (
                         path in coordinator.resources
                         and not keeps_local_entity(coordinator, path)
@@ -687,6 +688,12 @@ def track_local_only_sensors(
             if not date_added and seen >= INSTALLATION_DATE_PATHS:
                 date_added.append(True)
                 additions.append(BoschBuderusInstallationDateSensor(coordinator))
+        if forms:
+            # ON-N4 (K-4): what a next source of the binding takes over
+            # (managed_pointt.carry_over); replaced, never changed in place.
+            coordinator.local_only_forms = MappingProxyType(
+                {**coordinator.local_only_forms, **forms}
+            )
         # A path the cloud offers later (for example after a new discovery):
         # its cloud entity takes over; the entry is handed over when that is
         # unambiguous (8C-c); one nobody uses goes as before, one in use
@@ -1074,24 +1081,6 @@ def hand_over_open(coordinator: BoschBuderusDataUpdateCoordinator, path: str) ->
     if registry.async_get_entity_id("sensor", DOMAIN, unique_id) is not None:
         return verdict_for(coordinator, path) != ASIDE
     return path in _pending_adds(coordinator, (path,))
-
-
-def _carried_local_only(
-    coordinator: BoschBuderusDataUpdateCoordinator,
-) -> Mapping[str, LocalOnlyDefinition]:
-    """ON-N4 (K-4): the local single entities of the view that handed over to
-    this coordinator, with their form (managed_pointt.carry_over)."""
-    return getattr(coordinator, "carried_local_only", {})
-
-
-def _local_only_forms(
-    coordinator: BoschBuderusDataUpdateCoordinator,
-) -> dict[str, LocalOnlyDefinition]:
-    """ON-N4 (K-4): the forms of the local single entities this coordinator
-    built, which a next source of its binding takes over; a fresh mapping
-    for a coordinator without a next source."""
-    forms = getattr(coordinator, "local_only_forms", None)
-    return forms if isinstance(forms, dict) else {}
 
 
 def _adds_key(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str | None, str]:

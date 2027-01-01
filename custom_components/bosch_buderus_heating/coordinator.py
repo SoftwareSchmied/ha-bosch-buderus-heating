@@ -22,6 +22,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
 from time import monotonic as monotonic  # the clock of the cycles (OWA bundling)
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, cast, overload
 
 from homeassistant.config_entries import ConfigEntry
@@ -396,6 +397,7 @@ from .zone_setpoint_recovery import (
 
 if TYPE_CHECKING:
     from .counter_selection import CounterGuard
+    from .local_only import LocalOnlyDefinition
     from .local_selection import LocalSelection
 
 _LOGGER = logging.getLogger(__name__)
@@ -838,6 +840,13 @@ class BoschBuderusDataUpdateCoordinator(
     offered_path: Callable[[str], bool] | None = None
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
     brand_hint: str | None = None
+    # ON-N4 (K-4): the local single entities this coordinator built, with
+    # their form (track_local_only_sensors), and those of the view that
+    # handed over to it (managed_pointt.carry_over): a next source builds
+    # them as well while their reading is not current. Each is replaced,
+    # never changed in place.
+    local_only_forms: Mapping[str, LocalOnlyDefinition] = MappingProxyType({})
+    carried_local_only: Mapping[str, LocalOnlyDefinition] = MappingProxyType({})
 
     def __init__(
         self,

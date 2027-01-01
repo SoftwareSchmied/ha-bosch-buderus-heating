@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from .discovery import DiscoveryDiagnostics
     from .discovery_inventory import DiscoveryInventory
     from .entity_use import EntityUse
-    from .local_only import LocalOnlyDefinition
     from .local_pacing import LocalPassPacer
     from .local_selection import LocalSelection
     from .plant_model import PlantModel
@@ -128,11 +127,6 @@ class CoordinatorView(Protocol):
     # ON-2-T3: the paths the access of a cloud coordinator refused (the Open
     # Web API, REFUSED); read by the guards of a write (``write_guards``).
     refuses: Callable[[str], bool]
-    # ON-N4 (K-4): the local single entities a view of a managed cloud built,
-    # with their form, and those of the view that handed over to it
-    # (managed_pointt; read by ``track_local_only_sensors``).
-    local_only_forms: dict[str, LocalOnlyDefinition]
-    carried_local_only: Mapping[str, LocalOnlyDefinition]
 
 
 #: The names of the members of ``CoordinatorView``.
