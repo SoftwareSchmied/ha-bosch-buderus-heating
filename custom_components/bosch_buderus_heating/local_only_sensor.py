@@ -633,8 +633,15 @@ def track_local_only_sensors(
             # BA-2: no active source of the plant delivers such a path; D19:
             # an entity kept for a path the cloud offers shows its reading.
             return
+        additions: list[SensorEntity] = []
+        forms = _local_only_forms(coordinator)
+
+        def build(path: str, definition: LocalOnlyDefinition) -> None:
+            seen.add(path)
+            forms[path] = definition
+            additions.append(BoschBuderusLocalOnlySensor(coordinator, path, definition))
+
         with selection.update_pass():
-            additions: list[SensorEntity] = []
             observations = selection.local_only_observations() if local else {}
             for path in sorted(set(observations) | kept):
                 if path in seen:
@@ -649,10 +656,7 @@ def track_local_only_sensors(
                     # before its first local reading when its form is fixed
                     # (or, fed by a cloud of its own, BA-2, from the cloud's).
                     if (definition := _cloud_definition(coordinator, path)) is not None:
-                        seen.add(path)
-                        additions.append(
-                            BoschBuderusLocalOnlySensor(coordinator, path, definition)
-                        )
+                        build(path, definition)
                     continue
                 from .local_plant_view import local_sensor
 
@@ -668,10 +672,18 @@ def track_local_only_sensors(
                 )
                 if sensor is None:
                     continue
-                seen.add(path)
-                additions.append(
-                    BoschBuderusLocalOnlySensor(coordinator, path, sensor.definition)
-                )
+                build(path, sensor.definition)
+            if local:
+                # ON-N4 (K-4): a local single entity the view that handed over
+                # built stays an object of its source while its reading is
+                # not current (between two reads): built with its form.
+                for path, definition in _carried_local_only(coordinator).items():
+                    if path in seen or (
+                        path in coordinator.resources
+                        and not keeps_local_entity(coordinator, path)
+                    ):
+                        continue
+                    build(path, definition)
             if not date_added and seen >= INSTALLATION_DATE_PATHS:
                 date_added.append(True)
                 additions.append(BoschBuderusInstallationDateSensor(coordinator))
@@ -1062,6 +1074,24 @@ def hand_over_open(coordinator: BoschBuderusDataUpdateCoordinator, path: str) ->
     if registry.async_get_entity_id("sensor", DOMAIN, unique_id) is not None:
         return verdict_for(coordinator, path) != ASIDE
     return path in _pending_adds(coordinator, (path,))
+
+
+def _carried_local_only(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> Mapping[str, LocalOnlyDefinition]:
+    """ON-N4 (K-4): the local single entities of the view that handed over to
+    this coordinator, with their form (managed_pointt.carry_over)."""
+    return getattr(coordinator, "carried_local_only", {})
+
+
+def _local_only_forms(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, LocalOnlyDefinition]:
+    """ON-N4 (K-4): the forms of the local single entities this coordinator
+    built, which a next source of its binding takes over; a fresh mapping
+    for a coordinator without a next source."""
+    forms = getattr(coordinator, "local_only_forms", None)
+    return forms if isinstance(forms, dict) else {}
 
 
 def _adds_key(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str | None, str]:

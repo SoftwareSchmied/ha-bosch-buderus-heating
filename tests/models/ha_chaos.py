@@ -546,29 +546,12 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         r"|system_supply_temperature|pool_current_temperature)$",
         strict=False,
     ),
-    # (3) The limit of the old bridge of ADDED_LOCAL_STALLS (owner OA-T1d,
-    # tests/test_mode_harness.py, T19): a local access added to a plant of
-    # the Open Web API (O -> OL) does not read the hot gas temperature before
-    # the cloud changes to the app, so it has no value 7 min after the change.
-    Gap(
-        check="P1",
-        owner="OA-T1d",
-        why="limit of the old bridge: the local access added to O reads the"
-        " hot gas temperature too late",
-        witness=(
-            "OL",
-            (
-                "restart",
-                "remove_local",
-                "outage_open_web_api",
-                "add_local",
-                "cloud_change_to_app",
-            ),
-        ),
-        starts=frozenset({"OL"}),
-        steps=frozenset({"cloud_change_to_app"}),
-        pattern=r"^lost its value: sensor\.\w+_hot_gas_temperature_tr6$",
-    ),
+    # ON-N4 settled the gap (3) (OA-T1d, taken for the limit of the old bridge
+    # of ADDED_LOCAL_STALLS: OL, restart, remove_local, outage_open_web_api,
+    # add_local, cloud_change_to_app lost the hot gas temperature): a product
+    # fault. The view that handed over to the next source built its local
+    # single entities again only from a current reading (K-4,
+    # managed_pointt.carry_over, local_only_forms; ON-N4-S03/S05).
     # OA-11b settled the gaps of the clean-up of a removed local access (P1
     # and P10 after a reload or new start, P1 after a later cloud change,
     # INV-23): its statistics sensors and local single entities stay (BA-1),

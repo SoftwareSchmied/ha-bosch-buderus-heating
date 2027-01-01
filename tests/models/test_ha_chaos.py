@@ -659,6 +659,26 @@ async def test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation(
     assert not set(ha_chaos._INSTALLATION_DATA) & hass.data.keys()
 
 
+@pytest.mark.parametrize("new_start", ["restart", "reload"])
+async def test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, new_start
+) -> None:
+    """ON-N4-S05 (P3, P4; K-4): after a new start or reload in OL the source
+    of the Open Web API starts anew for its read plan as the cloud fails;
+    the local single entities whose reading is not current just then (room
+    device 5, the solar yield) stay objects of their source while the local
+    access runs. They were stand-ins without a source (P1: lost its
+    value)."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay("OL", (new_start, "outage_open_web_api")),
+        )
+    finally:
+        _clear()
+
+
 async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
     hass, enable_custom_integrations, hass_storage, tmp_path, caplog
 ) -> None:

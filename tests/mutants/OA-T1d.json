@@ -833,6 +833,39 @@
         "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
         "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
       ]
+    },
+    {
+      "id": "M-OA-T1d-112",
+      "description": "ON-N4 (product, K-4): the new source no longer builds the local single entities the view that handed over built (room device 5, solar yield: stand-ins without a source in an outage)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "                for path, definition in _carried_local_only(coordinator).items():\n",
+      "replace": "                for path, definition in {}.items():\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-113",
+      "description": "ON-N4 (product, K-4): the hand-over no longer carries the local single entities of the view",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            self._carried_local_only = MappingProxyType(dict(previous.local_only_forms))\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_on_n4_s04_a_view_handed_over_carries_its_local_single_entities",
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-114",
+      "description": "ON-N4 (product, K-4): a view no longer notes the forms of the local single entities it built",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            forms[path] = definition\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
     }
   ]
 }
