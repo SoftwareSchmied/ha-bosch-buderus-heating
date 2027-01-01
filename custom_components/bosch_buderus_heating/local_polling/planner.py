@@ -15,6 +15,7 @@ from ..local_budget import (
     track_for,
 )
 from ..local_read import ReadResult, ReadState
+from ._data import NAME_FACTS
 from .inventory import ResourceInventory
 from .policy import (
     EXPLICIT_LIMIT,
@@ -221,7 +222,13 @@ class PollPlanner:
         # AENDERUNGEN 0f no. 4 (OA-11c): of the reads due at the same time
         # (after a start all of them) the paths of registered entities not
         # read since the start come first, in path order like the local plant
-        # view; then, and once each was read, the order of before.
+        # view; then, and once each was read, the order of before. DEV-NAME:
+        # with this read order the facts of the names (NAME_FACTS, asked first
+        # while the search finds them) come after the other reads due at the
+        # same time, so a start shows the values of before first (OA-11a-S06);
+        # the entities that wait for them are new ones, a registered one waits
+        # for none.
+        ordered = self.preferred is not None
         first = self.preferred() if self.preferred is not None else frozenset()
         if first and self.read_after_start:
             first = first - self.read_after_start
@@ -229,6 +236,7 @@ class PollPlanner:
             (
                 r.due,
                 r.request.path not in first,
+                ordered and r.request.path in NAME_FACTS,
                 r.request.path if r.request.path in first else "",
                 r.created,
                 target,
@@ -241,7 +249,7 @@ class PollPlanner:
             and target not in self.inflight
             and request_track(r.request) is track
         ]
-        return min(due, key=lambda item: item[:5])[5].request if due else None
+        return min(due, key=lambda item: item[:6])[6].request if due else None
 
     def _explicit(self, now: float, track: ReadTrack) -> ReadRequest | None:
         for operation in self.operations:

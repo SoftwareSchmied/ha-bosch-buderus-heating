@@ -170,6 +170,7 @@
       "named_entities": [],
       "named_warnings": [],
       "named_added": [
+        "@SOURCE_PAIRS",
         "@LOCAL_COUNTERS"
       ]
     },

@@ -1486,8 +1486,10 @@ async def test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change(
 ) -> None:
     """OA-ON-N1-S04 (B3 of ON-3, N18): a plant that had the local access
     alone gets the app (OL -> L -> AL -> A, a reload) and changes to the
-    Open Web API (T08). Its entities are named after the heat generator, not
-    the heat pump, and P1 finds them on the list of the row by unique ID;
+    Open Web API (T08). Its entities are named after the heat pump (DEV-NAME:
+    the local access asks the heat pump type first, option A, so the names
+    no longer hang on the order of the reads), and P1 finds them on the list
+    of the row by unique ID;
     from the first minute on none of them shows a value (the first refusal
     ends the app's value). Before N18 the current modulation, the supply
     temperature and the operating status of the hot water showed the app's
@@ -1517,8 +1519,8 @@ async def test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change(
                 if text.startswith(("still shown", "missing"))
             ]:
                 found[minute] = shown
-    assert "sensor.heating_heat_generator_current_modulation" in after.states
-    assert "sensor.heating_heat_pump_current_modulation" not in after.states
+    assert "sensor.heating_heat_pump_current_modulation" in after.states
+    assert "sensor.heating_heat_generator_current_modulation" not in after.states
     assert not found, found
 
 
