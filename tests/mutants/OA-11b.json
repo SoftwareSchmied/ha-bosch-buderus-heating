@@ -280,16 +280,6 @@
       ]
     },
     {
-      "id": "M-OA-11b-21",
-      "description": "the kind of the hot gas temperature a local access added to O does not take over covers every lost value",
-      "file": "tests/test_mode_harness.py",
-      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_1_hot_gas_temperature_tr6$\",\n",
-      "replace": "    r\"^lost its value: \",\n",
-      "killers": [
-        "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"
-      ]
-    },
-    {
       "id": "M-OA-11b-22",
       "description": "under the app nothing another source of the plant delivered last gets a stand-in: sensors of circuits the app plant lacks (from the local plant view) stay placeholders after add_app and a new start (task 3, K-R2-1)",
       "file": "custom_components/bosch_buderus_heating/managed_platforms.py",

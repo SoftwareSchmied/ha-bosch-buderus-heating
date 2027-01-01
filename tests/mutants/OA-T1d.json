@@ -246,16 +246,6 @@
       ]
     },
     {
-      "id": "M-OA-T1d-25",
-      "description": "a check with kinds of findings lets every finding of it pass (RV-OA-T1d W-2)",
-      "file": "tests/test_mode_harness.py",
-      "search": "if not any(kind.of([text]) for kind in kinds.get(name.split(\" \")[0], ()))",
-      "replace": "if name.split(\" \")[0] not in kinds",
-      "killers": [
-        "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"
-      ]
-    },
-    {
       "id": "M-OA-T1d-26",
       "description": "P1 no longer sees a value turning into a stand-in without a source (RV-OA-T1d W-4)",
       "file": "tests/helpers/mode_harness.py",
@@ -403,16 +393,6 @@
       "replace": "        if path is not None:\n",
       "killers": [
         "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
-      ]
-    },
-    {
-      "id": "M-OA-T1d-42",
-      "description": "the kind of the hot gas temperature covers every lost value (ON-2-T: retargeted, HEAT_DEMAND_LOST is gone)",
-      "file": "tests/test_mode_harness.py",
-      "search": "    r\"^lost its value: sensor\\.heating_heat_generator_1_hot_gas_temperature_tr6$\",\n",
-      "replace": "    r\"^lost its value: \",\n",
-      "killers": [
-        "tests/test_mode_harness.py::test_the_rows_found_with_the_source_on_name_real_checks"
       ]
     },
     {

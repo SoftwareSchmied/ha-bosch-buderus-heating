@@ -318,6 +318,9 @@ class RecordingsManager:
         # P77: series known to count the hours of a day (``HOUR_COUNTED_MIN``).
         self._hour_counted: set[str] = set()
         self.cloud_done: set[str] = set()
+        # The form of the cloud recordings the answers in ``cloud_paths`` came
+        # in (stored; a store without it holds the app's answers).
+        self.cloud_form: str = RecordingForm.INTERVAL.value
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
         # Not stored: 403 is not tried again before the next start.
@@ -487,7 +490,7 @@ class RecordingsManager:
 
     @callback
     def _cancel_timers(self) -> None:
-        for unsub in self._unsubs:
+        for unsub in tuple(self._unsubs):
             unsub()
         self._unsubs.clear()
         if self._values_unsub is not None:
@@ -558,6 +561,32 @@ class RecordingsManager:
         self._background("confirm")
 
     @callback
+    def _start_after_cycle(
+        self, coordinator: BoschBuderusDataUpdateCoordinator
+    ) -> None:
+        """A start run that found the cloud unavailable (a new source before
+        its first cycle: after a cloud change or a new read plan) runs again
+        after the first update of that coordinator with the cloud, not only
+        with the hourly run up to an hour later (ON-N3)."""
+
+        @callback
+        def updated() -> None:
+            if self.running or coordinator.cloud_unavailable():
+                return
+            release()
+            self._background("start")
+
+        remove = coordinator.async_add_listener(updated)
+
+        @callback
+        def release() -> None:
+            if release in self._unsubs:
+                self._unsubs.remove(release)
+                remove()
+
+        self._unsubs.append(release)
+
+    @callback
     def _due_hourly(self, now: datetime) -> None:
         self.next_run = now + timedelta(hours=1)
         self._background("hourly")
@@ -588,6 +617,10 @@ class RecordingsManager:
         }
         self.local_paths = _paths(data.get("local"))
         self.cloud_paths = _paths(data.get("cloud"))
+        form = data.get("cloud_form")
+        self.cloud_form = (
+            form if form in tuple(RecordingForm) else RecordingForm.INTERVAL.value
+        )
         zone = dt_util.get_default_time_zone()
         now = self._now()
         for ledger in self.ledgers.values():
@@ -679,6 +712,7 @@ class RecordingsManager:
             "series": {key: ledger.to_dict() for key, ledger in self.ledgers.items()},
             "local": self.local_paths,
             "cloud": self.cloud_paths,
+            "cloud_form": self.cloud_form,
             "published": self.published,
             "cloud_done": sorted(self.cloud_done),
             "last_local_ok": self.last_local_ok,
@@ -1016,6 +1050,14 @@ class RecordingsManager:
             ):
                 # Locally only: the cloud's reads stay spread over hours.
                 self._schedule_confirm()
+            if (
+                reason == "start"
+                and report.get("cloud") == "unavailable"
+                and coordinator is not None
+                and self._unsubs
+                and not self.stopped
+            ):
+                self._start_after_cycle(coordinator)
 
     def _local_drivers(self) -> list[Any]:
         coordinator = self.coordinator()
@@ -1515,6 +1557,7 @@ class RecordingsManager:
             return False
         client = coordinator.client
         access = coordinator.read_plan.recordings
+        self._answers_of(access)
         if access.form is RecordingForm.SPAN:
             return await self._run_span(
                 coordinator, access, now, zone, report, exclusive
@@ -1644,6 +1687,24 @@ class RecordingsManager:
             item for item in self.cloud_done if item.rpartition("|")[2] >= limit
         }
         return succeeded
+
+    def _answers_of(self, access: RecordingAccess) -> None:
+        """0f Nr. 27: what a cloud refused of its recordings belongs to that
+        cloud. After a cloud change (the app's form to the Open Web API's or
+        back) a series the other cloud refused (404, a unit it did not take,
+        403, a failed read) is asked in the next run of the new cloud, not
+        only after ``RECHECK_MISSING``: an app without recordings held the
+        Open Web API's back for a day. What was read stays (the ledgers, the
+        paths that answered)."""
+        form = access.form.value
+        if self.cloud_form == form:
+            return
+        self.cloud_form = form
+        self.cloud_paths = {
+            path: row for path, row in self.cloud_paths.items() if row[0] == "ok"
+        }
+        self._forbidden = {item for item in self._forbidden if item[0] != CLOUD}
+        self._cloud_deferred.clear()
 
     def _span_tasks(
         self, series: Series, today: date, zone: tzinfo, access: RecordingAccess
