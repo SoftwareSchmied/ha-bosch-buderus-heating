@@ -54,6 +54,7 @@ from custom_components.bosch_buderus_heating.dhw_charge import (
 )
 from custom_components.bosch_buderus_heating.discovery_partial import (
     HEAT_SOURCES,
+    fact_paths,
     names_waiting,
     waits_for_names,
 )
@@ -63,9 +64,11 @@ from custom_components.bosch_buderus_heating.local_only_sensor import (
     local_only_unique_id,
     track_local_only_sensors,
 )
+from custom_components.bosch_buderus_heating.local_polling._data import NAME_FACTS
 from custom_components.bosch_buderus_heating.local_polling.inventory import (
     Freshness as LocalFreshness,
 )
+from custom_components.bosch_buderus_heating.local_polling.policy import candidates
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
@@ -775,6 +778,26 @@ async def test_local_a_registered_entity_keeps_its_object(
     )
     assert RETURN in seen[0]
     assert flow(1) not in seen[0]
+
+
+def test_local_the_search_asks_the_facts_of_the_names_first() -> None:
+    """Option A (P1, P3): the local search asks every fact of the names
+    (``NAME_FACTS``, the facts among its candidates) before any reading
+    whose name they decide. A new start builds the same order (and after a
+    change of it searches again from the start, ``REVISION``): it knows no
+    fact before the running entry does, so it adds no entity that entry
+    still holds back (P10a)."""
+    order = [request.path for request in candidates()]
+    assert fact_paths(order) == set(NAME_FACTS)
+    roots = names_waiting(NAME_FACTS)
+    named = [
+        number
+        for number, path in enumerate(order)
+        if waits_for_names(path, roots) and path not in NAME_FACTS
+    ]
+    assert named
+    assert max(order.index(path) for path in NAME_FACTS) < min(named)
+    assert [request.path for request in candidates()] == order
 
 
 async def test_local_a_state_without_reads_ends_no_wait(hass: HomeAssistant) -> None:

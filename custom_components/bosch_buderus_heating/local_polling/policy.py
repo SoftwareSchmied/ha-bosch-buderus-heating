@@ -13,7 +13,7 @@ from itertools import product
 
 from ..configuration import LOCAL_FAST_LIMIT
 from ..local_api.catalog import CATALOG, SOURCE_SHA256, ReadRequest, make_request
-from ._data import ANCHORS, CLASSES, SIGNAL_CLASSES
+from ._data import ANCHORS, CLASSES, NAME_FACTS, SIGNAL_CLASSES
 
 MAX_RECORDS = 2048
 MAX_SIGNALS = 512
@@ -44,6 +44,7 @@ REVISION = hashlib.sha256(
             tuple(CLASSES.items()),
             ANCHORS,
             tuple(SIGNAL_CLASSES.items()),
+            NAME_FACTS,
         )
     ).encode()
 ).hexdigest()
@@ -171,11 +172,13 @@ def _group_candidates(group: str) -> Iterator[ReadRequest]:
 
 
 def candidates() -> Iterator[ReadRequest]:
-    """Two prioritized candidates, then one other; never expand all paths."""
+    """The facts of the names first (``NAME_FACTS``, DEV-NAME), then two
+    prioritized candidates and one other; never expand all paths."""
     from ..local_api.catalog import request_for_path
 
+    yield from (request_for_path(path) for path in NAME_FACTS)
     anchors: Iterator[ReadRequest] = (request_for_path(path) for path in ANCHORS)
-    anchor_set = frozenset(ANCHORS)
+    anchor_set = frozenset((*NAME_FACTS, *ANCHORS))
     groups = deque(
         _group_candidates(group) for group in dict.fromkeys(d.group for d in CATALOG)
     )
