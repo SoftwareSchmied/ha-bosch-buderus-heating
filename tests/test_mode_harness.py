@@ -2205,6 +2205,19 @@ def test_a_local_single_entity_of_the_slow_scan_is_no_new_row() -> None:
     assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {other}"]}
 
 
+def test_p8_finds_a_marker_in_any_case() -> None:
+    """MOD04-TEMPO: P8 folds each channel once (not once per marker) and
+    still finds a key or token of the plant written in other case."""
+    from tests.helpers.mode_harness import MARKERS
+
+    marker = next(item for item in MARKERS if item.upper() != item.casefold())
+    e = _clean()
+    e.channels = {**e.channels, "log": f"token {marker.upper()}"}
+    assert transition_failures(e, checks=("P8",)) == {"P8": ["marker in log"]}
+    e.channels = {**e.channels, "log": "token none"}
+    assert transition_failures(e, checks=("P8",)) == {}
+
+
 def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() -> None:
     """ON-N4-S02: a row calculated from readings (its entity names them,
     ``Register.made_from``) is a row of the slow local reads once the local

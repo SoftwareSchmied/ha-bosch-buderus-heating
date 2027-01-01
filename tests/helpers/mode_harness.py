@@ -2726,11 +2726,14 @@ def p7(e: TransitionEvidence, named: Named) -> list[str]:
 def p8(e: TransitionEvidence, named: Named) -> list[str]:
     """No key or token of the plant (credential_markers) in any channel
     (names only)."""
-    return sorted(
-        f"marker in {name}"
-        for name, text in e.channels.items()
-        if any(marker.casefold() in text.casefold() for marker in MARKERS)
-    )
+    found = []
+    for name, text in e.channels.items():
+        # Each channel folded once, not once per marker (MOD04-TEMPO: the
+        # folding took about a tenth of MOD-04 in the profile).
+        folded = text.casefold()
+        if any(marker in folded for marker in FOLDED_MARKERS):
+            found.append(f"marker in {name}")
+    return sorted(found)
 
 
 def p9(e: TransitionEvidence, named: Named) -> list[str]:
@@ -2926,6 +2929,7 @@ def p11(e: TransitionEvidence, named: Named) -> list[str]:
 
 
 MARKERS: Final = credential_markers()
+FOLDED_MARKERS: Final = tuple(marker.casefold() for marker in MARKERS)
 CHECKS: Final[Mapping[str, Callable[[TransitionEvidence, Named], list[str]]]] = {
     "P1": p1,
     "P2": p2,

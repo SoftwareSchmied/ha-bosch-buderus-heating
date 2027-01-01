@@ -822,6 +822,16 @@
         "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
         "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
       ]
+    },
+    {
+      "id": "M-OA-T1d-110",
+      "description": "MOD04-TEMPO: P8 no longer folds the channel it searches (a key or token in other case passes)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        folded = text.casefold()\n",
+      "replace": "        folded = text\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_p8_finds_a_marker_in_any_case"
+      ]
     }
   ]
 }
