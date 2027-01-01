@@ -1,6 +1,6 @@
 {
   "package": "FIX-DEVNAME",
-  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row, -10 lets a state without reads (a new start) end the local wait, -11 leaves the facts of the names out of the front of the local search. Applied only to a private copy, never to the repository.",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row, -10 lets a state without reads (a new start) end the local wait, -11 leaves the facts of the names out of the front of the local search. -12 leaves the readings only the local access has under a cloud (local_gaps) out of the known paths of the calculations, -13 lets an expired one count. Applied only to a private copy, never to the repository.",
   "mutants": [
     {
       "id": "M-FIX-DEVNAME-1",
@@ -113,6 +113,26 @@
         "tests/test_dev_name_facts.py::test_local_the_search_asks_the_facts_of_the_names_first"
       ],
       "note": "the local search does not ask the facts of the names first: a new start, which re-reads the facts it stored at once, knows them before the running entry and adds the entities that entry still holds back (P10a)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-12",
+      "file": "custom_components/bosch_buderus_heating/derived_inputs.py",
+      "search": "            *_gaps(coordinator),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_gap_inputs.py::test_local_a_type_only_the_local_access_read_decides_the_kind"
+      ],
+      "note": "a heat pump type only the local access read under the Open Web API decides no kind: the defrost entities come only when the local access shows the plant alone (new rows after the switch, P3)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-13",
+      "file": "custom_components/bosch_buderus_heating/derived_inputs.py",
+      "search": "        not isinstance(snapshot, ResourceSnapshot)\n        or not snapshot.available\n        or snapshot.freshness is not Freshness.FRESH\n    ):\n        return None\n    return snapshot\n\n\ndef read(",
+      "replace": "        not isinstance(snapshot, ResourceSnapshot)\n        or not snapshot.available\n    ):\n        return None\n    return snapshot\n\n\ndef read(",
+      "killers": [
+        "tests/test_local_gap_inputs.py::test_local_no_gap_reading_no_kind"
+      ],
+      "note": "an expired local reading shown under a cloud still decides the kind: a calculation works with a value that is not current"
     }
   ]
 }
