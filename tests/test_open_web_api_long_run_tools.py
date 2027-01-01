@@ -210,16 +210,19 @@ async def test_oa_ll_s06_a_callback_that_holds_the_loop_is_found() -> None:
 async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> None:
     """OA-LL-S08: the local interface of a run answers the paired readings of
     the plant with the value and unit of their cloud documents (numbers as
-    decimals, as the gateway sends them) and the identity paths; every other
-    path is not found; while it is down nothing answers in time; a reading
-    answered more than SAME_TIME_ANSWERS times at one time of the clock is
-    noted once (checked_steps fails the step on it)."""
+    decimals, as the gateway sends them, through the real decoder) and the
+    identity paths as the test plant of the harness answers them (ON-N5: a
+    text, the system information; before, the number 21, which no local
+    access delivers for them); every other path is not found; while it is
+    down nothing answers in time; a reading answered more than
+    SAME_TIME_ANSWERS times at one time of the clock is noted once
+    (checked_steps fails the step on it)."""
     plant = default_gateway()
     local = PairedLocal(plant)
     paired = paired_paths(plant)
     assert "/heatSources/returnTemperature" in paired
     assert "/heatingCircuits/hc1/operationMode" not in paired
-    assert set(local.answers) == paired | IDENTITY_PATHS
+    assert set(local.answers) == paired
     client = local.client(SteadyClock())(CONTEXT, None, None)
     found = await client.read(request_for_path("/heatSources/returnTemperature"))
     document = plant.documents["/heatSources/returnTemperature"]
@@ -232,6 +235,10 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
     assert data.measurement is not None
     missing = await client.read(request_for_path("/heatSources/actualModulation"))
     assert (missing.state, missing.status) == (ReadState.PATH_ERROR, 404)
+    for identity in sorted(IDENTITY_PATHS):
+        answered = await client.read(request_for_path(identity))
+        assert answered.state is ReadState.SUCCESS, (identity, answered)
+        assert answered.observation.type != "floatValue", answered.observation
     path = "/heatSources/returnTemperature"
     for _ in range(SAME_TIME_ANSWERS - 1):
         await client.read(request_for_path(path))
@@ -245,7 +252,8 @@ async def test_oa_ll_s08_the_local_interface_answers_its_paired_readings() -> No
         ReadState.PATH_ERROR,
         TransportFailure.TIMEOUT,
     )
-    assert local.failed == 1 and len(local.reads) == 3 + SAME_TIME_ANSWERS + 1
+    assert local.failed == 1
+    assert len(local.reads) == 3 + len(IDENTITY_PATHS) + SAME_TIME_ANSWERS + 1
 
 
 def test_oa_ll_s07_the_ids_of_the_package_count_for_the_rule() -> None:

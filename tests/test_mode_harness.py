@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import json
 import logging
 import re
 import sys
@@ -55,14 +56,36 @@ from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
     SnapshotSource,
 )
-from custom_components.bosch_buderus_heating.local_api.catalog import request_for_path
+from custom_components.bosch_buderus_heating.local_api.catalog import (
+    CATALOG,
+    make_request,
+    request_for_path,
+)
+from custom_components.bosch_buderus_heating.local_api.decoder import decode_resource
+from custom_components.bosch_buderus_heating.local_api.errors import Problem
 from custom_components.bosch_buderus_heating.local_gap_fill import fills_gap
+from custom_components.bosch_buderus_heating.local_read import ReadState
 from custom_components.bosch_buderus_heating.open_web_api.policy import BURST_QUOTA
 from custom_components.bosch_buderus_heating.read_plan import OPEN_WEB_API_RECORDINGS
 from custom_components.bosch_buderus_heating.request_gate import Purpose
 from tests.helpers import legacy_loader
 from tests.helpers.fake_clock import LoopBridge, SteadyClock
-from tests.helpers.local_answers import CAPTURED_UNITS, HOT_GAS, ReadClient, unit_of
+from tests.helpers.local_answers import (
+    _CAPTURE,
+    CAPTURED_TEXTS,
+    CAPTURED_UNITS,
+    HOT_GAS,
+    NUMBER,
+    OBSERVED_AT,
+    TEXT_TYPES,
+    TYPED,
+    ReadClient,
+    _template,
+    answer,
+    document_for,
+    document_of,
+    unit_of,
+)
 from tests.helpers.mode_harness import (
     AT_ONCE_REPEATS,
     AT_ONCE_SPIN_STEPS,
@@ -94,6 +117,7 @@ from tests.helpers.mode_harness import (
     base_case,
     clocked_service_wait,
     derive_entry,
+    list_names,
     local_scan,
     lost_values,
     may_lose_source,
@@ -1338,7 +1362,7 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
 # ------------------------------------------------- OA-ON-3: with the source on
 # ON-3 (H-1, 0f no. 31): after a change from the app to the Open Web API with
 # the local access (T06) the source of the Open Web API took over the app's
-# values of three paired readings its gateway does not offer (no document of
+# values of the paired readings its gateway does not offer (no document of
 # the test plant) from the view of the app that hands over. Up to OA-LL-N16
 # it asked each path once in its first cycle and got 404, but that refusal
 # did not count (no other reading answered in that cycle), and as the local
@@ -1348,13 +1372,15 @@ def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
 # its own time, bridge.ordered, in each run). Since OA-LL-N15/N16 the 404 of
 # the first discovery refuses such a path of the app at once.
 APP_VALUES_KEPT: Final = {
-    "sensor.heating_heat_pump_current_modulation": "/heatSources/actualModulation",
-    "sensor.heating_heat_pump_system_supply_temperature_t0": (
-        "/heatSources/actualSupplyTemperature"
-    ),
-    "sensor.heating_heating_circuit_1_target_temperature": (
+    "sensor:gateway:modulation": "/heatSources/actualModulation",
+    "sensor:gateway:supply_temperature": "/heatSources/actualSupplyTemperature",
+    "sensor:heatingCircuits:hc1:currentRoomSetpoint": (
         "/heatingCircuits/hc1/currentRoomSetpoint"
     ),
+    # ON-N1: the local plant of the harness answers the operating status as
+    # a K40 does (a text, CAPTURED_TEXTS), so it is such a reading as well.
+    "sensor:gateway:heating_status": "/heatingCircuits/hc1/overallStatus",
+    "sensor:gateway:hot_water_status": "/dhwCircuits/dhw1/overallStatus",
 }
 
 
@@ -1362,12 +1388,12 @@ async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
     hass, enable_custom_integrations, hass_storage, tmp_path
 ) -> None:
     """OA-ON-3-S01 (H-1, 0f no. 31, LL-N15/N16): after AL -> OL (T06),
-    with every timer at its own time, the three paired readings the local
+    with every timer at its own time, the paired readings the local
     access gives (0f no. 26) and the gateway of the Open Web API does not
     offer are never an available reading of the source of the Open Web API
     from the change on (the app's value is not kept), and what their
     entities show is the local reading or nothing, checked each minute for
-    six minutes; the local reading is shown at some point."""
+    six minutes; the local reading of each of them is shown at some point."""
     harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
     harness.bridge.ordered = True
     kept: dict[str, list[float]] = {}
@@ -1400,15 +1426,17 @@ async def test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer(
                     shown.setdefault(path, []).append(display.source)
     assert kept == {}, kept
     assert shown == {}, shown
-    assert local_shown, "no local reading of the three was shown"
+    # Each of the readings, not just one of them (RV-ON-N1 H2).
+    missing = set(APP_VALUES_KEPT.values()) - local_shown
+    assert not missing, f"never shown from the local access: {sorted(missing)}"
 
 
 def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     """OA-ON-3-S02 (H-1, RV-ON-2 round 5 (a) to (d), 0f no. 31): P1 reports
     a value that is unavailable with its object after a change
     ("unavailable"), but one of the list of the row with its reason; in the
-    end mode a value of the list still shown is a finding ("still shown",
-    frozen instead of lost); in a state between, a value of the list may
+    end mode a value of the list still shown, also as "unknown", is a finding
+    ("still shown", frozen instead of lost); in a state between, a value of the list may
     still be shown. P5 leaves a control of the list to P1. Only once the
     hour of the change ran, and with the old bridge not for a reading only
     the local access gives at the end."""
@@ -1427,8 +1455,9 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     gone = {"state": STATE_UNAVAILABLE, "restored": False, "sourceless": False}
     before = Register(rows, {**before.states, control: value}, {})
     after = Register(rows, {lost: gone, other: gone, shown: value, control: gone}, {})
+    names = list_names(before)
     named = Named(
-        lost=((control, "c"), (lost, "a"), (shown, "b")),
+        lost=((names[control], "c"), (names[lost], "a"), (names[shown], "b")),
         lost_in="O",
     )
     evidence = TransitionEvidence(
@@ -1437,6 +1466,52 @@ def test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost() -> None:
     assert p1(evidence, named) == [
         f"unavailable: {other}",
         f"still shown: {shown} (b)",
+    ]
+    # ON-N1 (B3): the list names an entity by its unique ID, not by its
+    # entity ID; one under another entity ID (the device was named after the
+    # heat generator) is still found and judged ...
+    renamed = "sensor.heating_generator_shown"
+    moved = Register(
+        {
+            **rows,
+            ("sensor", shown): {"entity_id": renamed, "disabled_by": None},
+        },
+        {**{k: v for k, v in after.states.items() if k != shown}, renamed: value},
+        {},
+    )
+    assert p1(replace(evidence, after=moved), named) == [
+        f"unavailable: {other}",
+        f"still shown: {renamed} (b)",
+    ]
+    # ... and one the end mode lacks is no value shown but a finding of its
+    # own.
+    lacking = Register(
+        {k: v for k, v in rows.items() if k != ("sensor", shown)},
+        {k: v for k, v in after.states.items() if k != shown},
+        {},
+    )
+    assert p1(replace(evidence, after=lacking), named) == [
+        f"gone: {('sensor', shown)}",
+        f"unavailable: {other}",
+        f"missing: {names[shown]} (b)",
+    ]
+    # "unknown" in the end mode is a value still shown (the strict reading,
+    # RV-ON-N1 H4): the entity has an object, and the value of the list did
+    # not turn unavailable as its loss asks.
+    unknown = {"state": STATE_UNKNOWN, "restored": False, "sourceless": False}
+    blank = replace(after, states={**after.states, shown: unknown})
+    assert p1(replace(evidence, after=blank), named) == [
+        f"unavailable: {other}",
+        f"still shown: {shown} (b)",
+    ]
+    # A registered entity without a state shows no value either (P1 names it
+    # as an entity without an object).
+    stateless = replace(
+        after, states={k: v for k, v in after.states.items() if k != shown}
+    )
+    assert p1(replace(evidence, after=stateless), named) == [
+        f"no object: {shown}",
+        f"unavailable: {other}",
     ]
     assert p5(evidence, named) == []
     assert p5(evidence, Named()) == [f"{control}: unavailable"]
@@ -1473,7 +1548,7 @@ def test_oa_on_3_s03_the_lists_of_the_table_name_a_reason_each() -> None:
     the Open Web API name their lost values with a reason each (the offer of
     the test cloud: no document of the gateway of the test plant, outside
     the positive list, calculated from such a path); with the local access
-    at the end the three readings only the local access has are not on the
+    at the end the readings only the local access has are not on the
     list (they are shown, OA-ON-3-S01); the other rows name none. The wanted
     new entities (P12) are kinds of NAMED_KINDS."""
     rows = {t.row: t for t in TABLE + VARIANTS}
@@ -1575,6 +1650,88 @@ async def test_oa_on_3_s09_the_open_web_api_shows_the_heat_demand(
     assert state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN), state
 
 
+async def test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-N1-S01 (B4 of ON-3): the local plant of the harness answers the
+    operating status of a circuit as the capture of a K40 has it (a text of
+    its enum, ``CAPTURED_TEXTS``), so once the app leaves and the local plant
+    view serves it alone (A -> AL -> L, two reloads) the sensor keeps the
+    device class enum and its options and gets no state class, for the
+    heating circuit and the hot water circuit (RV-ON-N1 H1). Answered as
+    the number 21 it became a measurement sensor without its enum (P3), and
+    a later change to the Open Web API logged an undeclared enum value (P7)."""
+    statuses = (
+        "sensor.heating_heating_circuit_1_operating_status",
+        "sensor.heating_hot_water_1_operating_status",
+    )
+    harness = mode_harness(hass, "A", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(120, step=60)
+        before = {}
+        for status in statuses:
+            entry = er.async_get(hass).async_get(status)
+            assert entry is not None and entry.original_device_class == "enum", status
+            before[status] = entry.capabilities
+        for step in ("add_local", "remove_app"):
+            await harness.run_step(step)
+            await harness.advance(120, step=60)
+        for _ in range(2):
+            await harness.reload_and_restart(("reload",))
+            await harness.advance(120, step=60)
+        rows = {status: er.async_get(hass).async_get(status) for status in statuses}
+        states = {status: hass.states.get(status) for status in statuses}
+    assert harness.current_mode() == "L"
+    for status in statuses:
+        row, state = rows[status], states[status]
+        assert row is not None and row.original_device_class == "enum", row
+        assert row.capabilities == before[status], row.capabilities
+        assert state is not None and state.state in state.attributes["options"], state
+        assert "state_class" not in state.attributes, state
+
+
+async def test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """OA-ON-N1-S04 (B3 of ON-3, N18): a plant that had the local access
+    alone gets the app (OL -> L -> AL -> A, a reload) and changes to the
+    Open Web API (T08). Its entities are named after the heat generator, not
+    the heat pump, and P1 finds them on the list of the row by unique ID;
+    from the first minute on none of them shows a value (the first refusal
+    ends the app's value). Before N18 the current modulation, the supply
+    temperature and the operating status of the hot water showed the app's
+    value up to minute 3, eight energy values still in minute 7."""
+    (t08,) = [t for t in TABLE if t.row == "T08"]
+    harness = mode_harness(hass, "OL", hass_storage=hass_storage, tmp_path=tmp_path)
+    found: dict[int, list[str]] = {}
+    async with harness:
+        await harness.advance(300, step=60)
+        for step in ("remove_open_web_api", "add_app", "remove_local"):
+            await harness.run_step(step)
+            await harness.advance(420, step=60)
+        await harness.reload_and_restart(("reload",))
+        await harness.advance(420, step=60)
+        before = harness.register()
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "O"
+        for minute in range(1, 8):
+            await harness.advance(60, step=60)
+            after = harness.register()
+            evidence = TransitionEvidence(
+                mode="O", before=before, after=after, start="A"
+            )
+            if shown := [
+                text
+                for text in p1(evidence, t08.named)
+                if text.startswith(("still shown", "missing"))
+            ]:
+                found[minute] = shown
+    assert "sensor.heating_heat_generator_current_modulation" in after.states
+    assert "sensor.heating_heat_pump_current_modulation" not in after.states
+    assert not found, found
+
+
 # ------------------------------------------------------ OA-T-29 (INV-28)
 CLOUD_WAYS = {
     "AL-OL": ("AL", ("cloud_change_to_open_web_api",)),
@@ -1655,7 +1812,12 @@ async def test_oa_t_29_no_value_goes_unavailable_while_the_cloud_changes(
             for entity_id in sourceless(evidence.after)
             if may_lose_source(evidence, entity_id)
         }
-        - dict(row.named.lost).keys()
+        - {
+            entity_id
+            for register in (evidence.before, evidence.after)
+            for entity_id, name in list_names(register).items()
+            if name in dict(row.named.lost)
+        }
     )
     assert not lost, sorted(lost)[:5]
 
@@ -2043,6 +2205,141 @@ def test_a_local_single_entity_of_the_slow_scan_is_no_new_row() -> None:
     assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {other}"]}
 
 
+def test_p8_finds_a_marker_in_any_case() -> None:
+    """MOD04-TEMPO: P8 folds each channel once (not once per marker) and
+    still finds a key or token of the plant written in other case."""
+    from tests.helpers.mode_harness import MARKERS
+
+    marker = next(item for item in MARKERS if item.upper() != item.casefold())
+    e = _clean()
+    e.channels = {**e.channels, "log": f"token {marker.upper()}"}
+    assert transition_failures(e, checks=("P8",)) == {"P8": ["marker in log"]}
+    e.channels = {**e.channels, "log": "token none"}
+    assert transition_failures(e, checks=("P8",)) == {}
+
+
+def test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan() -> None:
+    """ON-N4-S02: a row calculated from readings (its entity names them,
+    ``Register.made_from``) is a row of the slow local reads once the local
+    access read one of them first: no new row of P1 while the change ran, no
+    row a reload or new start adds while it settled (a reload reads at the
+    pace of the plant, the live entry only in its slow reads). A row made
+    from other paths, or without inputs it names, stays a finding."""
+    key = ("sensor", "000123:heatSources:calculated_primary_spread")
+    entity_id = "sensor.heating_primary_spread"
+    inputs = frozenset({"/heatSources/returnTemperature"})
+    made = replace(
+        _with_row(_register(), key, entity_id), made_from={entity_id: inputs}
+    )
+    plain = _with_row(_register(), key, entity_id)
+    e = _clean("L")
+    e.after = made
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    e.scanned = frozenset({"/system/x"})
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    e.scanned = inputs
+    assert transition_failures(e, checks=("P1",)) == {}
+    # The paths the chaos model gives as first read in its step.
+    e.scanned, e.gap_reads = frozenset(), inputs
+    assert transition_failures(e, checks=("P1",)) == {}
+    e.after = plain
+    assert transition_failures(e, checks=("P1",)) == {"P1": [f"new: {key}"]}
+    # A reload and a new start.
+    e = _clean("OL")
+    e.reloaded = e.restarted = made
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/system/x"})
+    assert len(added_rows(e)) == 2
+    e.read_later = inputs
+    assert added_rows(e) == []
+    e.reloaded = e.restarted = plain
+    assert len(added_rows(e)) == 2
+    # Only a calculated row (CALCULATED): the entity of a path of its own
+    # stays a finding, though it names the path read first (a cloud path).
+    other = ("sensor", "000123:heatSources:returnTemperature")
+    e.reloaded = e.restarted = replace(
+        _with_row(_register(), other, entity_id), made_from={entity_id: inputs}
+    )
+    e.cloud_paths = inputs
+    assert len(added_rows(e)) == 2
+    # A part of a collection read first (no object while disabled): a row of
+    # the collection its unique ID names as its group, with the local access
+    # alone (L).
+    part = ("sensor", "000123:heatSources:emon:chConsumption:environmental_energy")
+    e = _clean("L")
+    e.reloaded = e.restarted = _with_row(_register(), part, "sensor.part")
+    e.read_later = frozenset({"/heatSources/emon/dhwConsumption"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatSources/emon/chConsumption"})
+    assert added_rows(e) == []
+    # A defrost row is made once the kind of the heat source is known: the
+    # heat pump type of any heat source (DERIVED_LOCAL_ROWS, a pattern).
+    defrost = ("binary_sensor", "000123:heatSources:calculated_defrost_active")
+    e = _clean("L")
+    e.reloaded = e.restarted = _with_row(_register(), defrost, "binary_sensor.d")
+    e.read_later = frozenset({"/heatSources/hs1/heatPumpTypeText"})
+    assert len(added_rows(e)) == 2
+    e.read_later = frozenset({"/heatSources/hs3/heatPumpType"})
+    assert added_rows(e) == []
+
+
+# ON-N4 (RV-OA-LL round 19 (d)): readings only the local access gives under
+# the Open Web API (0f no. 26), by the end of their entity ID, and how long
+# the change from AL to OL is watched.
+ON_N4_LOCAL: Final = (
+    r"_current_modulation$",
+    r"_system_supply_temperature_t0$",
+    r"_heating_circuit_1_target_temperature$",
+    r"_hot_water_1_current_setpoint$",
+)
+ON_N4_MINUTES: Final = 90
+
+
+@pytest.mark.multiday
+@pytest.mark.timeout(900)
+async def test_on_n4_s01_local_values_stay_shown_after_al_to_ol(
+    hass, enable_custom_integrations, hass_storage, tmp_path
+) -> None:
+    """ON-N4-S01 (stage deep, marker multiday; RV-OA-LL round 19 (d)): after
+    AL -> OL the readings only the local access gives (ON_N4_LOCAL) show a
+    value in every minute of ON_N4_MINUTES, with every timer at its own test
+    time as on a running system: the local access reads them every minute
+    and a value stays valid three intervals (local_polling/inventory.py),
+    so none turns unavailable between two reads, and the view of the Open
+    Web API names the local access as their source. On the old bridge
+    (ordered=False) each was shown only some 3 min after a read: the pace of
+    the test bench, not of the product."""
+    harness = mode_harness(hass, "AL", hass_storage=hass_storage, tmp_path=tmp_path)
+    harness.bridge.ordered = True
+    async with harness:
+        await harness.advance(300, step=60)
+        shown = [state.entity_id for state in hass.states.async_all("sensor")]
+        entities = [
+            entity_id
+            for pattern in ON_N4_LOCAL
+            for entity_id in shown
+            if entity_id.startswith("sensor.heating_") and re.search(pattern, entity_id)
+        ]
+        assert len(entities) == len(ON_N4_LOCAL), entities
+        await harness.run_step("cloud_change_to_open_web_api")
+        assert harness.current_mode() == "OL"
+        gaps: list[str] = []
+        for minute in range(1, ON_N4_MINUTES + 1):
+            await harness.advance(60, step=60)
+            gaps += [
+                f"m{minute} {entity_id}"
+                for entity_id in entities
+                if (state := hass.states.get(entity_id)) is None
+                or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            ]
+        assert not gaps, gaps[:20]
+        sources = {
+            entity_id: hass.states.get(entity_id).attributes.get("source")
+            for entity_id in entities
+        }
+        assert set(sources.values()) == {"local"}, sources
+
+
 def test_oa_on_2_s22_a_reading_only_the_local_access_has_is_a_row_of_its_scan() -> None:
     """OA-ON-2-S22 (ON-2-T, 0f no. 26): the cloud entity of a reading only the
     local access has (a paired reading the clouds do not offer) is a row of
@@ -2194,28 +2491,170 @@ async def test_the_heat_demand_answers_as_a_list_of_texts() -> None:
 
 async def test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit() -> None:
     """OA-T1d-S32 (T05/T15 P3): every answer of the local test plant carries
-    its document as a K40 sends it, with type and, for a value with a unit,
-    unitOfMeasure; a count of starts comes without a unit (before, the
-    documents were {"id", "value": 21}: the local plant view showed the app's
-    sensors it serves in L without unit and classes). local_scan names the
-    rows of the counts the slow local reads add."""
+    its document as a K40 sends it, with the type of its schema and, for a
+    value with a unit, unitOfMeasure; a count of starts of a heat source is a
+    counter of parts without a unit, as the specification and the capture of
+    a K40 have it (ON-N5; before, the documents were {"id", "value": 21}:
+    the local plant view showed the app's sensors it serves in L without unit
+    and classes, and the count of starts a number no K40 sends). local_scan
+    names the rows of the counts the slow local reads add."""
     client = ReadClient.counting([], lambda: 10.0)(
         SimpleNamespace(identity=LOCAL_CONTEXT), None, None
     )
     expected = {
-        "/system/sensors/temperatures/outdoor_t1": "C",
-        "/heatSources/hs1/pumpVolumeFlow": "l/h",
-        "/heatSources/hs1/numberOfStarts": None,
+        "/system/sensors/temperatures/outdoor_t1": ("floatValue", "C"),
+        "/heatSources/hs1/pumpVolumeFlow": ("integerValue", "l/h"),
+        "/heatSources/hs1/numberOfStarts": ("emonValue", None),
     }
-    for path, unit in expected.items():
+    for path, (kind, unit) in expected.items():
         answer = await client.read(request_for_path(path))
+        assert answer.state is ReadState.SUCCESS, (path, answer)
         document = dict(answer.observation.document)
         assert document["id"] == path, document
-        assert document.get("type") == "floatValue", document
+        assert document.get("type") == kind, document
         assert document.get("unitOfMeasure") == unit, document
         assert answer.observation.data.unit == unit, answer.observation.data
     assert local_scan(("sensor", "000123:heatSources:hs1:numberOfStarts"), set())
     assert local_scan(("sensor", "000123:heatSources:numberOfStarts"), set())
+
+
+def test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows() -> None:
+    """ON-N5-S03: P1 takes a new row of a path the local access first read
+    in the step, which no cloud of the end offers, as a row of the slow
+    local reads (local_gap): a recordings sensor of such a recording (the
+    local test plant answers valid series since ON-N5) and, with the local
+    access alone (L: the local plant view serves every reading), a counter
+    (a counter of parts since ON-N5), also a part a disabled entity without
+    an object shows (the pool starts): the counter its identity names. Under
+    a cloud the counter stays a new row (counters take no part in the gap
+    fill, 0f no. 26), and so does every row of a path not read in the
+    step."""
+    recording = (
+        "sensor",
+        "000123:recordings:heatSources:actualSupplyTemperature:yesterday",
+    )
+    counter = ("sensor", "000123:heatSources:hs3:numberOfStarts:total")
+    pool = ("sensor", "000123:heatSources:hs3:numberOfStarts:pool")
+    rows = {
+        recording: {"entity_id": "sensor.recording", "disabled_by": None},
+        counter: {"entity_id": "sensor.counter", "disabled_by": None},
+        pool: {"entity_id": "sensor.pool", "disabled_by": "integration"},
+    }
+    after = Register(
+        rows, {}, {}, paths={"sensor.counter": "/heatSources/hs3/numberOfStarts"}
+    )
+    reads = frozenset(
+        {
+            "/recordings/heatSources/actualSupplyTemperature",
+            "/heatSources/hs3/numberOfStarts",
+        }
+    )
+
+    def new(mode: str, gap_reads: frozenset[str]) -> list[str]:
+        evidence = TransitionEvidence(
+            mode=mode, before=Register({}, {}, {}), after=after, gap_reads=gap_reads
+        )
+        return sorted(text for text in p1(evidence, Named()) if text.startswith("new"))
+
+    assert new("L", reads) == []
+    assert new("AL", reads) == [f"new: {pool}", f"new: {counter}"]
+    assert new("L", frozenset()) == [
+        f"new: {pool}",
+        f"new: {counter}",
+        f"new: {recording}",
+    ]
+
+
+# A signal the specification names (its example of /signals).
+SIGNAL: Final = "SRC.RelativeTime"
+
+
+def _one_request(definition: Any) -> Any:
+    """One request of a template of the local catalog: the first value of
+    each address domain, the signal SIGNAL, every sample of a recording."""
+    params = [p for p in definition.parameters if p.location == "path"]
+    query = (
+        {"sampleRate": "all"}
+        if any(p.name == "sampleRate" for p in definition.parameters)
+        else {}
+    )
+    return make_request(
+        definition.template,
+        parameters={p.name: (p.options or (SIGNAL,))[0] for p in params},
+        query=query,
+        signal_ids=(SIGNAL,),
+    )
+
+
+async def test_on_n5_s01_every_answer_of_the_test_plant_passes_the_real_decoder() -> (
+    None
+):
+    """ON-N5-S01 (RV-ON-N1 H3): the local test plant answers every template
+    of the local catalog, each of the 22 schemas of the specification, with
+    a document the real decoder takes (a number, the answer of BY_SCHEMA or
+    the manufacturer's example of the template), and its read result
+    carries what decode_resource makes of that document: no value passes
+    the decoder (before, every number went past it as a ScalarValue, so the
+    plant answered readings no local access can deliver, ON-N1 B4)."""
+    client = ReadClient.counting([], lambda: 10.0)(
+        SimpleNamespace(identity=LOCAL_CONTEXT), None, None
+    )
+    schemas = set()
+    for definition in CATALOG:
+        request = _one_request(definition)
+        result = await client.read(request)
+        assert result.state is ReadState.SUCCESS, (definition.template, result)
+        assert result.observation == decode_resource(
+            request,
+            json.dumps(dict(document_for(request))).encode(),
+            context=LOCAL_CONTEXT,
+            observed_at=OBSERVED_AT,
+            observed_monotonic=10.0,
+        ), definition.template
+        schemas.update(definition.response_schemas)
+    assert len(schemas) == 22, schemas
+
+
+async def test_on_n5_s02_the_test_plant_refuses_what_no_local_access_delivers() -> None:
+    """ON-N5-S02 (RV-ON-N1 H3, ON-N1 B4): a document the real decoder
+    rejects is an error of its path at the test plant, as at the real read
+    client (PATH_ERROR with the decoder's problem), never a value: the
+    operating status of a circuit as a number (the specification and the
+    capture have a text of its enum) and the count of starts of a heat
+    source as a single number (they have a counter of parts)."""
+    for path in (
+        "/heatingCircuits/hc1/overallStatus",
+        "/heatSources/hs1/numberOfStarts",
+    ):
+        request = request_for_path(path)
+        result = answer(request, document_of(path, NUMBER, None), 10.0, LOCAL_CONTEXT)
+        assert result.state is ReadState.PATH_ERROR, (path, result)
+        assert result.problem == Problem.INVALID_SCHEMA, (path, result)
+        assert result.observation is None, path
+
+
+def test_on_n5_s04_every_text_of_the_capture_answers_as_captured() -> None:
+    """ON-N5-S04 (stage 2, RV-ON-N1 H3): the local test plant answers every
+    text and list of the capture of the K40 (CAPTURED_TEXTS) as captured, the
+    operating status of the circuits as well as the firmware version, the
+    heat generator and the signals; only the heat demand of TYPED keeps the
+    list of the scenario (a list of texts as well). Each answer passes the
+    real decoder."""
+    checked = set()
+    for line in _CAPTURE.read_text(encoding="utf-8").splitlines():
+        body = json.loads(line).get("body") or {}
+        path = body.get("id")
+        if body.get("type") not in TEXT_TYPES or not isinstance(path, str):
+            continue
+        request = request_for_path(path, signal_ids=(path.rpartition("/")[2],))
+        document = document_for(request)
+        expected = TYPED.get(path) or CAPTURED_TEXTS[_template(path)]
+        assert document == {"id": path, **expected}, path
+        assert document["type"] == body["type"], path
+        result = answer(request, document, 0.0, LOCAL_CONTEXT)
+        assert result.state is ReadState.SUCCESS, (path, result)
+        checked.add(_template(path))
+    assert checked == set(CAPTURED_TEXTS)
 
 
 def _local(entry: JournalEntry) -> datetime:

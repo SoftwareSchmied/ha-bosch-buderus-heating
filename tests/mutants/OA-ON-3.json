@@ -6,7 +6,7 @@
       "id": "M-OA-ON-3-01",
       "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
       "file": "tests/helpers/mode_harness.py",
-      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in lost\n    ]\n",
+      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in on_list\n    ]\n",
       "replace": "",
       "killers": [
         "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
@@ -190,6 +190,146 @@
       "replace": ")\n",
       "killers": [
         "tests/models/test_ha_chaos.py::test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-20",
+      "description": "ON-N1 B4: the local plant of the harness answers the operating status as the number 21 again (no text of the capture) (ON-N5: a number document, which the real decoder refuses)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "TYPED: Final[dict[str, dict[str, Any]]] = {\n",
+      "replace": "TYPED: Final[dict[str, dict[str, Any]]] = {\n    \"/heatingCircuits/hc1/overallStatus\": {\"type\": \"floatValue\", \"writeable\": 0, \"value\": 21},\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-21",
+      "description": "ON-N1 B2: the return from an outage counts only the local reads of the return (a row the slow scan made while the cloud was down is new)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            gap_reads=down.gap_reads | returned.gap_reads,\n",
+      "replace": "            gap_reads=returned.gap_reads,\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-22",
+      "description": "ON-N1 B3: an entity of the list the end mode lacks is no finding (silently green)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                found.append(f\"missing: {name} ({reason})\")\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-23",
+      "description": "ON-N1 B3: the lists name the entities by their entity IDs again (after L -> A those of the heat generator are not found)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return {row[\"entity_id\"]: list_name(key) for key, row in register.entities.items()}\n",
+      "replace": "    return {row[\"entity_id\"]: row[\"entity_id\"] for row in register.entities.values()}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-24",
+      "description": "ON-N1 B3: an entity without a state counts as a value still shown",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif (state or {}).get(\"state\") != STATE_UNAVAILABLE:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-25",
+      "description": "RV-ON-N1 H1: the local plant of the harness answers the operating status of the hot water as the number 21 again (M-RV-X1) (ON-N5: a number document, which the real decoder refuses)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "TYPED: Final[dict[str, dict[str, Any]]] = {\n",
+      "replace": "TYPED: Final[dict[str, dict[str, Any]]] = {\n    \"/dhwCircuits/dhw1/overallStatus\": {\"type\": \"floatValue\", \"writeable\": 0, \"value\": 21},\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-26",
+      "description": "RV-ON-N1 H2: the local plant of the harness does not offer one reading only the local access has (the operating status of the hot water, 404), so it is never shown from the local access; the other four still are",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        self.reads.append(request)\n        now = self.monotonic()\n",
+      "replace": "        self.reads.append(request)\n        now = self.monotonic()\n        if request.path == \"/dhwCircuits/dhw1/overallStatus\":\n            from tests.test_local_polling import missing\n\n            return missing(request)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-27",
+      "description": "RV-ON-N1 H4: \"unknown\" in the end mode no longer counts as a value of the list still shown (M-RV-X2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif state is not None and state[\"state\"] not in (\n                STATE_UNAVAILABLE,\n                STATE_UNKNOWN,\n            ):\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-28",
+      "description": "ON-N5 (decoder bypassed): a document the real decoder rejects passes as a number value again (the operating status as 21, ON-N1 B4), instead of an error of its path",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    except LocalResourceError as error:\n        return ReadResult(\n            request, ReadState.PATH_ERROR, HTTPStatus.OK, error.problem, http_requests=1\n        )\n",
+      "replace": "    except LocalResourceError:\n        from tests.test_local_polling import success\n\n        return success(request, now, value=document.get(\"value\"), context=context)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s02_the_test_plant_refuses_what_no_local_access_delivers"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-29",
+      "description": "ON-N5 (decoder bypassed): the read client of the test plant answers every read with the number 21 past the decoder again (ScalarValue, as before ON-N5)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        return answer(request, document_for(request), now, self.context.identity)\n",
+      "replace": "        from tests.test_local_polling import success\n\n        return success(request, now, context=self.context.identity)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s01_every_answer_of_the_test_plant_passes_the_real_decoder"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-30",
+      "description": "ON-N5: P1 takes a part of a start counter whose disabled entity has no object (the pool starts) by the path its unique ID spells again, not by the counter its identity names, so it is a new row although the local access read the counter in the step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    counter = registered_start_counter_path(key[1], gateway)\n",
+      "replace": "    counter = None\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-31",
+      "description": "ON-N5: a recordings sensor of a recording only the local access has is no row of the slow local reads under a cloud any more (the local test plant answers valid series since ON-N5)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "replace": "            CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-32",
+      "description": "ON-N5: with the local access alone (L) a counter of the local plant view is a new row again although the local access read it in the step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "replace": "            recorded is not None or fills_gap(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-33",
+      "description": "ON-N5 stage 2 (text not answered): the local test plant answers the texts of the capture by the schema of their template again (the manufacturer's example), not as the K40 sends them",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)\n",
+      "replace": "    typed = TYPED.get(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s04_every_text_of_the_capture_answers_as_captured"
       ]
     }
   ]

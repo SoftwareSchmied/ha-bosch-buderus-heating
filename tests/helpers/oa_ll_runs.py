@@ -69,7 +69,6 @@ from collections.abc import (
 )
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
-from decimal import Decimal
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Final
@@ -88,7 +87,6 @@ from custom_components.bosch_buderus_heating import (
     request_gate,
     request_gate_store,
 )
-from custom_components.bosch_buderus_heating.local_api.models import ScalarValue
 from custom_components.bosch_buderus_heating.local_polling.inventory import late_after
 from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
@@ -98,6 +96,7 @@ from custom_components.bosch_buderus_heating.managed_open_web_api import (
     OpenWebApiCoordinator,
     OpenWebApiSource,
 )
+from tests.helpers.local_answers import answer, document_for, document_of
 from tests.helpers.mode_harness import (
     GATEWAY_ID,
     LocalServer,
@@ -113,7 +112,7 @@ from tests.helpers.open_web_api_server import (
     default_gateway,
 )
 from tests.models.configuration_model import KEY
-from tests.test_local_polling import missing, success
+from tests.test_local_polling import missing
 
 DAY: Final = 86400.0
 # q of the pinned contracts (default: 1000 per 24 h).
@@ -163,11 +162,11 @@ SOURCE_READINGS: Final = (
 SAME_TIME_ANSWERS: Final = 3
 
 
-# The answers of the local tests (untyped factories).
-answered: Final[Callable[..., ReadResult]] = success
+# A path the local interface of a plant does not have (404).
 not_found: Final[Callable[..., ReadResult]] = missing
 # What the local interface of a plant answers besides its paired readings:
-# the identity of the gateway and of the system.
+# the identity of the gateway and of the system, as the test plant of the
+# harness answers it (local_answers.document_for).
 IDENTITY_PATHS: Final = frozenset(
     {
         "/gateway/brand",
@@ -422,9 +421,6 @@ class PairedLocal(LocalServer):
             )
             for path in paired_paths(plant)
         }
-        self.answers.update(
-            (path, (21, None)) for path in IDENTITY_PATHS - self.answers.keys()
-        )
         self.read_times: list[float] = []
         # The time of the clock of the last answer of each path, the answers
         # of each path at that time, and each path answered more than
@@ -462,10 +458,9 @@ class PairedLocal(LocalServer):
                         TransportFailure.TIMEOUT,
                         http_requests=1,
                     )
-                answer = server.answers.get(request.path)
-                if answer is None:
+                found = server.answers.get(request.path)
+                if found is None and request.path not in IDENTITY_PATHS:
                     return not_found(request)
-                value, unit = answer
                 now = self.monotonic()
                 path = request.path
                 once = server.answers_at_once
@@ -474,18 +469,12 @@ class PairedLocal(LocalServer):
                 if once[path] == SAME_TIME_ANSWERS + 1:
                     server.repeated.append((now, path))
                 server.answered_at[path] = now
-                if isinstance(value, float):
-                    # The local interface answers numbers as decimals.
-                    value = Decimal(str(value))
-                return answered(
-                    request,
-                    self.monotonic(),
-                    value=value,
-                    data=ScalarValue(
-                        value, unit, (), None, None, None, (), (), None, ()
-                    ),
-                    context=self.context.identity,
+                document = (
+                    document_for(request)
+                    if found is None
+                    else document_of(path, *found)
                 )
+                return answer(request, document, now, self.context.identity)
 
         return Client
 

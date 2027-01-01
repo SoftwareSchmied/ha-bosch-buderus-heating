@@ -975,6 +975,14 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         refused = set(hass.data[managed_open_web_api.REFUSED][GATEWAY_ID])
         assert SUPPLY in refused
         assert DEMAND not in refused
+        # A refusal in a cycle without any answer is in doubt and waits for a
+        # cycle with answers (RV-OA-LL round 12), here one after the new start:
+        # the firmware version, a paired reading the local access gives (the
+        # start reads of OL skip it; ON-N5: the local test plant answers it as
+        # text, as a K40 does), whose own reading met only refusals.
+        doubtful = set(
+            harness.sources()[f"binding_open_web_api_{GATEWAY_ID}"]._doubtful
+        )
         # A new start of Home Assistant: the last writes, then an empty memory.
         await hass.config_entries.async_unload(entry_id)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
@@ -988,7 +996,10 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         mark = harness.counts()
         assert await hass.config_entries.async_setup(entry_id)
         await harness.settle(mark)
-        assert hass.data[managed_open_web_api.REFUSED][GATEWAY_ID] == refused
+        # The refusals are taken over; a path in doubt is refused by the first
+        # cycle with answers, which may come while the start settles.
+        taken = hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
+        assert refused <= taken <= refused | doubtful
         await harness.advance(3600, step=300)
 
         def asked(since: int) -> dict[str, int]:
@@ -1036,7 +1047,8 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         } == set(once)
         assert len(once) >= 20, once
         still = hass.data[managed_open_web_api.REFUSED][GATEWAY_ID]
-        assert still == refused - {SUPPLY}
+        assert refused - still == {SUPPLY}
+        assert still - refused <= doubtful
         assert coordinator.data[SUPPLY].available  # the cloud's reading
         assert hass.states.get(SUPPLY_ENTITY).state not in (
             STATE_UNAVAILABLE,
@@ -1045,7 +1057,7 @@ async def test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_onc
         times = inventory.refused(GATEWAY_ID)
         assert SUPPLY not in times
         assert {path for path in once if path != SUPPLY} == {
-            path for path, at in times.items() if at > day_ago
+            path for path, at in times.items() if at > day_ago and path in refused
         }
         # Refused again: no further question within the next day.
         later = len(harness.simulator.journal)

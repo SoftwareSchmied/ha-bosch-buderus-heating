@@ -659,6 +659,65 @@ async def test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation(
     assert not set(ha_chaos._INSTALLATION_DATA) & hass.data.keys()
 
 
+async def test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-ON-N1-S02 (B2 of ON-3): the return from an outage of a cloud is
+    judged against the register before the outage, so the paths the local
+    access first read while the cloud was down are rows of its slow reads as
+    well: the entity of the setpoint of circuit 3, a reading only the local
+    access gives (0f no. 26), made during the outage, is no new row. Against
+    the reads of the return alone it was a finding of P1."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay(
+                "AL",
+                (
+                    "cloud_change_to_open_web_api",
+                    "remove_local",
+                    "add_local",
+                    "restart",
+                    "outage_open_web_api",
+                ),
+            ),
+        )
+    finally:
+        _clear()
+
+
+async def test_oa_on_n1_s03_a_change_to_the_open_web_api_ends_the_app_values(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """OA-ON-N1-S03 (B3 of ON-3): a plant that had the local access alone
+    gets the app and changes to the Open Web API after a reload; the values
+    the gateway of the test plant does not offer (H-1, 0f no. 31) are
+    unavailable in the end mode (P1 checks the list by unique ID: after
+    L -> A the entities are named after the heat generator), none keeps the
+    app's value (N18: the first refusal ends it). Before N18 the current
+    modulation and the operating status of the hot water showed it (P1
+    "still shown"); by entity ID the check looked for IDs this plant lacks
+    and counted them as shown."""
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(
+            runner,
+            lambda: HaChaos().replay(
+                "OL",
+                (
+                    "remove_open_web_api",
+                    "add_app",
+                    "remove_local",
+                    "reload",
+                    "cloud_change_to_open_web_api",
+                ),
+            ),
+        )
+    finally:
+        _clear()
+
+
 def _gap_id(gap: Gap) -> str:
     start, steps = gap.witness
     return f"{gap.check}-{start}-{'-'.join(steps)}"
@@ -716,6 +775,46 @@ async def test_the_gaps_of_long_sequences_still_fail(
     passing placeholders only while they come back in time)."""
     machine = type("HaChaosDeepWitness", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})
     await _witness(hass, hass_storage, tmp_path, caplog, gap, machine)
+
+
+# ON-N4: the witness of the former gap (3b) (a new start of L after a long
+# sequence; deep[5] of MOD-04 reloads after it): with the chaos model settling
+# a reload or new start at the pace of the plant, the readings only the local
+# plant view gives have their objects again.
+SETTLED_3B: Final = (
+    "OL",
+    (
+        "remove_open_web_api",
+        "add_app",
+        "remove_app",
+        "add_app",
+        "outage_local",
+        "reload",
+        "outage_local",
+        "reload",
+        "restart",
+        "remove_app",
+        "restart",
+    ),
+)
+
+
+@pytest.mark.multiday
+@pytest.mark.timeout(SHRINK_LIMIT)
+async def test_on_n4_a_new_start_of_l_in_long_sequences_keeps_every_object(
+    hass, enable_custom_integrations, hass_storage, tmp_path, caplog
+) -> None:
+    """ON-N4 (stage deep, marker multiday): the former gap (3b) holds. Its
+    witness (SETTLED_3B) runs with every check of the stage deep and no gap
+    of its own: after the new start of L every switched-on entity is a real
+    object again (P10) and no value is lost (P1)."""
+    machine = type("HaChaosDeepWitness", (HaChaos,), {"stage": ha_chaos.DEEP_STAGE})()
+    runner = _setup(hass, hass_storage, tmp_path, caplog)
+    try:
+        await run_in_thread(runner, lambda: machine.replay(*SETTLED_3B))
+    finally:
+        _clear()
+    assert machine.examples >= 1
 
 
 async def _witness(

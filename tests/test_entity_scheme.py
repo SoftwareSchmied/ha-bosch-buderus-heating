@@ -45,6 +45,7 @@ from custom_components.bosch_buderus_heating.entity_scheme import (
     scheme,
     sourceless_entities,
 )
+from custom_components.bosch_buderus_heating.local_budget import ReadTrack, track_for
 from custom_components.bosch_buderus_heating.local_only import (
     definition_for as local_definition_for,
 )
@@ -945,10 +946,16 @@ async def test_oa_11a_s10_readings_come_back_after_a_reload_and_a_restart(
         await _restart(hass, harness)
         assert _placeholders(harness.register()) == []
         waited, missing = await _values_back(hass, harness, shown, real)
-        early = [read.path for read in harness.local.reads[first : first + S10_FIRST]]
+        early = [
+            read.path
+            for read in harness.local.reads[first:]
+            if track_for(read.definition.template) is ReadTrack.DATA_POINTS
+        ][:S10_FIRST]
     assert not missing, (waited, sorted(missing)[:5])
-    # The paths of registered entities go first (they come back within the
-    # same time without it, at the pace of the plant).
+    # The paths of registered entities go first among the data points (they
+    # come back within the same time without it, at the pace of the plant);
+    # the signal list runs on its own track alongside (LAT01: since ON-N5
+    # the local test plant answers it, as a K40 does, with a list).
     assert len(early) == S10_FIRST and set(early) <= registered, early
 
 

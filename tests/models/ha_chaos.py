@@ -116,6 +116,7 @@ from tests.helpers.mode_harness import (
     _only_local,
     _paths,
     _placeholders,
+    list_names,
     local_scan,
     lost_values,
     transition_failures,
@@ -523,129 +524,9 @@ MODEL_FOUND: Final[tuple[Gap, ...]] = (
         pattern=r"(reached None, expected open_web_api"
         r"|no service call checked for open_web_api)$",
     ),
-    # (2) A row an outage of the cloud adds beside the local access (OL after
-    # a new start, AL): the entity of the setpoint of circuit 3 (a path the
-    # local access reads, 0f no. 26) is made only at the return of the cloud
-    # (P1 "new").
-    Gap(
-        check="P1",
-        owner="OA-ON (ON-3 finding B2)",
-        why="the outage of the Open Web API adds the entity of a reading the"
-        " local access gives after a new start of OL",
-        witness=(
-            "AL",
-            (
-                "cloud_change_to_open_web_api",
-                "remove_local",
-                "add_local",
-                "restart",
-                "outage_open_web_api",
-            ),
-        ),
-        starts=frozenset({"OL", "AL"}),
-        steps=frozenset({"outage_open_web_api", "outage_app"}),
-        pattern=r"^new: \('sensor', '\d+:heatingCircuits:hc\d+:currentRoomSetpoint'\)$",
-    ),
-    # (B3) A cloud change from the app to the Open Web API after a plant had
-    # the local access alone (L -> A, a reload): the check names the values
-    # the Open Web API of the test plant lacks by their entity IDs under the
-    # heat pump (LOST_REASONS), but after L -> A the device is the heat
-    # generator and so are the IDs; the entities of the current modulation
-    # and of the supply temperature t0 exist under those IDs, unavailable.
-    # A finding of the check, not of the product: the app's value of such a
-    # reading, carried over from the app's view, ends with the first refusal
-    # of its own reading (managed_open_web_api, OpenWebApiCoordinator._refuse;
-    # before, it stayed up to the end of its validity).
-    Gap(
-        check="P1",
-        owner="OA-ON (ON-N1, the lost values of the check by entity ID)",
-        why="the check looks for the lost values under the entity IDs of the"
-        " heat pump, after L -> A they have those of the heat generator",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "remove_local",
-                "reload",
-                "cloud_change_to_open_web_api",
-            ),
-        ),
-        starts=frozenset({"A", "AL"}),
-        steps=frozenset({"cloud_change_to_open_web_api"}),
-        pattern=r"^still shown: sensor\.\w+ \(on the positive list of the Open Web"
-        r" API, but the gateway of the test plant has no document of the path",
-    ),
-    # (B4) A plant that had the Open Web API, then the app beside the local
-    # access and then the local access alone: after a reload (or within the
-    # hour after it) the operating status of the circuits (an enum the cloud
-    # description gave) has no device class and a state class, a new
-    # statistic (P3).
-    Gap(
-        check="P3",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status of the local plant view loses its enum"
-        " after a plant had both clouds",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "outage_local",
-                "reload",
-                "reload",
-                "remove_app",
-                "reload",
-            ),
-        ),
-        starts=frozenset({"L"}),
-        pattern=r"^sensor\.\w+_operating_status: (new statistic \(measurement\)"
-        r"|device_class enum -> None)$",
-        deep=True,
-    ),
-    # The same description at a later cloud change to the Open Web API (the
-    # gateway of the test plant does not offer the operating status): the
-    # value it shows is no value of the enum (P7, deep[4]; in the hour after
-    # OL: reload, off_open_web_api, reload, remove_open_web_api, add_app,
-    # restart, cloud_change_to_open_web_api as well).
-    Gap(
-        check="P7",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status reports a value outside its enum after a"
-        " plant had both clouds",
-        witness=_DEEP_4,
-        starts=frozenset({"AL", "OL"}),
-        pattern=r"^warning: Reading /(heatingCircuits/\{hc\}|dhwCircuits/\{dhw\})"
-        r"/overallStatus reported an undeclared enum value",
-        deep=True,
-    ),
-    # The same fault: a later reload leaves these sensors without an object
-    # (P10); with them the readings only the local access gives that the old
-    # bridge reads late after a reload (the pace of gap (3a)).
-    Gap(
-        check="P10",
-        owner="OA-ON (ON-3 finding B4)",
-        why="the operating status of the local plant view has no object after a"
-        " reload once it lost its enum",
-        witness=(
-            "OL",
-            (
-                "remove_open_web_api",
-                "add_app",
-                "outage_local",
-                "reload",
-                "reload",
-                "remove_app",
-                "reload",
-                "reload",
-            ),
-        ),
-        starts=frozenset({"L"}),
-        pattern=r"^(reload|restart): no object \[('sensor\.\w+_(operating_status"
-        r"|current_modulation|system_supply_temperature)'(, )?)+\]$",
-        deep=True,
-    ),
-    # (3a) The same limit after an outage of the local access in OL: the
+    # (3a) The limit of the old bridge after an outage of the local access in
+    # OL (the steps keep the old bridge; a reload or new start settles
+    # ordered since ON-N4, which settled the former gap (3b)): the
     # readings only it gives (0f no. 26) are read again one path per step,
     # so 7 min after its return they are still without a value (measured
     # ON-3: old bridge back after 13 min and gone again, ordered after 2 min
@@ -853,14 +734,6 @@ class RecordTimes(logging.Handler):
 class ChaosHarness(ModeHarness):
     """The mode harness with outages of its servers and the evidence of one
     step of any kind (``observe``)."""
-
-    # A new start settles on the old bridge as every other part of a step:
-    # ordered, it read every path of the local plant within seconds while the
-    # live entry before and the hour after read about one path per step, and
-    # the sequences then judged the end of the slow reads against the start
-    # of a fast one (OA-T1d-N6: derived rows added by a reload, the readings
-    # the app plant lacks after add_app; ModeHarness.change keeps it ordered).
-    ordered_settle: ClassVar[bool] = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -1118,16 +991,29 @@ def _fire_due_pass(pacer: Any) -> None:
 def _strip(register: Register | None, entity_ids: set[str]) -> Register | None:
     if register is None:
         return None
-    return Register(
-        {
+    # Every field per entity without those entities, the others as they are
+    # (replace: a new field of the register keeps its rows, ON-N4 made_from).
+    return replace(
+        register,
+        entities={
             key: row
             for key, row in register.entities.items()
             if row["entity_id"] not in entity_ids
         },
-        {key: row for key, row in register.states.items() if key not in entity_ids},
-        register.devices,
-        {key: path for key, path in register.paths.items() if key not in entity_ids},
-        {key: kind for key, kind in register.sources.items() if key not in entity_ids},
+        states={
+            key: row for key, row in register.states.items() if key not in entity_ids
+        },
+        paths={
+            key: path for key, path in register.paths.items() if key not in entity_ids
+        },
+        sources={
+            key: kind for key, kind in register.sources.items() if key not in entity_ids
+        },
+        made_from={
+            key: paths
+            for key, paths in register.made_from.items()
+            if key not in entity_ids
+        },
     )
 
 
@@ -1532,10 +1418,11 @@ class HaChaos(ModelMachine):
             # source (a stand-in, plan 3.16; OL: the gap fill of 0f no. 26
             # ends with the validity of its last reading); it is back at the
             # return, which CHANGE_CHECKS judge (ON-3).
+            names = list_names(down.after)
             down_named = replace(
                 named,
                 lost=tuple(
-                    (entity_id, "no source while the local access is down")
+                    (names[entity_id], "no source while the local access is down")
                     for entity_id in lost_values(down)
                     if _only_local(down, entity_id)
                 ),
@@ -1548,7 +1435,17 @@ class HaChaos(ModelMachine):
             harness.outage(server, False)
 
         returned = self._run(lambda: harness.observe(back, caplog=caplog))
-        evidence = replace(returned, before=down.before, start=state.mode)
+        # Judged against the register before the outage: the paths the local
+        # access first read while the cloud was down count as well (ON-N1
+        # B2: the slow scan made the entity of the setpoint of circuit 3, a
+        # reading only the local access gives, 0f no. 26, during the outage;
+        # against the back phase alone it was "new").
+        evidence = replace(
+            returned,
+            before=down.before,
+            start=state.mode,
+            gap_reads=down.gap_reads | returned.gap_reads,
+        )
         evidence, _left = outage_line(evidence, left, earliest)
         self.check("mode", evidence.mode == state.mode, f"{evidence.mode} after {step}")
         self.verify(state.mode, step, evidence, named, CHANGE_CHECKS)
