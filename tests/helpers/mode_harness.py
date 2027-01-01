@@ -806,8 +806,11 @@ class ModeHarness:
         self.mode = mode
         self.clock = clock or SteadyClock()
         self.gate_clock = _CountingClock(self.clock)
-        # The request gates of the Open Web API the entry built (INV-36).
+        # The request gates of the Open Web API the entry built (INV-36) in
+        # this run of Home Assistant, and the requests without a purpose of
+        # the gates of earlier runs (retire_gates).
         self.gates: list[Any] = []
+        self._retired_unclassified = 0
         self.tmp_path = tmp_path
         self.local = LocalServer()
         self.app: RrcCloud | None = None
@@ -1044,8 +1047,19 @@ class ModeHarness:
     def unclassified(self) -> int:
         """The requests of the Open Web API asked for without a purpose since
         the start of the harness (INV-36, OA-TOR-Z2: every producer sets one,
-        so this stays 0 in every row with the Open Web API)."""
-        return sum(gate.unclassified for gate in self.gates)
+        so this stays 0 in every row with the Open Web API), also those of
+        the gates of earlier runs of Home Assistant."""
+        return self._retired_unclassified + sum(
+            gate.unclassified for gate in self.gates
+        )
+
+    def retire_gates(self) -> None:
+        """A new start of Home Assistant builds the request gate anew: the
+        harness lets the old gates go (kept, each held its book and the
+        copies of its store over the restarts of a long run, RV-OA-LL round
+        20 W-2) and keeps only their count of requests without a purpose."""
+        self._retired_unclassified += sum(gate.unclassified for gate in self.gates)
+        self.gates.clear()
 
     @property
     def gate_waited(self) -> float:

@@ -1447,6 +1447,26 @@
       "killers": [
         "tests/test_faults.py::test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer"
       ]
+    },
+    {
+      "id": "M-OA-LL-135",
+      "description": "RV-OA-LL round 20 W-2 (OA-P-21): a new start of Home Assistant in a run leaves the old request gates in the harness; each keeps its book and the copies of its store alive over the week",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    harness.retire_gates()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s46_a_new_start_keeps_no_old_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-136",
+      "description": "RV-OA-LL round 20 W-2 (INV-36): the requests without a purpose of the gates of earlier runs of Home Assistant are lost at a new start; the check of P6 no longer sees them",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        return self._retired_unclassified + sum(\n",
+      "replace": "        return 0 * self._retired_unclassified + sum(\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s46_a_new_start_keeps_no_old_request_gate"
+      ]
     }
   ]
 }

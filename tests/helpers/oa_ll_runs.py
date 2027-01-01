@@ -777,7 +777,8 @@ async def restart_home_assistant(harness: ModeHarness) -> None:
     """A new start of Home Assistant: the entry stops, the stores write what
     waits (the final write of a stop, OA-2b-S08) and the next run builds the
     request gate and the stores of the gate and of the pauses again from
-    their files; then the entry starts and its sources start once."""
+    their files; then the entry starts and its sources start once. The
+    harness lets the old request gates go (ModeHarness.retire_gates)."""
     hass = harness.hass
     assert harness.entry is not None
     await hass.config_entries.async_unload(harness.entry.entry_id)
@@ -792,6 +793,7 @@ async def restart_home_assistant(harness: ModeHarness) -> None:
         cloud_pauses._STORES,
     ):
         hass.data.pop(key, None)
+    harness.retire_gates()
     await hass.config_entries.async_setup(harness.entry.entry_id)
     await hass.async_block_till_done()
     await harness.sources_started()
