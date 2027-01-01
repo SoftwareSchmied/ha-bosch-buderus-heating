@@ -1,6 +1,6 @@
 {
   "package": "FIX-DEVNAME",
-  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row. Applied only to a private copy, never to the repository.",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row, -10 lets a state without reads (a new start) end the local wait. Applied only to a private copy, never to the repository.",
   "mutants": [
     {
       "id": "M-FIX-DEVNAME-1",
@@ -93,6 +93,16 @@
         "tests/test_dev_name_facts.py::test_the_plant_model_holds_a_reading_found_while_it_reads"
       ],
       "note": "a collection an update brings while the plant model reads its row is marked seen and never comes"
+    },
+    {
+      "id": "M-FIX-DEVNAME-10",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "            if state is None or (\n                views is not None\n                and not views\n                and not getattr(state, \"current_observations\", ())\n            ):\n",
+      "replace": "            if state is None:\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_local_a_state_without_reads_ends_no_wait"
+      ],
+      "note": "a state without reads (the condition alone at a new start) counts as an ended search: the new start releases what the running entry held back (rows only a new start brings, P10a)"
     }
   ]
 }

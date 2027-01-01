@@ -777,6 +777,20 @@ async def test_local_a_registered_entity_keeps_its_object(
     assert flow(1) not in seen[0]
 
 
+async def test_local_a_state_without_reads_ends_no_wait(hass: HomeAssistant) -> None:
+    """A new start publishes the condition of the local access before its
+    first read: a state without reads, whose search counts as ended by
+    default. It answers no fact and ends no wait, so the new start adds no
+    row the running entry held back (P3, P10a)."""
+    readings = _local_readings("heat_pump", facts=False)
+    seen, _names = await _local_names(
+        hass, [(readings, [], True), ([], [], False), (readings, [], True)]
+    )
+    assert RETURN not in seen[0]
+    assert RETURN not in seen[1] and RETURN not in seen[2]
+    assert flow(1) not in seen[2]
+
+
 # ------------------------------------------------------------------- app
 
 

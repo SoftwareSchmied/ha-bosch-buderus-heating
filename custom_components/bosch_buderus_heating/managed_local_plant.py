@@ -512,13 +512,22 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
         recorded: set[str] = set()
         seen = searching = False
         for state in states:
-            if state is None:
+            views = getattr(state, "resources", None)
+            if state is None or (
+                views is not None
+                and not views
+                and not getattr(state, "current_observations", ())
+            ):
+                # A state without reads (the condition of the access alone, as
+                # at a new start before the first read) tells nothing of the
+                # search: it neither answers a fact nor ends the wait (P3: a
+                # new start adds no row the running entry held back).
                 continue
             seen = True
             # As local_selection reads a state: one of another form reports
             # no search and is looked through as a whole.
             searching = searching or not getattr(state, "discovery_exhausted", True)
-            for view in getattr(state, "resources", ()):
+            for view in views or ():
                 if (path := view.request.path) in facts:
                     recorded.add(path)
                     if view.observation is not None or view.problem is not None:
