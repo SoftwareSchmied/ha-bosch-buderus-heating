@@ -325,8 +325,8 @@
       "id": "M-OA-5a-24",
       "description": "the coordinator of the Open Web API never runs its discovery fresh",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        result = await self._discovery.async_run(fresh=bool(options.get(\"fresh\")))\n",
-      "replace": "        result = await self._discovery.async_run(fresh=False)\n",
+      "search": "        result = await discovery.async_run(fresh=bool(options.get(\"fresh\")))\n",
+      "replace": "        result = await discovery.async_run(fresh=False)\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
       ]
@@ -415,8 +415,8 @@
       "id": "M-OA-5a-33",
       "description": "a search for missing parts takes the stored descriptions as found",
       "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
-      "search": "        return dict(result.found) if options.get(\"rediscovery\") else discovered\n",
-      "replace": "        return discovered\n",
+      "search": "        if not options.get(\"rediscovery\"):\n            return self._hold_for_names(discovered)\n",
+      "replace": "        return self._hold_for_names(discovered)\n",
       "killers": [
         "tests/test_open_web_api_wiring.py::test_oa_5a_s16_firmware_and_request_start_the_discovery_anew"
       ]

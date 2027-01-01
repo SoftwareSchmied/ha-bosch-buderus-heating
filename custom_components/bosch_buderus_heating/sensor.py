@@ -33,6 +33,7 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import (
@@ -91,6 +92,7 @@ from .burner_share import (
 )
 from .circuit_supply import canonical_supply_path, is_supply_alias
 from .component_devices import track_component_devices
+from .const import DOMAIN
 from .control import HeldCapabilities, track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
 from .derived import (
@@ -107,6 +109,7 @@ from .device import device_info_for_resource, grouped_entity_name
 from .dhw_heat_pump_state import track_dhw_state_sensor
 from .dhw_instant import is_instant_zero
 from .dhw_safety import is_dhw_safety_path
+from .discovery_partial import PLANT_MODEL, names_waiting, waits_for_names
 from .energy_contracts import (
     assess_energy,
     compressor_is_electricity,
@@ -186,7 +189,7 @@ from .performance import (
     heat_pump_environmental,
 )
 from .performance_sensors import track_performance_sensors
-from .plant_inputs import track_plant
+from .plant_inputs import plant_result_open, track_plant
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
 from .pointt.metrics import RequestMetrics
@@ -888,15 +891,40 @@ def _track_resource_sensors(
     checked: list[Mapping[str, Resource]] = []
     # O83: paths whose failed hand-over was already reported as a warning.
     warned: set[str] = set()
+    # DEV-NAME: the names the plant model's result decides (X112: the heat
+    # of a hybrid system's gateway is the boiler's) wait for it; an entity
+    # registered before keeps its own.
+    waiting: set[str] = set()
+    held: list[BoschBuderusSensor] = []
+
+    def waits(entity: BoschBuderusSensor) -> bool:
+        return waits_for_names(
+            entity.entity_description.resource_path, waiting
+        ) and not _registered_sensor(coordinator, entity)
+
+    def release() -> None:
+        waiting.clear()
+        later = [
+            BoschBuderusSensor(coordinator, entity.entity_description)
+            for entity in held
+        ]
+        held.clear()
+        if later:
+            async_add_entities(later)
+        checked.clear()
+        recover()
+
+    if plant_result_open(entry, coordinator, release):
+        waiting.update(names_waiting((PLANT_MODEL,)))
     # A reviewed local-only entity of the same reading stays its entity; the
     # cloud reading becomes its second source (``local_only_pair``).
-    async_add_entities(
-        [
-            BoschBuderusSensor(coordinator, item)
-            for item in descriptions
-            if not keeps_local_entity(coordinator, item.resource_path)
-        ]
-    )
+    first = [
+        BoschBuderusSensor(coordinator, item)
+        for item in descriptions
+        if not keeps_local_entity(coordinator, item.resource_path)
+    ]
+    held.extend(entity for entity in first if waits(entity))
+    async_add_entities([entity for entity in first if entity not in held])
 
     @callback
     def recover() -> None:
@@ -917,11 +945,16 @@ def _track_resource_sensors(
             icom=icom,
             context=coordinator.resources,
         ):
-            if description.unique_key not in seen:
+            if description.unique_key in seen:
+                continue
+            if keeps_local_entity(coordinator, description.resource_path):
                 seen.add(description.unique_key)
-                if keeps_local_entity(coordinator, description.resource_path):
-                    continue  # the reviewed local-only entity stays
-                entities.append(BoschBuderusSensor(coordinator, description))
+                continue  # the reviewed local-only entity stays
+            entity = BoschBuderusSensor(coordinator, description)
+            if waits(entity):
+                continue  # added once the plant model has its result
+            seen.add(description.unique_key)
+            entities.append(entity)
         if not entities:
             return
         # 8C-c while running: a local-only entry of the same reading is
@@ -996,6 +1029,20 @@ def _track_resource_sensors(
             )
 
     entry.async_on_unload(coordinator.async_add_listener(recover))
+
+
+def _registered_sensor(
+    coordinator: BoschBuderusDataUpdateCoordinator, entity: SensorEntity
+) -> bool:
+    """The entity is registered from an earlier start (its ID stays)."""
+    unique_id = entity.unique_id
+    return (
+        unique_id is not None
+        and er.async_get(coordinator.hass).async_get_entity_id(
+            Platform.SENSOR, DOMAIN, unique_id
+        )
+        is not None
+    )
 
 
 def _log_hand_over_failure(

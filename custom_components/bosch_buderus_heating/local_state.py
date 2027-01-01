@@ -101,6 +101,9 @@ class LocalSourceState:
     last_observations: tuple[LocalObservation, ...] = field(default=(), repr=False)
     resources: tuple[ResourceView, ...] = field(default=(), repr=False)
     problem: str | None = None
+    # DEV-NAME: whether the search of the local reads asked every candidate
+    # (a state that reports no search has none left).
+    discovery_exhausted: bool = True
     # Worked out once: a published state never changes, and every entity
     # update asks for it again.
     _current: tuple[LocalObservation, ...] = field(
@@ -128,6 +131,7 @@ class LocalSourceState:
             or not isinstance(self.condition, LocalCondition)
             or type(self.identity_confirmed) is not bool
             or not isinstance(self.last_observations, tuple)
+            or type(self.discovery_exhausted) is not bool
             or len(self.last_observations) > 2048
             or (self.condition is LocalCondition.READY and not self.identity_confirmed)
         ):

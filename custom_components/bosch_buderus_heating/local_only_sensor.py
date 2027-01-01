@@ -31,6 +31,7 @@ from .device import (
     grouped_entity_name,
     numbered_heat_pump_name,
 )
+from .discovery_partial import waits_for_names
 from .entity_scheme import (
     Scheme,
     app_local_only,
@@ -622,6 +623,9 @@ def track_local_only_sensors(
         date_added.append(True)
         async_add_entities([BoschBuderusInstallationDateSensor(coordinator)])
 
+    # The local single entities registered when this source started.
+    at_start = _registered_paths(coordinator)
+
     @callback
     def discover() -> None:
         selection = coordinator.local_selection
@@ -636,7 +640,12 @@ def track_local_only_sensors(
         with selection.update_pass():
             additions: list[SensorEntity] = []
             observations = selection.local_only_observations() if local else {}
-            for path in sorted(set(observations) | kept):
+            # ON-N3: with a local access, a registered local single entity of
+            # a fixed form is its object at once, unavailable until its
+            # reading (a new start of the source between two slow local
+            # reads left a stand-in without a source otherwise).
+            registered = at_start if local else frozenset()
+            for path in sorted(set(observations) | kept | registered):
                 if path in seen:
                     continue
                 if path in coordinator.resources and not keeps_local_entity(
@@ -645,10 +654,14 @@ def track_local_only_sensors(
                     continue  # a cloud resource keeps its own entity
                 observation = observations.get(path)
                 if observation is None:
-                    # A kept entity whose reading the cloud offers: added
-                    # before its first local reading when its form is fixed
-                    # (or, fed by a cloud of its own, BA-2, from the cloud's).
-                    if (definition := _cloud_definition(coordinator, path)) is not None:
+                    # A kept or registered entity without a current local
+                    # reading: added when its form is fixed (or, fed by a
+                    # cloud of its own, BA-2, from the cloud's).
+                    if (
+                        definition := _cloud_definition(coordinator, path)
+                    ) is not None and not _waits_for_names(
+                        coordinator, path, definition, at_start
+                    ):
                         seen.add(path)
                         additions.append(
                             BoschBuderusLocalOnlySensor(coordinator, path, definition)
@@ -666,7 +679,9 @@ def track_local_only_sensors(
                         coordinator.gateway.gateway_id,
                     ),
                 )
-                if sensor is None:
+                if sensor is None or _waits_for_names(
+                    coordinator, path, sensor.definition, at_start
+                ):
                     continue
                 seen.add(path)
                 additions.append(
@@ -864,25 +879,49 @@ def _track_plant_sensors(
     entry.async_on_unload(coordinator.async_add_listener(discover))
 
 
+def _waits_for_names(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    definition: LocalOnlyDefinition,
+    registered: Collection[str],
+) -> bool:
+    """DEV-NAME (R3): a new local-only sensor is named only once the facts of
+    its name are known: while its source left them open (``names_open``,
+    the Open Web API after a wave) it waits without an entity and comes with
+    a later pass. A registered one keeps its object (its entity ID is fixed,
+    P3); a further heat pump's is named without them (B2, as in
+    ``BoschBuderusLocalOnlySensor``)."""
+    if path in registered or heat_pump_number(definition, path) is not None:
+        return False
+    roots: Collection[str] = getattr(coordinator, "names_open", ())
+    return waits_for_names(group_path_for(definition, path) or path, roots)
+
+
+def _registered_paths(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> frozenset[str]:
+    """The paths of the registered local-only sensors of the gateway."""
+    entry = coordinator.config_entry
+    if entry is None:
+        return frozenset()
+    prefix = f"{coordinator.gateway.gateway_id}{UNIQUE_ID_PART}"
+    registry = er.async_get(coordinator.hass)
+    return frozenset(
+        "/" + entity.unique_id.removeprefix(prefix).replace(":", "/")
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if entity.domain == "sensor" and entity.unique_id.startswith(prefix)
+    )
+
+
 def _registered_extended(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> frozenset[str]:
     """Registered local-only paths without a reviewed entry (4A)."""
     from .local_plant_view import private_path
 
-    entry = coordinator.config_entry
-    if entry is None:
-        return frozenset()
-    prefix = f"{coordinator.gateway.gateway_id}{UNIQUE_ID_PART}"
-    registry = er.async_get(coordinator.hass)
-    paths = {
-        "/" + entity.unique_id.removeprefix(prefix).replace(":", "/")
-        for entity in er.async_entries_for_config_entry(registry, entry.entry_id)
-        if entity.domain == "sensor" and entity.unique_id.startswith(prefix)
-    }
     return frozenset(
         path
-        for path in paths
+        for path in _registered_paths(coordinator)
         if definition_for(path) is None and not private_path(path)
     )
 

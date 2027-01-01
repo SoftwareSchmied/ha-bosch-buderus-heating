@@ -37,9 +37,10 @@ import logging
 import math
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final, TypeGuard, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -79,6 +80,7 @@ from .coordinator import (
 )
 from .derived_sensors import made_from
 from .discovery_inventory import ORIGIN_OPEN_WEB_API, DiscoveryInventory
+from .discovery_partial import names_waiting, waits_for_names
 from .entity_keys import LEGACY_KEYS, semantic_key
 from .local_selection import LocalSelection, eligible_path
 from .managed_cloud_source import ManagedCloudSource
@@ -919,6 +921,15 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
     # RV-OA-LL round 12: whether this source took over the inventory's
     # refusals (``_refused``).
     _refused_loaded = False
+    # DEV-NAME (option 1b): the paths found whose new entity waits for the
+    # facts of its name (``_hold_for_names``), with the time of the value
+    # found (None: a stored description, no reading); those the last search
+    # of missing parts brought once their facts were known. Replaced, never
+    # changed in place.
+    _named_later: Mapping[str, tuple[Resource, datetime | None]] = MappingProxyType({})
+    _released: Mapping[str, datetime | None] = MappingProxyType({})
+    # The roots of the names those open facts decide (``names_open``).
+    _names_open: frozenset[str] = frozenset()
 
     def __init__(self, source: OpenWebApiSource, client: Any, gateway: Gateway) -> None:
         # B2 (OA-5a-N4): the paired readings the plan leaves to the local
@@ -1401,13 +1412,10 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         (``rediscovery``) gets only what a run found, also what it found
         before the gate held it back (level low asks only the core parts;
         RV-OA-LL round 20 H-R20-1)."""
-        if self._discovery is None and self.inventory is not None:
-            self._discovery = self._owa_source.connection.discovery(
-                self.gateway, self.inventory, answered=self._discovery_answered
-            )
-        if self._discovery is None:
+        discovery = self._open_discovery()
+        if discovery is None:
             raise PointTError("The discovery of the Open Web API is not ready")
-        result = await self._discovery.async_run(fresh=bool(options.get("fresh")))
+        result = await discovery.async_run(fresh=bool(options.get("fresh")))
         if result.state == "deferred" and not (
             options.get("rediscovery") and result.found
         ):
@@ -1435,7 +1443,101 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         discovered = {**stored, **self._opted_in_shown(stored), **result.found}
         if result.state == "complete" and result.found:
             self._plan_after_discovery(discovered, result.shape)
-        return dict(result.found) if options.get("rediscovery") else discovered
+        if not options.get("rediscovery"):
+            return self._hold_for_names(discovered)
+        # DEV-NAME: a path held for its name comes with the run of the search
+        # that answers the facts of its name, with the value found before
+        # (shown within its validity, ``_async_recover_missing``).
+        before = self._named_later
+        found = self._hold_for_names(
+            {**{path: item[0] for path, item in before.items()}, **result.found}
+        )
+        self._released = {
+            path: item[1]
+            for path, item in before.items()
+            if path in found and path not in result.found
+        }
+        return found
+
+    def _open_discovery(self) -> OpenWebApiDiscovery | None:
+        """The discovery of this source (built once the inventory is there)."""
+        if self._discovery is None and self.inventory is not None:
+            self._discovery = self._owa_source.connection.discovery(
+                self.gateway, self.inventory, answered=self._discovery_answered
+            )
+        return self._discovery
+
+    def _hold_for_names(self, resources: Mapping[str, Resource]) -> dict[str, Resource]:
+        """DEV-NAME (option 1b): a new entity is named only once the facts of
+        its name are known (``discovery_partial._EVIDENCE``): while a wave
+        left one of them open (``open_paths``), the paths whose names it
+        decides wait without an entity. They stay in the inventory and are
+        no part the discovery misses; the search of missing parts asks the
+        open facts on its schedule and brings them with the run that
+        answers them, or that takes a refusal of them as final (then the
+        name is "Heat generator"). A path with a registered entity keeps it:
+        its entity ID is fixed (P3). Returns the paths that do not wait."""
+        discovery = self._open_discovery()
+        roots = names_waiting(discovery.open_paths() if discovery is not None else ())
+        self._names_open = roots
+        waiting = {path for path in resources if waits_for_names(path, roots)}
+        if waiting:
+            waiting.difference_update(
+                registered_paths(
+                    self.hass,
+                    self._config_entry.entry_id,
+                    self.gateway.gateway_id,
+                    waiting,
+                )
+            )
+        before, now = self._named_later, dt_util.utcnow()
+        named: dict[str, tuple[Resource, datetime | None]] = {}
+        for path in waiting:
+            answered = self._answered_since(path, now)
+            # Found before and not answered again: as it was found.
+            kept = before.get(path) if answered is None else None
+            named[path] = kept or (resources[path], answered)
+        self._named_later = named
+        return {path: item for path, item in resources.items() if path not in waiting}
+
+    def _answered_since(self, path: str, now: datetime) -> datetime | None:
+        """When the running discovery answered ``path``; None for a stored
+        description it did not read."""
+        answered = self._answered_at.get(path)
+        if answered is None:
+            return None
+        return now - timedelta(seconds=max(0.0, _plant_clock.monotonic() - answered))
+
+    @property
+    def held_for_names(self) -> Collection[str]:
+        """DEV-NAME: the paths this source found whose new entity waits for
+        the facts of its name (``_hold_for_names``): the cloud delivers
+        them, no local reading fills them as a gap."""
+        return self._named_later.keys()
+
+    @property
+    def names_open(self) -> frozenset[str]:
+        """DEV-NAME: the roots of the names whose facts this source has left
+        open (``names_waiting``); the local-only sensors under them wait
+        as well (``local_only_sensor``)."""
+        return self._names_open
+
+    async def _async_recover_missing(
+        self, snapshots: dict[str, ResourceSnapshot]
+    ) -> None:
+        """DEV-NAME: a path held for its name that the search brings shows the
+        value found before within its validity from its answer (as a value
+        held in a wave, ``_held_in_doubt``), a stored description none."""
+        await super()._async_recover_missing(snapshots)
+        released, self._released = self._released, {}
+        now = dt_util.utcnow()
+        for path, answered in released.items():
+            if (snapshot := snapshots.get(path)) is not None:
+                snapshots[path] = (
+                    _unread(snapshot)
+                    if answered is None
+                    else self._held_in_doubt(snapshot, answered, now)
+                )
 
     def _note_discovery_refusals(self, result: DiscoveryResult) -> None:
         """RV-OA-LL round 14 (H-2, 0f Nr. 31, 33, P12): a path of the app's
@@ -1567,7 +1669,8 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
         discovery of the Open Web API misses (no search, no warning).
         RV-OA-LL round 18 F-2 (X150): the leaves a wave left open in the
         discovery are parts it misses: the bounded search of missing parts
-        asks them again (``OpenWebApiDiscovery.open_paths``)."""
+        asks them again (``OpenWebApiDiscovery.open_paths``). DEV-NAME: a path
+        held for its name is none either (``_hold_for_names``)."""
         refused = self._refused()
         opened = self._discovery.open_paths() if self._discovery is not None else ()
         expected = {
@@ -1575,7 +1678,9 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             **super()._expected_resources(),
         }
         return {
-            path: resource for path, resource in expected.items() if path not in refused
+            path: resource
+            for path, resource in expected.items()
+            if path not in refused and path not in self._named_later
         }
 
     def _plan_discovery_recovery(
@@ -1627,11 +1732,13 @@ class OpenWebApiCoordinator(ManagedPointTCoordinator):
             )
         )
         super().start_from_inventory(
-            {
-                path: resource
-                for path, resource in resources.items()
-                if path in registered or (offers(path) and path not in refused)
-            },
+            self._hold_for_names(
+                {
+                    path: resource
+                    for path, resource in resources.items()
+                    if path in registered or (offers(path) and path not in refused)
+                }
+            ),
             **options,
         )
 

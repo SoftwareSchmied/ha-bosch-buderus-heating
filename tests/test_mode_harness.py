@@ -22,8 +22,8 @@ import re
 import sys
 import threading
 import weakref
-from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, Final
@@ -937,103 +937,12 @@ def test_the_found_rows_name_real_checks_and_rows() -> None:
 # ------------------------------------- the matrix with the source switched on
 # RV-W5 W-2: the rows with the Open Web API at the start or the end run with
 # its source on (OA-T1d: switched on in the harness before OA-ON; since OA-ON
-# as the registry row offers it). What a row fails then (measured,
-# OA-T1d), kind by kind with the package that settles it (RV-OA-T1d W-2, as
-# MATRIX_PATTERNS of the model): a finding of the check of no kind of the
-# row fails, so does a check of the row without kinds.
-@dataclass(frozen=True, slots=True)
-class Found:
-    """A kind of finding of one check with the source on: the package that
-    settles it, what it is and the pattern of its findings."""
-
-    owner: str
-    what: str
-    pattern: str
-
-    def of(self, texts: Iterable[str]) -> list[str]:
-        return [text for text in texts if re.search(self.pattern, text)]
-
-
-# OA-ON (ON-3) settled the kinds of the source as offered: P11 names "@app"
-# in no_source of T06, T08, T13 and T17 (narrowed as RV-OA-7 K4 asks, the
-# app's own controls boost and boost duration), P12 the wanted new entities
-# of a change of the cloud (NAMED_KINDS of the harness, "named_added" of the
-# table: local single entities, primary_flow_below_range, the recordings
-# sensors, the source pairs, the app's rows, the start counters of the local
-# plant view; 0f no. 28; LOCAL_VIEW_ROWS went with no. 26), and H-1 the
-# values a change from the app to the Open Web API loses, each with its
-# reason (the lists of the table: the holiday entities, the controls and
-# readings outside the positive list, the readings the gateway of the test
-# plant refuses and the values calculated from them; 0f no. 31, 32): P1
-# checks both ways that exactly they are unavailable in the end mode.
-# ON-2 settled HEAT_DEMAND_LOST (T02, T04) for L -> OL; for L -> O the Open
-# Web API of the test plant offers /heatSources/actualHeatDemand since OA-ON
-# P1b (the example document of its spec), so the reading stays.
-# ON-2-T2: OA-LL-N11 (48e72416, start_from_inventory: no refused path and of
-# the paths outside the positive list only those with an entity of the
-# plant; OA-ON-4-S18) settled INVENTORY_OF_THE_PREVIOUS_CLOUD (T06, T17
-# P10a: the calculated supply overshoot of the stored inventory after a
-# reload or new start of OL; 4 XPASS after the merge of N11).
-# OA-T1d (limit of the old bridge, ordered=False): a local access added to a
-# plant of the Open Web API (O -> OL) reads about one path per step, because
-# the short waits of its scheduler end only with the next step; in T19 it
-# does not read the hot gas temperature before the Open Web API leaves. With
-# ``bridge.ordered`` it reads as in OL and takes the value over (OA-11b-S21;
-# RV-OA-11b round 2, W-R2-1). The waits due at once end within their step
-# since FIX-LP (ShortWaitBridge); the longer ones (BUSY_WAIT, the start wait
-# of a budget) still end with the next step. T19 itself stays on the old
-# bridge (TL-20; measured in OA-T1d-N6, 12.3): ordered, its change took 208
-# to 236 s beside two other runs without the hour between, and 473 s alone
-# with it. That run had no finding of this kind, but the loop's self-pipe
-# overflowed then ("Fail to write a null byte into the self-pipe socket", P7).
-# So no deep stage of it either: the kind stays, owner OA-T1d.
-ADDED_LOCAL_STALLS: Final = (
-    "limit of the old bridge: a local access added to a plant of the Open Web "
-    "API (O -> OL) reads about one path per step, so it does not read the hot "
-    "gas temperature the Open Web API fed before the Open Web API leaves; "
-    "with bridge.ordered it reads as in OL and takes the value over"
-)
-ADDED_LOCAL_LOST: Final = Found(
-    "OA-T1d",
-    ADDED_LOCAL_STALLS,
-    r"^lost its value: sensor\.heating_heat_generator_1_hot_gas_temperature_tr6$",
-)
-# P3 of T09 and T09b (a local reading without a unit lost the unit and
-# classes of its cloud) holds since the documents of the test plant carry
-# type and unitOfMeasure (OA-T1d-S32).
-FOUND_WITH_SOURCE: dict[str, dict[str, tuple[Found, ...]]] = {
-    "T19": {"P1": (ADDED_LOCAL_LOST,)},
-}
-# The kinds a row shows only after the hour of its state between two steps
-# (the local single entities of T11 exist only in its state between; T19
-# keeps the hour it was measured with): their strict xfail runs the change
-# with that hour (OA-T1d-S03). T18 and T18b needed it for the firmware
-# update list only, which the Open Web API no longer asks (OA-ON-1).
-_HOUR_BETWEEN: Final = frozenset({"T11", "T19"})
-
-
-def _unknown_on(t, failed: Mapping[str, list[str]]) -> dict[str, list[str]]:
-    """The findings of no kind of the row (FOUND_WITH_SOURCE), by check."""
-    kinds = FOUND_WITH_SOURCE.get(t.row, {})
-    left = {
-        name: [
-            text
-            for text in texts
-            if not any(kind.of([text]) for kind in kinds.get(name.split(" ")[0], ()))
-        ]
-        for name, texts in failed.items()
-    }
-    return {name: texts for name, texts in left.items() if texts}
-
-
-def _why_on(t, checks: Iterable[str]) -> str:
-    """The reason of a strict xfail of OA-T1d-S03: package, check and kind."""
-    kinds = FOUND_WITH_SOURCE.get(t.row, {})
-    return "; ".join(
-        f"{kind.owner}: {check} {kind.what}"
-        for check in checks
-        for kind in kinds.get(check, ())
-    )
+# as the registry row offers it), and every finding of their checks fails.
+# The kinds of findings they had once (OA-T1d-S03, S04: FOUND_WITH_SOURCE)
+# were settled one by one (ON-3: no_source, named_added and the lists of the
+# table; ON-2; OA-LL-N11; OA-T1d-S32; ON-N3 the last, the hot gas temperature
+# of T19), so the kinds went with their mechanism (ON-N3-FIX, P8). The gaps
+# the model knows are its strict xfails (MODEL_FOUND, tests/models/ha_chaos.py).
 
 
 def _two_steps(t) -> bool:
@@ -1046,10 +955,9 @@ async def test_every_change_keeps_p1_to_p11_with_the_source_on(
 ) -> None:
     """OA-T1d-S01 (RV-W5): the change of a row with the Open Web API at
     its start or end, with the source of the Open Web API as offered since
-    OA-ON: P1-P9 and P11 hold after it but for the findings of the
-    kinds the row fails today with the source on (FOUND_WITH_SOURCE, strict
-    xfails of OA-T1d-S03). A state between two steps only settles here; its
-    hour and P1-P8 on it are OA-T1d-S17 (TL-20, RV-OA-T1d W-5)."""
+    OA-ON: P1-P9 and P11 hold after it. A state between two steps only
+    settles here; its hour and P1-P8 on it are OA-T1d-S17 (TL-20, RV-OA-T1d
+    W-5)."""
     evidence = await _run_row(
         hass,
         hass_storage,
@@ -1065,8 +973,7 @@ async def test_every_change_keeps_p1_to_p11_with_the_source_on(
         for name, texts in transition_failures(evidence, t.named, CHANGE_CHECKS).items()
         if "(between" not in name
     }
-    unknown = _unknown_on(t, failed)
-    assert not unknown, unknown
+    assert not failed, failed
 
 
 @pytest.mark.parametrize(
@@ -1077,9 +984,8 @@ async def test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on(
 ) -> None:
     """OA-T1d-S17 (RV-OA-T1d W-5): the state between the two steps of such a
     row, with the source switched on, after its hour: P1-P8 hold against the
-    register before the change but for the findings of the kinds of
-    FOUND_WITH_SOURCE (the last step does not run: OA-T1d-S01 checks the
-    end)."""
+    register before the change (the last step does not run: OA-T1d-S01
+    checks the end)."""
     evidence = await _run_row(
         hass,
         hass_storage,
@@ -1100,8 +1006,7 @@ async def test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on(
         ).items()
         if "(between" in name
     }
-    unknown = _unknown_on(t, failed)
-    assert not unknown, unknown
+    assert not failed, failed
 
 
 @pytest.mark.parametrize(
@@ -1117,8 +1022,8 @@ async def test_every_change_keeps_its_register_with_the_source_on(
 ) -> None:
     """OA-T1d-S02 (RV-W5): after the whole change of such a row with the
     source switched on, a reload or a new start keeps the register and adds
-    no row (P10, P10a; one half per test) but for the findings of the kinds
-    of FOUND_WITH_SOURCE. A state between two steps only settles here (120 s,
+    no row (P10, P10a; one half per test). A state between two steps only
+    settles here (120 s,
     not an hour): rows its hour would add (the slow local scan) are not in
     the register then, so whether they stay after a reload or new start is
     checked with the source off only (OA-T1c-S09)."""
@@ -1144,77 +1049,7 @@ async def test_every_change_keeps_its_register_with_the_source_on(
         ).items()
         if (texts := _of_half(name, found_texts, half))
     }
-    unknown = _unknown_on(t, failed)
-    assert not unknown, unknown
-
-
-def _found_parts(t) -> list[tuple[tuple[str, ...], str | None]]:
-    """The runs of OA-T1d-S03 of a row: the checks of the change at once, and
-    those of a reload or new start per half."""
-    checks = sorted(FOUND_WITH_SOURCE.get(t.row, {}))
-    change = tuple(check for check in checks if check not in RESTART_CHECKS)
-    restart = tuple(check for check in checks if check in RESTART_CHECKS)
-    parts: list[tuple[tuple[str, ...], str | None]] = [(change, None)] if change else []
-    return parts + [(restart, half) for half in RESTARTS if restart]
-
-
-@pytest.mark.parametrize(
-    ("t", "checks", "half"),
-    [
-        pytest.param(
-            t,
-            checks,
-            half,
-            id=f"{_row_id(t)}-{'-'.join(checks)}" + (f"-{half}" if half else ""),
-            marks=pytest.mark.xfail(
-                strict=True, raises=AssertionError, reason=_why_on(t, checks)
-            ),
-        )
-        for t in SOURCE_ON_ROWS
-        for checks, half in _found_parts(t)
-    ],
-)
-async def test_the_checks_found_with_the_source_on_still_fail(
-    hass, enable_custom_integrations, hass_storage, tmp_path, caplog, t, checks, half
-) -> None:
-    """OA-T1d-S03 (RV-W5, RV-OA-T1d W-2): what a row fails today with the
-    source switched on, in a strict xfail per row (the checks of a reload or
-    new start per half) naming each kind and the package that settles it:
-    every kind of FOUND_WITH_SOURCE of the row is still found (else it fails
-    outright, the kind is settled), and it turns red as soon as no finding of
-    any kind is left. One run per row (TL-20, RV-OA-T1d W-5), with the
-    service calls as in OA-T1d-S01; the state between two steps only
-    settles but where a kind needs its hour."""
-    evidence = await _run_row(
-        hass,
-        hass_storage,
-        tmp_path,
-        caplog,
-        t,
-        restart=(half,) if half else False,
-        source_on=True,
-        hour_between=t.row in _HOUR_BETWEEN,
-        register_only=half is not None,
-    )
-    texts: dict[str, list[str]] = {}
-    for name, found_texts in transition_failures(evidence, t.named, checks).items():
-        texts.setdefault(name.split(" ")[0], []).extend(
-            _of_half(name, found_texts, half)
-        )
-    kinds = FOUND_WITH_SOURCE[t.row]
-    settled = [
-        f"{check}: {kind.what}"
-        for check in checks
-        for kind in kinds[check]
-        if not kind.of(texts.get(check, []))
-    ]
-    if settled:
-        pytest.fail(f"no longer found (FOUND_WITH_SOURCE): {settled}")
-    found = {
-        check: [text for kind in kinds[check] for text in kind.of(texts[check])]
-        for check in checks
-    }
-    assert not any(found.values()), found
+    assert not failed, failed
 
 
 def _shown(
@@ -1305,58 +1140,6 @@ def test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding() -> None:
     assert may_lose_source(
         TransitionEvidence(mode="O", before=before, after=after, start="AL"), boost
     )
-
-
-def test_the_rows_found_with_the_source_on_name_real_checks() -> None:
-    """OA-T1d-S04: every entry of FOUND_WITH_SOURCE is a row with the Open
-    Web API at its start or end, its checks exist and each kind names a
-    package of the plan, what it is and a pattern; a finding of a check of
-    the row that is of no kind is reported (RV-OA-T1d W-2)."""
-    rows = {t.row: t for t in SOURCE_ON_ROWS}
-    for row, found in FOUND_WITH_SOURCE.items():
-        assert row in rows, row
-        assert found and set(found) <= set(CHECKS), row
-        for kinds in found.values():
-            assert kinds, row
-            assert all(
-                kind.owner in {"OA-ON", "OA-LL", "OA-11b", "OA-11c", "OA-T1d"}
-                and kind.what
-                for kind in kinds
-            ), row
-            for kind in kinds:
-                re.compile(kind.pattern)
-    t = rows["T19"]
-    failed = {
-        "P7": ["warning: Optional PointT fault-resource discovery failed; x"],
-        "P5 (between, step 1)": [
-            "switch.heating_heating_circuit_1_boost: unavailable",
-            "climate.heating_heating_circuit_1: unavailable",
-        ],
-        "P1": ["new: ('sensor', '000123:recordings:x')"],
-    }
-    # The warning of the fault-resource discovery is no kind any more
-    # (OA-ON-1), the boost control without a source and the recordings
-    # sensors are none since OA-ON (no_source and named_added of the table):
-    # findings again.
-    assert _unknown_on(t, failed) == failed
-    # The kinds of a lost value cover their entity in their rows only
-    # (RV-OA-T1d round 3): another entity in their row and their entity in
-    # another row stay findings.
-    other = "lost its value: sensor.heating_room_device_1_room_temperature"
-    for kind, own in (
-        (
-            ADDED_LOCAL_LOST,
-            "lost its value: sensor.heating_heat_generator_1_hot_gas_temperature_tr6",
-        ),
-    ):
-        mine = {
-            r for r, found in FOUND_WITH_SOURCE.items() if kind in found.get("P1", ())
-        }
-        assert mine, kind
-        for row in sorted(mine | {"T06"}):
-            failed = {"P1": [own, other]}
-            known = [] if row in mine else [own]
-            assert _unknown_on(rows[row], failed) == {"P1": [*known, other]}, row
 
 
 # ------------------------------------------------- OA-ON-3: with the source on
