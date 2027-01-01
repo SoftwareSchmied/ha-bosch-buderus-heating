@@ -868,7 +868,7 @@
       "id": "M-OA-LL-79",
       "description": "the discovery reports no refused leaf: the source cannot judge its 404 (H-2, RV-OA-LL round 14)",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "            result.leaf_answers.append(answered)\n",
+      "search": "                result.leaf_answers.append(answered)\n",
       "replace": "",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for",
@@ -1518,6 +1518,16 @@
       "replace": "        if result.state == \"deferred\":\n",
       "killers": [
         "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-142",
+      "description": "RV-OA-LL round 21 A-1: a request the gate holds back ends the leaves before the parts refused in a wave are opened again (the core parts of a run in level low count as done)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        finally:\n            # Also when the gate holds the rest back (RV-OA-LL round 21 A-1).\n            self._open_after_wave(done, pending, result, waves)\n",
+      "replace": "        except RequestDeferred:\n            raise\n        self._open_after_wave(done, pending, result, waves)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s49_a_wave_and_a_held_back_rest_leave_the_core_parts_open"
       ]
     }
   ]

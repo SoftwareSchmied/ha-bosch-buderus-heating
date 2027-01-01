@@ -1700,6 +1700,7 @@ class ModeHarness:
             real = self.register()
             await self.hass.config_entries.async_unload(self.entry.entry_id)
             await self.hass.async_block_till_done()
+            self.retire_gates()  # a new start keeps no old gate (P-21)
             # A new start of Home Assistant: a new manager of the local pauses.
             await self.fresh_budget()
             mark = self.counts()

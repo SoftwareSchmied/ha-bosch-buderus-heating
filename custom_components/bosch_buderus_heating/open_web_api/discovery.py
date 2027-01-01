@@ -643,8 +643,9 @@ class OpenWebApiDiscovery:
     ) -> int | None:
         """The leaves in bulk queries of up to ten; a part is done once each
         of its leaves answered for good (``_final``), and not refused in a
-        wave (``_open_after_wave``). Returns how many leaves this run found
-        (None when every part was done before)."""
+        wave (``_open_after_wave``, also when a request is held back).
+        Returns how many leaves this run found (None when every part was done
+        before)."""
         refused = self._refused() if continuing else ()
         pending = [
             (part, path)
@@ -668,21 +669,24 @@ class OpenWebApiDiscovery:
             for items, subset in ((core, Subset.CORE), (rest, Subset.ALL))
             for start in range(0, len(items), MAX_QUERY_PATHS)
         ]
-        for chunk, subset in chunks:
-            answered = await self._query(
-                [path for _part, path in chunk], result, subset=subset
-            )
-            found += sum(item.resource is not None for item in answered)
-            result.leaf_answers.append(answered)
-            final = {item.path for item in answered if _final(item)}
-            for part, path in chunk:
-                left[part] -= 1
-                if path not in final:
-                    unfinished.add(part)
-                if left[part] == 0 and part not in unfinished:
-                    done.append(f"{PART_PREFIX}{part}")
-            self._progress.save(done)
-        self._open_after_wave(done, pending, result, waves)
+        try:
+            for chunk, subset in chunks:
+                answered = await self._query(
+                    [path for _part, path in chunk], result, subset=subset
+                )
+                found += sum(item.resource is not None for item in answered)
+                result.leaf_answers.append(answered)
+                final = {item.path for item in answered if _final(item)}
+                for part, path in chunk:
+                    left[part] -= 1
+                    if path not in final:
+                        unfinished.add(part)
+                    if left[part] == 0 and part not in unfinished:
+                        done.append(f"{PART_PREFIX}{part}")
+                self._progress.save(done)
+        finally:
+            # Also when the gate holds the rest back (RV-OA-LL round 21 A-1).
+            self._open_after_wave(done, pending, result, waves)
         if unfinished:
             # The other parts are done; these are asked again next run.
             raise _Incomplete

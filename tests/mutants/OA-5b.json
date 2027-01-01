@@ -47,8 +47,8 @@
       "id": "M-OA-5b-2",
       "description": "the progress of the leaves is not saved: a restart asks every part again",
       "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
-      "search": "                    done.append(f\"{PART_PREFIX}{part}\")\n            self._progress.save(done)\n",
-      "replace": "                    done.append(f\"{PART_PREFIX}{part}\")\n",
+      "search": "                        done.append(f\"{PART_PREFIX}{part}\")\n                self._progress.save(done)\n",
+      "replace": "                        done.append(f\"{PART_PREFIX}{part}\")\n",
       "killers": [
         "tests/test_open_web_api_discovery.py::test_oa_p06_first_discovery_within_sixty_requests_and_resumes"
       ]
