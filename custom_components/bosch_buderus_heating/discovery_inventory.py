@@ -1496,6 +1496,45 @@ class DiscoveryRecovery:
         }
 
 
+@dataclass(slots=True)
+class ReconcilePlan:
+    """The discovery after a start with the saved inventory: when it runs
+    next and how it went (``startup_inventory`` in the diagnostics)."""
+
+    attempts: int = 0
+    postponed: int = 0
+    due: float | None = None
+    result: str | None = None
+
+    def postpone(self, until: float) -> None:
+        """A pause moves the discovery; it uses no attempt."""
+        self.attempts -= 1
+        self.postponed += 1
+        self.due, self.result = until, "postponed"
+
+    def hold(self, now: float) -> None:
+        """A request gate held the discovery back: nothing was sent, so it is
+        no attempt and no postponement; it asks the gate again after the
+        minimum gap, not after the step of the schedule (RV-OA-LL round 21
+        point 8; P7, P1)."""
+        self.attempts -= 1
+        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, "deferred"
+
+    def failed(self, now: float) -> None:
+        index = min(self.attempts, len(RECOVERY_SCHEDULE)) - 1
+        self.due, self.result = now + RECOVERY_SCHEDULE[index], "failed"
+
+    def diagnostics(self, now: float) -> dict[str, object]:
+        return {
+            "discovery_attempts": self.attempts,
+            "discovery_postponed": self.postponed,
+            "discovery_result": self.result,
+            "next_discovery_in_seconds": (
+                max(0, math.ceil(self.due - now)) if self.due is not None else None
+            ),
+        }
+
+
 def _templates(paths: Iterable[str]) -> list[str]:
     templates = sorted({resource_path_template(path) for path in paths})
     if len(templates) > _TEMPLATE_LIMIT:
