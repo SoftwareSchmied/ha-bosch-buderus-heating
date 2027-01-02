@@ -1,0 +1,6 @@
+# Constraints for every pip install in CI and release (PIP_CONSTRAINT in
+# .github/workflows/ci.yml and release.yml).
+# 2027-01-02: habluetooth 10 dropped habluetooth.util.recover_adapter, which
+# the Home Assistant test plugins patch in the mock_bluetooth_adapters fixture
+# of every test. Home Assistant itself pins 6.x/7.x in its bluetooth manifest.
+habluetooth<10

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Pins that only the test environments need, in one file for CI and release.
+env:
+  # Absolute: setup-python installs pip outside the checkout.
+  PIP_CONSTRAINT: ${{ github.workspace }}/.github/pip-constraints.txt
+
 # Runs for the same tag wait for each other instead of publishing at once.
 concurrency:
   group: release-${{ github.ref }}
