@@ -15,7 +15,9 @@ policy needs; without that path nothing is created.
   heatingThreshold``) and, only when found, the cooling thresholds
   (``seasonOptimizer/coolingThreshold`` and ``suWiCoolingThreshold``).
 - The setpoint optimization of a circuit and, only when found, its open
-  window detection, as switches.
+  window detection, as switches. L-04: a setpoint optimization that
+  advertises exactly ``yes`` and ``no`` instead is a switch as well
+  (``yes`` is on); the advertised value is written.
 - P90: the heating curve of a circuit, its base point (``heatCurveMin``) and
   end point (``heatCurveMax``), and its room influence (``roomInfluence``)
   as numbers, within the limits and on the step the gateway reports. The
@@ -25,6 +27,8 @@ policy needs; without that path nothing is created.
 - P90: the control type of a circuit (``controlType``) as a selection over
   the values the gateway advertises, except single room control (``ISRC``),
   which needs a room controller and would lock every circuit setting here.
+- L-12: the release of time program B (``switchPrograms/enableB``) as a
+  selection over the values the gateway advertises, disabled by default.
 
 All of them are created enabled, except the open window detection of a
 circuit, which stays disabled (X67), and the control type, which stays
@@ -50,6 +54,7 @@ from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 _STRING: Final = frozenset({"stringValue"})
 _ON_OFF: Final = frozenset({"on", "off"})
+_YES_NO: Final = frozenset({"yes", "no"})
 _CIRCUIT: Final = r"^/heatingCircuits/[^/]+/"
 
 BOOST_MODE_PATTERN: Final = _CIRCUIT + r"boostMode$"
@@ -65,6 +70,7 @@ HEAT_CURVE_MIN_PATTERN: Final = _CIRCUIT + r"heatCurveMin$"
 HEAT_CURVE_MAX_PATTERN: Final = _CIRCUIT + r"heatCurveMax$"
 ROOM_INFLUENCE_PATTERN: Final = _CIRCUIT + r"roomInfluence$"
 CONTROL_TYPE_PATTERN: Final = _CIRCUIT + r"controlType$"
+PROGRAM_B_RELEASE_PATTERN: Final = _CIRCUIT + r"switchPrograms/enableB$"
 
 # P90: the two points of the heating curve; each is ordered against the other.
 _CURVE_POINTS: Final = {"heatCurveMin": "heatCurveMax", "heatCurveMax": "heatCurveMin"}
@@ -212,6 +218,19 @@ BOOST_MODE_POLICY: Final = _switch(BOOST_MODE_PATTERN, guarded=True)
 SETPOINT_OPTIMIZATION_POLICY: Final = _switch(
     SETPOINT_OPTIMIZATION_PATTERN, guarded=True
 )
+# L-04: the same setting on a gateway that advertises exactly "yes" and
+# "no" (#467): a switch over these two values, "yes" on. Only with exactly
+# this list; without a list the on/off switch above stays the rule.
+SETPOINT_OPTIMIZATION_YES_NO_POLICY: Final = EnumWritePolicy(
+    SETPOINT_OPTIMIZATION_PATTERN,
+    _STRING,
+    _YES_NO,
+    known_only=True,
+    options_rule="exact",
+    on_value="yes",
+    off_value="no",
+    value_check=_circuit_guard,
+)
 # X67: no installation is known to report it; it stays disabled.
 WINDOW_DETECTION_POLICY: Final = _switch(
     WINDOW_DETECTION_PATTERN, guarded=True, enabled=False
@@ -284,12 +303,31 @@ COOLING_MODE_POLICY: Final = EnumWritePolicy(
     value_check=_circuit_guard,
 )
 
+# L-12: the release of a circuit's time program B, a selection over the two
+# (or more) values the gateway advertises, as reported; disabled by default
+# and a configuration entity. The active program is read again afterwards
+# (``write_follow_up``). Like the other circuit settings: no change while a
+# room controller runs the circuit, none on a room controller plant and
+# none before the room controller check. Expected, untested on a real
+# installation.
+PROGRAM_B_RELEASE_VALUES: Final = ("on", "off", "true", "false")
+PROGRAM_B_RELEASE_POLICY: Final = EnumWritePolicy(
+    PROGRAM_B_RELEASE_PATTERN,
+    _STRING,
+    frozenset(PROGRAM_B_RELEASE_VALUES),
+    enabled_by_default=False,
+    ignored_options=frozenset({""}),
+    min_options=2,
+    value_check=_circuit_guard,
+)
+
 ENUM_POLICIES: Final = (
     BOOST_MODE_POLICY,
     SETPOINT_OPTIMIZATION_POLICY,
     WINDOW_DETECTION_POLICY,
     COOLING_MODE_POLICY,
     CONTROL_TYPE_POLICY,
+    PROGRAM_B_RELEASE_POLICY,
 )
 NUMBER_POLICIES: Final = (
     BOOST_DURATION_POLICY,
@@ -305,8 +343,25 @@ NUMBER_POLICIES: Final = (
 SWITCH_POLICIES: Final = (
     BOOST_MODE_POLICY,
     SETPOINT_OPTIMIZATION_POLICY,
+    SETPOINT_OPTIMIZATION_YES_NO_POLICY,
     WINDOW_DETECTION_POLICY,
 )
+
+
+def policy_variant(
+    policy: EnumWritePolicy | NumberWritePolicy | None, resource: Resource
+) -> EnumWritePolicy | NumberWritePolicy | None:
+    """L-04: the yes/no setpoint optimization for a reading that advertises
+    exactly ``yes`` and ``no``; every other policy and reading keep the
+    policy found by the path."""
+    if policy is SETPOINT_OPTIMIZATION_POLICY and (
+        frozenset(resource.metadata.allowed_values) == _YES_NO
+        and len(resource.metadata.allowed_values) == len(_YES_NO)
+    ):
+        return SETPOINT_OPTIMIZATION_YES_NO_POLICY
+    return policy
+
+
 # The circuit settings of a plant without a room controller: its circuits
 # follow the contracts there (``circuit_controls.GENERIC_ONLY_POLICIES``); the
 # they also refuse a circuit run by a room controller.
@@ -316,6 +371,7 @@ GENERIC_ONLY_POLICIES: Final = frozenset(
         BOOST_DURATION_POLICY,
         BOOST_TEMPERATURE_POLICY,
         SETPOINT_OPTIMIZATION_POLICY,
+        SETPOINT_OPTIMIZATION_YES_NO_POLICY,
         WINDOW_DETECTION_POLICY,
         COOLING_MODE_POLICY,
         CIRCUIT_COOLING_THRESHOLD_POLICY,
@@ -323,6 +379,7 @@ GENERIC_ONLY_POLICIES: Final = frozenset(
         HEAT_CURVE_MAX_POLICY,
         ROOM_INFLUENCE_POLICY,
         CONTROL_TYPE_POLICY,
+        PROGRAM_B_RELEASE_POLICY,
     }
 )
 # All of them check the circuit's control type (``_circuit_guard``).
@@ -379,6 +436,7 @@ def offered(path: str, heat_sources: Mapping[str, Resource]) -> bool:
 _SWITCHES: Final = (
     (BOOST_MODE_POLICY, "heating_circuit_boost"),
     (SETPOINT_OPTIMIZATION_POLICY, "heating_circuit_setpoint_optimization"),
+    (SETPOINT_OPTIMIZATION_YES_NO_POLICY, "heating_circuit_setpoint_optimization"),
     (WINDOW_DETECTION_POLICY, "heating_circuit_window_detection"),
 )
 # Number pattern -> (translation key, German name).
@@ -420,12 +478,13 @@ def switch_diagnostics(resource: Resource, policy: object) -> dict[str, object] 
     value. ``None`` for any other policy."""
     if policy not in SWITCH_POLICIES:
         return None
+    known = _YES_NO if policy is SETPOINT_OPTIMIZATION_YES_NO_POLICY else _ON_OFF
     other = sorted(
         {
             value
             for value in resource.metadata.allowed_values
             if isinstance(value, str)
-            and value not in _ON_OFF
+            and value not in known
             and _SAFE_TOKEN.fullmatch(value)
         }
     )
@@ -460,6 +519,7 @@ _ICONS: Final = (
     (HEAT_CURVE_MAX_PATTERN, "mdi:chart-bell-curve-cumulative"),
     (ROOM_INFLUENCE_PATTERN, "mdi:home-thermometer-outline"),
     (CONTROL_TYPE_PATTERN, "mdi:tune-variant"),
+    (PROGRAM_B_RELEASE_PATTERN, "mdi:calendar-check-outline"),
 )
 
 
@@ -483,6 +543,7 @@ _FUNCTIONS: Final = (
     ("heat_curve_max", HEAT_CURVE_MAX_PATTERN),
     ("room_influence", ROOM_INFLUENCE_PATTERN),
     ("control_type", CONTROL_TYPE_PATTERN),
+    ("program_b_release", PROGRAM_B_RELEASE_PATTERN),
 )
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -11,15 +12,23 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import rrc, rrc_devices
+from .capabilities import offers
 from .configuration import ConfigurationError
 from .configuration_access import EntryConfiguration
 from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entity_scheme import cloud_kind
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
 from .name_match import same_name
+from .plant_inputs import CENTRAL, known_heat_source_types
 from .pointt import Resource
-from .program_names import coded_display_name, is_circuit_name_path, value_config
+from .program_names import (
+    coded_display_name,
+    is_circuit_name_path,
+    is_zone_name_path,
+    value_config,
+)
 from .resource_catalog import configured_device_name, logical_device_for_path
 from .zone_radio_names import zone_assignment
 
@@ -36,6 +45,48 @@ _GATEWAY_MODEL_PATTERN = re.compile(
     r"(?<![A-Z0-9])K(?:30|40)(?:RF)?(?:[_ -]V\d+)?(?![A-Z0-9])",
     re.IGNORECASE,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceFacts:
+    """What a source reads about a device (plan 3.16, P11; OA-11a).
+
+    A value the source has no reading for is None. For a device the registry
+    already holds it is left out of the device info, so the registry keeps
+    the value it holds: a change of access (A -> O, O -> A, a local plant
+    view) never clears model, firmware, hardware version or serial number.
+    ``model_read`` is false while ``/system/info`` was not read (a start
+    from the stored inventory, D34): a known device keeps its model then.
+    ``origin`` names the source of the facts (plan 3.16): the access kind of
+    the cloud whose identity readings they are (the app cloud: ``/system/info``
+    and the gateway readings; the Open Web API: ``/system/basicInfo``), None
+    for a source without a cloud. It is never sent to the device registry; it
+    tells a difference in the device data apart from a loss (golden rule
+    class "device data origin", 8.10).
+    """
+
+    model: str | None = None
+    model_id: str | None = None
+    sw_version: str | None = None
+    hw_version: str | None = None
+    serial_number: str | None = None
+    model_read: bool = True
+    origin: str | None = None
+
+    def fields(self, *, known: bool) -> dict[str, Any]:
+        """The device fields to send: for a new device every field, for a
+        known one only those the source read."""
+        fields: dict[str, Any] = {}
+        if self.model_read or not known:
+            fields["model"] = self.model
+            fields["model_id"] = self.model_id
+        if self.sw_version is not None or not known:
+            fields["sw_version"] = self.sw_version
+        if self.hw_version is not None or not known:
+            fields["hw_version"] = self.hw_version
+        if self.serial_number:
+            fields["serial_number"] = self.serial_number
+        return fields
 
 
 def device_info_for_resource(
@@ -95,16 +146,6 @@ def device_fields_for_resource(
     serial_number = _clean_serial(
         _resource_string(coordinator, "/gateway/serialId")
     ) or _first_serial(system_info, "ProductSerialNumber", "ModuleSerialNumber")
-    fields: dict[str, Any] = {
-        "identifiers": identifiers,
-        "manufacturer": manufacturer,
-    }
-    if not (known and _system_info_unread(coordinator, system_info)):
-        # D34: a start from the stored inventory has no values of
-        # ``/system/info``; a known device then keeps the model the registry
-        # holds instead of a fallback from the gateway listing.
-        fields["model"] = model
-        fields["model_id"] = model_id
     sw_version = (
         _resource_string(coordinator, "/gateway/versionFirmware")
         or gateway.firmware_version
@@ -114,15 +155,24 @@ def device_fields_for_resource(
         coordinator, "/gateway/versionHardware"
     ) or _first_value(system_info, "HwVersion", "ModuleHwIdentStr")
     # Without a reading the key is left out for a known device, so the
-    # registry keeps the last known version (as for the serial number).
-    if sw_version is not None or not known:
-        fields["sw_version"] = sw_version
-    if hw_version is not None or not known:
-        fields["hw_version"] = hw_version
-    if serial_number:
-        # D34: without a reading (the stored inventory keeps no serial
-        # number) the key is left out, so the registry keeps the known one.
-        fields["serial_number"] = serial_number
+    # registry keeps the last known value (DeviceFacts, P11). D34: a start
+    # from the stored inventory has no values of ``/system/info`` (a known
+    # device keeps its model instead of a fallback from the gateway listing)
+    # and no serial number.
+    facts = DeviceFacts(
+        model=model,
+        model_id=model_id,
+        sw_version=sw_version,
+        hw_version=hw_version,
+        serial_number=serial_number or None,
+        model_read=not (known and _system_info_unread(coordinator, system_info)),
+        origin=cloud_kind(coordinator),
+    )
+    fields: dict[str, Any] = {
+        "identifiers": identifiers,
+        "manufacturer": manufacturer,
+        **facts.fields(known=known),
+    }
     if not known:
         # C8: a new device gets a name without the brand (the manufacturer
         # field still names it); an existing device keeps its name.
@@ -432,11 +482,11 @@ def _configured_logical_name(
     snapshot = (coordinator.data or {}).get(name_path)
     if (
         snapshot is not None
-        and is_circuit_name_path(name_path)
+        and (is_circuit_name_path(name_path) or is_zone_name_path(name_path))
         and value_config(snapshot.resource) is not None
     ):
         # P06.8: decoded as its coding says (a name written as UTF-8
-        # Base64 is shown as text).
+        # Base64 is shown as text); L-20: a zone name as well.
         return coded_display_name(snapshot.resource)
     value = _resource_string(coordinator, name_path)
     if value is None:
@@ -454,16 +504,59 @@ def _is_heat_pump(
 ) -> bool:
     root = resource_path.strip("/").split("/", 1)[0]
     heat_pump_type = _resource_string(coordinator, f"/{root}/{logical_id}/heatPumpType")
+    source_type = _resource_string(coordinator, f"/{root}/{logical_id}/type")
+    if heat_pump_type is None and source_type is None:
+        # N1: no type of this heat source read yet (a new start of the local
+        # plant view): the types known from before; a reading wins (P4).
+        source_types, pump_types = _known_types(coordinator)
+        heat_pump_type = pump_types.get(logical_id)
+        source_type = source_types.get(logical_id)
+    return _reads_as_heat_pump(heat_pump_type, source_type)
+
+
+def _reads_as_heat_pump(heat_pump_type: str | None, source_type: str | None) -> bool:
+    """A known heat pump type, or the source type ``heatPump``."""
     if (
         heat_pump_type is not None
         and heat_pump_type.casefold() not in _UNKNOWN_HEAT_PUMP_TYPES
     ):
         return True
-    source_type = _resource_string(coordinator, f"/{root}/{logical_id}/type")
     if source_type is None:
         return False
     normalized = re.sub(r"[^a-z]", "", source_type.casefold())
     return normalized in {"heatpump", "waermepumpe"}
+
+
+def _known_types(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[Mapping[str, str], Mapping[str, str]]:
+    """N1 (RV-J8-DEV-NAME): the types of the heat sources (by heat source:
+    source types, heat pump types) known from before, for a view that names
+    its entities before it reads their facts: the local plant view, whose
+    registered entities are objects at once (ON-N3). It takes them from the
+    plant model (``plant_inputs.known_heat_source_types``, at a start its
+    stored row), so a new start names them as before. A view that reads
+    first (a cloud) names by its readings alone."""
+    if not coordinator.read_only_view:
+        return {}, {}
+    source_types, pump_types = known_heat_source_types(coordinator)
+    pump_types.pop(CENTRAL, None)
+    return source_types, pump_types
+
+
+def known_heat_pump(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """N1: a heat source without a type reading that reads as a heat pump by
+    the types known from before (``_known_types``); the names of a plant
+    with a heat pump (``resource_catalog.named_by_plant_type``) ask it
+    after the readings (``hc_controls_extra.plant_has_heat_pump``)."""
+    source_types, pump_types = _known_types(coordinator)
+    read = set(coordinator.resources) | set(coordinator.data or {})
+    return any(
+        _reads_as_heat_pump(pump_types.get(key), source_types.get(key))
+        for key in {*source_types, *pump_types}
+        if f"/heatSources/{key}/heatPumpType" not in read
+        and f"/heatSources/{key}/type" not in read
+    )
 
 
 # B2 (FX7): a heat source's own collection of heating or hot water.
@@ -488,12 +581,7 @@ def _heat_pump_name(
     would give one of them an entity ID with "_2" (where a hint of a hybrid
     system keeps both, or the gateway's collection is found only later).
     """
-    heat_source_ids = {
-        logical.logical_id
-        for path in set(coordinator.resources) | set(coordinator.data or {})
-        if (logical := logical_device_for_path(path)) is not None
-        and logical.kind == "heat_source"
-    }
+    heat_source_ids = _heat_source_ids(coordinator)
     label = localize(language, "Wärmepumpe", "Heat pump")
     if len(heat_source_ids) <= 1 and not numbered:
         return label
@@ -504,17 +592,26 @@ def _heat_pump_name(
 def _central_heat_source_name(
     coordinator: BoschBuderusDataUpdateCoordinator, language: str
 ) -> str:
-    heat_source_ids = {
-        logical.logical_id
-        for path in set(coordinator.resources) | set(coordinator.data or {})
-        if (logical := logical_device_for_path(path)) is not None
-        and logical.kind == "heat_source"
-    }
+    heat_source_ids = _heat_source_ids(coordinator)
     if len(heat_source_ids) == 1:
         logical_id = next(iter(heat_source_ids))
         if _is_heat_pump(coordinator, f"/heatSources/{logical_id}", logical_id):
             return localize(language, "Wärmepumpe", "Heat pump")
     return localize(language, "Wärmeerzeuger", "Heat generator")
+
+
+def _heat_source_ids(coordinator: BoschBuderusDataUpdateCoordinator) -> set[str]:
+    """The heat sources of the plant: those of its readings and (N1) those
+    whose types are known from before (``_known_types``)."""
+    source_types, pump_types = _known_types(coordinator)
+    paths = set(coordinator.resources) | set(coordinator.data or {})
+    paths.update(f"/heatSources/{key}/type" for key in (*source_types, *pump_types))
+    return {
+        logical.logical_id
+        for path in paths
+        if (logical := logical_device_for_path(path)) is not None
+        and logical.kind == "heat_source"
+    }
 
 
 def _kind_label(kind: str, language: str) -> str:
@@ -577,10 +674,14 @@ def _system_info_unread(
     system_info: tuple[dict[str, str], ...],
 ) -> bool:
     """``/system/info`` is known but holds no values now (for example a start
-    from the stored inventory, which keeps no values of it)."""
+    from the stored inventory, which keeps no values of it), or the active
+    access does not deliver it at all (the Open Web API leaves it out of its
+    positive list, P12): a known device keeps the model of the app's reading."""
     path = "/system/info"
     return not system_info and (
-        path in (coordinator.data or {}) or path in coordinator.resources
+        path in (coordinator.data or {})
+        or path in coordinator.resources
+        or not offers(coordinator, path)
     )
 
 

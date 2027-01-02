@@ -59,6 +59,8 @@ OWN_WAY_BACK = frozenset(
     {
         "connection_remove",
         "connection_remove_cloud",
+        # OA-UX2: a menu "Switch now" · "← Back" (OA-UX2-S02).
+        "cloud_change_confirm",
         "delete_holiday",
         "local_fast_confirm",
         "local_token_revoke",

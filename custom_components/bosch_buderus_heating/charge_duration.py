@@ -89,8 +89,11 @@ def duration_grid_check(
 ) -> str | None:
     """Refuse a duration off its grid: no full hour where full hours apply
     (P09.2), otherwise (X93) no multiple of 15 minutes, counted from 0 or
-    from the shortest duration. Only for a duration in minutes whose scale
-    is clear; anything else is left to the limits.
+    from the shortest duration. S-13: with a shortest duration below an
+    hour, also full hours plus a multiple of the shortest duration that
+    leaves room for it in the hour (h·60 + k·min, the minutes 0 to
+    60 - min), the grid the app offers. Only for a duration in minutes whose
+    scale is clear; anything else is left to the limits.
 
     The controller comes from the current component list among the
     readings of the write (``/system/info``); without one only the limits
@@ -114,10 +117,21 @@ def duration_grid_check(
     if _on_grid(value, QUARTER_HOUR) or (
         minimum is not None
         and math.isfinite(minimum)
-        and _on_grid(value - minimum, QUARTER_HOUR)
+        and (_on_grid(value - minimum, QUARTER_HOUR) or _on_hour_grid(value, minimum))
     ):
         return None
     return "write_validation_failed"
+
+
+def _on_hour_grid(value: float, minimum: float) -> bool:
+    """S-13: full hours plus k times the shortest duration (below an hour),
+    the minutes within the hour from 0 to 60 minus the shortest duration."""
+    if not 0 < minimum < FULL_HOUR:
+        return False
+    minutes = value - math.floor(value / FULL_HOUR + 1e-9) * FULL_HOUR
+    if minutes < 0:
+        minutes = 0.0
+    return minutes <= FULL_HOUR - minimum + 1e-9 and _on_grid(minutes, minimum)
 
 
 def _on_grid(value: float, step: float) -> bool:

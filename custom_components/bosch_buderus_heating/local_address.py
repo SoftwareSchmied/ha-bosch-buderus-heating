@@ -32,6 +32,7 @@ from .configuration import LOCAL_KIND, ConfigurationError, load_configuration
 from .configuration_management import ConfigurationManagement
 from .connection_status import access_status, local_pause_reasons
 from .const import DOMAIN, LOCAL_ADDRESS_ISSUE_PREFIX
+from .entry_runtime import runtime_of
 from .gateway_identity import GatewayNamespace, IdentityContext
 from .local_credentials import (
     LocalCredentialError,
@@ -277,7 +278,7 @@ def _offer(hass: HomeAssistant, found: _Access, endpoint: LocalEndpoint) -> str:
             withdraw(hass, issue_id)
 
     # The note goes away as soon as the access reaches its gateway again.
-    runtime = getattr(getattr(entry, "runtime_data", None), "connections", None)
+    runtime = getattr(runtime_of(entry), "connections", None)
     subscribe = getattr(runtime, "subscribe", None)
     if callable(subscribe):
         item.unsubscribe = subscribe(recheck, local_values=False)

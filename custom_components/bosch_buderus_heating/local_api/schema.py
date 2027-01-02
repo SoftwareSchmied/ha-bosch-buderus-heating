@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -56,7 +57,13 @@ def _format(value: str, format_name: str | None) -> bool:
     return True
 
 
-def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> bool:
+def matches(
+    value: Any,
+    schema: dict[str, Any],
+    *,
+    open_value: bool = False,
+    schemas: Mapping[str, Any] | None = None,
+) -> bool:
     """Check source facets without inferring transport rights from writeable.
 
     With ``open_value``, the enum of a document's ``value`` and of its
@@ -64,23 +71,33 @@ def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> 
     value the pinned schema does not list yet, or of a list of allowed values
     in another spelling (v16 lists ``activeDhw`` where v15 listed
     ``activeDHW``).
+
+    References resolve in ``schemas``, the schema table of the catalog the
+    contract comes from (the local catalog's by default).
     """
     if "$ref" in schema:
         name = schema["$ref"].rsplit("/", 1)[-1]
         if name in {"ReadableResource", "WriteableResource"}:
             return True  # BaseResource still validates the reported 0/1 metadata.
-        return matches(value, SCHEMAS[name], open_value=open_value)
+        table = SCHEMAS if schemas is None else schemas
+        return matches(value, table[name], open_value=open_value, schemas=schemas)
     if "allOf" in schema and not all(
-        matches(value, s, open_value=open_value) for s in schema["allOf"]
+        matches(value, s, open_value=open_value, schemas=schemas)
+        for s in schema["allOf"]
     ):
         return False
     if (
         "oneOf" in schema
-        and sum(matches(value, s, open_value=open_value) for s in schema["oneOf"]) != 1
+        and sum(
+            matches(value, s, open_value=open_value, schemas=schemas)
+            for s in schema["oneOf"]
+        )
+        != 1
     ):
         return False
     if "anyOf" in schema and not any(
-        matches(value, s, open_value=open_value) for s in schema["anyOf"]
+        matches(value, s, open_value=open_value, schemas=schemas)
+        for s in schema["anyOf"]
     ):
         return False
     kind = schema.get("type")
@@ -121,10 +138,11 @@ def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> 
                         if name != "enum"
                     }
                     facets = {**facets, "items": items}
-                if not matches(child, facets):
+                if not matches(child, facets, schemas=schemas):
                     return False
             elif additional is False or (
-                isinstance(additional, dict) and not matches(child, additional)
+                isinstance(additional, dict)
+                and not matches(child, additional, schemas=schemas)
             ):
                 return False
     elif kind == "array":
@@ -132,7 +150,9 @@ def matches(value: Any, schema: dict[str, Any], *, open_value: bool = False) -> 
             value
         ) <= schema.get("maxItems", len(value)):
             return False
-        if not all(matches(item, schema.get("items", {})) for item in value):
+        if not all(
+            matches(item, schema.get("items", {}), schemas=schemas) for item in value
+        ):
             return False
     elif kind == "string":
         if not isinstance(value, str) or not schema.get("minLength", 0) <= len(

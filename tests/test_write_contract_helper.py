@@ -98,7 +98,7 @@ def snapshot(coordinator):
         (404, ResourceNotFound),
         (409, UnexpectedHttpStatus),
         (412, UnexpectedHttpStatus),
-        (423, ResourcePasswordChanged),
+        pytest.param(423, ResourcePasswordChanged, id="423-gateway_code_changed"),
         (408, ServerTimeout),
         (499, ServerTimeout),
         (429, RateLimited),

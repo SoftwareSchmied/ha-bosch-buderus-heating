@@ -51,6 +51,27 @@ selben Platz verschiedene melden), `reported` (jetzt aufgeführt) und
 Datenschutz-Block `contains_raw_resource_values: true` mit
 `raw_resource_values_scope: allowlisted_technical_metadata`.
 
+### Was Schema 57 ergänzt
+
+Schema 57 ergänzt jeden lokalen Zugang unter `connections[].local[]`
+(K40/MX400) um `recovery`, den Anlauf nach einer Pause (#186): `stage` (`probe`, solange
+der einzelne Prüf-Lesevorgang nach einer Pause fällig ist oder läuft,
+`ramp_up`, solange die nächsten Lesevorgänge noch einzeln nacheinander
+laufen, sonst `normal`), `ramp_up_reads_left`, `successes_in_row`,
+`pause_step` (die Fehlschläge in Folge, nach denen sich die nächste Pause
+richtet; er geht erst nach zehn gelungenen Lesevorgängen in Folge, frühestens
+eine Minute nach dem Prüf-Lesevorgang, auf 0 zurück), `ramp_ups` und
+`ramp_ups_interrupted` (Anläufe, die eine neue Pause abbrach). Nur feste
+Codes und Zahlen; `null`, solange der Zugang nicht läuft. Die
+Verbindungswiederverwendung eines solchen Zugangs ergänzt
+`fallbacks_ended_by_link_failure` und `reuse_failures_with_link_failures`:
+Fehlschläge auf gehaltenen Verbindungen innerhalb von 15 Minuten nach einer
+gescheiterten neuen Verbindung gehören zu einer schwachen Funkstrecke und
+starten keinen Ausweichmodus; ein solcher Fehlschlag beendet auch einen
+laufenden Ausweichmodus sofort. Schema 57 ergänzt außerdem
+`gateways[].cooling_gateway_update` und im Anmeldeprotokoll
+`access_token_expiry_source` (beschrieben in der englischen Fassung).
+
 ### Was Schema 56 ergänzt
 
 Schema 56 ergänzt die Lesestatistik jedes lokalen Zugangs unter
@@ -121,6 +142,15 @@ nutzen konnte: `not_an_object`, `unknown_keys`, `invalid_enabled`,
 `fast` und `read_interval_seconds` (wie oft der Pfad jetzt gelesen wird; seine
 Aktualität richtet sich weiter nach `target_interval_seconds`). Das sind
 Ressourcenpfade, nie Werte.
+Jeder solche lokale Zugang meldet außerdem `radio_rotation` (siehe
+[Funkgeräte reihum](local-polling.md#radio-devices-in-turn)): `devices` (Zahl
+der Funkgeräte), `devices_per_minute` und `round_seconds` (Länge einer
+Runde); nur Zahlen, `null`, solange der lokale Zugang nicht läuft. Die
+`runtime` jedes Gateways meldet dasselbe für die Cloud als `radio_rotation`,
+dazu `paths`, `devices_per_turn`, `turn_seconds`, `next_turn`,
+`turns_taken`, `catch_up_devices` (außer der Reihe gelesene Geräte nach einem
+fehlenden oder abgelaufenen Wert), `full_reads` und `server_error_pauses`;
+nie eine Geräte-ID.
 
 ### Was Schema 54 ergänzt
 
@@ -147,8 +177,9 @@ Beispiel eines aus der Oberfläche). Ein kurzer Ausfall aller Entitäten zur
 Zeit einer Einrichtung ist dieses Neuladen.
 
 Kann der lokale Zugang eines iCom-Systems nicht für den Abgleich verwendet
-werden, wenn ein Cloud-Zugang zu einem lokal eingerichteten System hinzukommt
-(`cloud_local_first_local_unavailable` oder `cloud_local_first_local_busy`),
+werden, wenn ein Cloud-Zugang (App-Konto) zu einem lokal eingerichteten
+System hinzukommt (`cloud_local_first_local_unavailable` oder
+`cloud_local_first_local_busy`),
 nennt `detail` den Grund als festen Code, zum Beispiel `local_access_off`,
 `local_busy` oder `local_unreachable`, nie einen Wert. Die vollständige Liste
 der Codes steht in der [englischen Fassung](diagnostics.md) (#179).
@@ -163,6 +194,31 @@ Zustand (zum Beispiel `connected: 1` oder `paused: 1`), und
 `last_successful_update` ist die Zeit des letzten erfolgreichen Lesens über
 irgendeinen Zugang oder `none yet`. Sie nennt keine Kennung und keine
 Adresse.
+
+## Open Web API
+
+Ein Eintrag mit Open-Web-API-Zugang meldet ihn unter `connections[].access`:
+
+- die Phase des Zugangs (zum Beispiel `ready`, `unavailable` oder
+  `auth_required`, wenn ein neuer Schlüssel nötig ist), ob ein Schlüssel
+  vorliegt, die Rechte des Schlüssels (`permission`, zum Beispiel nur lesen
+  nach einer abgelehnten Änderung) und ob der Zugang beendet ist;
+- die Liste der Gateways: wie viele der Schlüssel erreicht und welcher Art;
+- je Gateway seinen Zustand, seine Art (K30 oder K40), wie viele Pfade das
+  Gateway nicht anbietet oder ablehnt und wann die nächste Prüfung ansteht;
+- die Anfragen des Tages je Gateway: die Stufe (wie viele der Anfragen des
+  Tages noch frei sind), die geschätzt freien Anfragen, den Anteil für diese
+  Integration, die eigenen Anfragen der letzten 24 Stunden je Zweck (zum
+  Beispiel Werte, Einstellungen, Änderungen, Aufzeichnungen) und ob eine
+  Pause läuft;
+- Zähler der Fehler je Kategorie, die Kategorie des letzten Fehlers und wie
+  oft die Antworten keine brauchbaren `RateLimit`-Werte trugen.
+
+Der Schlüssel steht nie in den Diagnosedaten, ebenso wenig die Anfrage-ID
+(`requestId`) einer Antwort. Jedes Gateway erscheint als laufende Nummer
+(`gateway`) statt mit seiner ID. Das Herunterladen sendet keine Anfrage an
+die Open Web API und braucht keine der Anfragen des Tages
+([Open Web API](open-web-api.de.md#anfragen-des-tages)).
 
 ## Enthaltene Angaben
 
@@ -200,6 +256,8 @@ abzugleichen.
 ## Ausgeschlossene Angaben
 
 - Zugriffs- oder Refresh-Tokens, OAuth-Codes und Weiterleitungsadressen;
+- der Schlüssel der Open Web API und die Anfrage-IDs (`requestId`) ihrer
+  Antworten;
 - Fingerabdrücke von Tokens, ihr Schlüssel, Kontonamen und E-Mail-Adressen;
 - Gateway-IDs, IDs von Konfigurationseinträgen, Seriennummern und UUIDs;
 - IP-Adressen, MAC-Adressen, SSIDs und Standortdaten;

@@ -29,7 +29,7 @@ from .local_api.models import (
     ScalarValue,
     ValueArray,
 )
-from .pointt.parsers import NOT_AVAILABLE_PATHS, NOT_AVAILABLE_STATE
+from .pointt.parsers import NOT_AVAILABLE_STATE, not_available_path
 from .resource_catalog import function_group_for_path
 from .unit_contracts import TEMPERATURE_UNITS
 from .unit_contracts import canonical_unit as contract_unit
@@ -623,7 +623,7 @@ def _local_error_marker(data: ScalarValue, path: str = "") -> bool:
         return False
     markers = (
         ERROR_MARKERS | {NOT_AVAILABLE_STATE}
-        if path in NOT_AVAILABLE_PATHS
+        if not_available_path(path)
         else ERROR_MARKERS
     )
     if markers.intersection(data.matched_states):
@@ -650,7 +650,7 @@ def missing_sensor_marker(data: object, path: str = "") -> bool:
         return False
     markers = (
         _MISSING_SENSOR_MARKERS | {NOT_AVAILABLE_STATE}
-        if path in NOT_AVAILABLE_PATHS
+        if not_available_path(path)
         else _MISSING_SENSOR_MARKERS
     )
     if markers.intersection(data.matched_states):

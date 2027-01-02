@@ -216,13 +216,14 @@ async def test_the_periods_come_from_the_recorded_statistics(
             == "no_data"
         )
         efficiency = _state(hass, "rrc_energy_boiler_efficiency_total", "current_month")
-        # 9 / (11 + 0.1) x 100
-        assert float(efficiency.state) == 81.1
+        # R-02: 9 / 11 x 100, the fuel alone; the electricity is shown.
+        assert float(efficiency.state) == round(9 / 11 * 100, 1) == 81.8
         assert efficiency.attributes["unit_of_measurement"] == "%"
         assert efficiency.attributes["auxiliary_electricity_kwh"] == 0.1
+        assert efficiency.attributes["auxiliary_electricity_included"] is False
         year = _state(hass, "rrc_energy_boiler_efficiency_total", "current_year")
-        # 39 / (44 + 0.8) x 100
-        assert float(year.state) == round(39 / 44.8 * 100, 1)
+        # 39 / 44 x 100
+        assert float(year.state) == round(39 / 44 * 100, 1)
 
         # Disabled by default: the categories and the heat split, which the
         # engine calculates all the same.

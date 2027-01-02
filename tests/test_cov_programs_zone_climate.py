@@ -89,20 +89,21 @@ def test_a_change_needs_a_reading_of_a_successful_cycle():
 
 
 # ---------------------------------------------- the temporary setpoint
-async def test_without_a_manual_minimum_a_zero_limit_offers_no_override(
+async def test_without_a_manual_minimum_the_override_counts_from_5(
     hass: HomeAssistant,
 ) -> None:
     """The override's lowest value is the manual setpoint's minimum (0 clears
-    it); with no minimum to count from, no target is offered."""
+    it); with no minimum reported, the 5 °C of the app count (S-27)."""
     cloud = zone_cloud()
     manual = path(2, MANUAL)
     cloud.tree[manual] = wire(manual, minValue=None, maxValue=30.0)
     entry, _coordinator, _sleeps, stack, _clock = await setup(hass, cloud)
     try:
         zone = entity(hass, 2)
-        assert zone._target() is None
+        assert zone._target() is not None
+        assert zone.min_temp == 5.0
         with pytest.raises(ServiceValidationError):
-            await zone.async_set_temperature(temperature=22.0)
+            await zone.async_set_temperature(temperature=4.5)
         assert not cloud.writes
     finally:
         await teardown(hass, entry, stack)

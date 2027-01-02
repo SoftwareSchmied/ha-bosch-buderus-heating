@@ -1,0 +1,50 @@
+{
+ "v0.9.5/A": {
+  "counters": "07abaa1dc8244e783d59e713c8ce8f1716303fc8536bf31e614c978b7effa339",
+  "discovery": "772d757b00a2724eb502a6666f629dfcb65050e04d37afa74e6a3b524c5bcf8b",
+  "entry": "75cf334a10d837f27a9c9f80694d2fe715bfa6ac8b7d46bf8ffc1d562c8969fe",
+  "inventory": "bb211aa6333f63cfc90c8ed92f1aedf477c498cb3e55738ac4c55193d292e71c"
+ },
+ "v0.9.5/AL": {
+  "entry": "bed96749084d2dff1e79e9278d3ffc1c7087314219dd1920996332bfbc97fe99"
+ },
+ "v0.9.5/L": {
+  "entry": "b55bbf28cf6c9ac17c0ebf63871b7e386740af643e4b1215214461b868358969",
+  "inventory": "da4eca44bb317e5a213ce425968bdb8075266c29c84e5bb66d85e70d8a42b715"
+ },
+ "v0.9.5/RRC": {
+  "discovery": "374628fcd7993120004a316234ac0006cbae576cb2636deaf937dcc5d3b7cd93",
+  "entry": "c21215b3683ca87a5542c5e913160e12da0c1ecff7eebe49f635264a90b1b45d",
+  "inventory": "246a39a87475b9275eb1e3f92d4c41f95fde9ba4012a3e2f99dbefcc6a10a1da"
+ },
+ "v0.9.5/iCom": {
+  "counters": "7a3ce88e192d14da6fa0e663d451a25c79a4795f1ad414b91c76cd263a9fc250",
+  "discovery": "1fadfcd95a43d1f2ce7c7cfba81cd163c2cca5a0004a390a6609bf61500a9f46",
+  "entry": "4ae1eacea7c44466f52a39f79fd823cc4b58d95e83474ec9f5bc069e286df87e",
+  "inventory": "cc51feec2b3ba88f07d2e5acca8bb044cb775e956dadbc51864888865fe32a72"
+ },
+ "v0.9.6-beta.1/A": {
+  "counters": "8223385ebdfcaa99b7ef7ecef8b1575abc1e1a82b20e338f3fbfbc05983dd39e",
+  "discovery": "772d757b00a2724eb502a6666f629dfcb65050e04d37afa74e6a3b524c5bcf8b",
+  "entry": "72cea69d3b2a243a46dd26889e29dcdd36d6ae7e3c14e9961c03f330bb9cc49f",
+  "inventory": "18ba7e2259dc3ad48952eae44293469ace08be6a53867cc6d069b3930805220a"
+ },
+ "v0.9.6-beta.1/AL": {
+  "entry": "4b99c9077cfedb3c44b8000e1343feb7ad8a9bb30d741e3d9732b47c0bb85add"
+ },
+ "v0.9.6-beta.1/L": {
+  "entry": "6b63a16df12d49c2a10dbb12dee90a8f1c1c4be4d3838beded2eaa8cb7f47b33",
+  "inventory": "43807721fcc2a4c1023c68a169abf5980165519d4af4726bf9a95b9325e2f81b"
+ },
+ "v0.9.6-beta.1/RRC": {
+  "discovery": "374628fcd7993120004a316234ac0006cbae576cb2636deaf937dcc5d3b7cd93",
+  "entry": "b8be225d0815594f7636f46a8681a38d7de1866a483f544bd97dceb6e1eead88",
+  "inventory": "658d16d5951631f4ec36e13c99912fe156f5303fb7c6d7d3bcf2fad8e3f96c8e"
+ },
+ "v0.9.6-beta.1/iCom": {
+  "counters": "fc562718437d6e0c14ff3ee3fda4a64136889f6c73f7752d3e6779b60ea4d296",
+  "discovery": "1fadfcd95a43d1f2ce7c7cfba81cd163c2cca5a0004a390a6609bf61500a9f46",
+  "entry": "33c85d9915ab70fd00dd58f7900711f4d33dee5e63585bf692c3b4e4747df5a6",
+  "inventory": "13f9b0f36e5abb3937362cedb99f6af4003d5b89b2391b40ba77e3c5e1b3137a"
+ }
+}

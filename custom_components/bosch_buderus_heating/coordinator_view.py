@@ -11,7 +11,7 @@ so a renamed member cannot switch a feature off without notice.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, tzinfo
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -22,11 +22,14 @@ if TYPE_CHECKING:
     from .cloud_signals import CloudSignals
     from .coordinator import ResourceSnapshot, SnapshotSource
     from .discovery import DiscoveryDiagnostics
+    from .discovery_inventory import DiscoveryInventory
     from .entity_use import EntityUse
     from .local_pacing import LocalPassPacer
     from .local_selection import LocalSelection
+    from .plant_model import PlantModel
     from .pointt import Gateway, Resource
     from .update_gate import PassMemo
+    from .write_confirmation import AwaitingConfirmations
 
 
 class CoordinatorView(Protocol):
@@ -63,7 +66,14 @@ class CoordinatorView(Protocol):
         ...
 
     displayed_cloud_snapshot: Callable[[str], ResourceSnapshot | None]
+    # RV-OA-LL round 12: the Open Web API's source, whether it withholds the
+    # reading of a path (refused, outside its positive list).
+    withholds: Callable[[str], bool]
     local_control_snapshot: Callable[[str], ResourceSnapshot | None]
+    # L-05: the holidays shown and the gateway's time, read by
+    # ``circuit_off_rules`` for a holiday that switches a circuit off.
+    displayed_holiday_resources: Callable[[], dict[str, Resource]]
+    holiday_now: Callable[..., datetime]
     # X120: the cloud coordinators; read by ``update_gate.follow_clock``.
     async_add_clock_listener: Callable[[Callable[[], None]], Callable[[], None]]
 
@@ -78,6 +88,12 @@ class CoordinatorView(Protocol):
     @property
     def rrc_program_admin_issue(self) -> str | None: ...
 
+    # I194: the sent changes awaiting confirmation and the last reading of
+    # such a setting (the cloud coordinators); read by
+    # ``write_confirmation.awaiting_attributes`` and ``held_readings``.
+    write_confirmations: AwaitingConfirmations
+    awaiting_snapshot: Callable[[str], ResourceSnapshot | None]
+
     # Only the local view of a K40 (ManagedPointTCoordinator); the last three
     # are ended for every coordinator by the view's cancel helpers.
     local_refreshing: bool
@@ -87,6 +103,11 @@ class CoordinatorView(Protocol):
     _inventory_expiry: Callable[[], None] | None
     _local_passes: LocalPassPacer
 
+    # The cloud coordinators; read by the clean-up of entries without a
+    # source (``local_only_cleanup``): the plant and the pause after a 429.
+    plant_model: PlantModel
+    _cloud_backoff_until: float
+
     # Only a plant without a cloud account (iCom).
     without_cloud: bool
     # P16b.1: only an iCom system read in full through its local access
@@ -94,6 +115,24 @@ class CoordinatorView(Protocol):
     reads_gateway_tree: bool
     # X152: only an iCom view whose cloud access is switched off.
     cloud_switched_off: bool
+
+    # 0f no. 26 (ON-2): the readings only the local access has, shown by a
+    # cloud coordinator (``local_gap_fill``; read by the sensor platforms),
+    # and the stored descriptions they take where they fit.
+    local_gaps: Callable[[], dict[str, ResourceSnapshot]]
+    # ON-2-T5: whether such a coordinator showed the reading of a path from
+    # the local access alone since it was built (``lost_gap_source``).
+    showed_local_gap: Callable[[str], bool]
+    inventory: DiscoveryInventory | None
+    # ON-2-T3: the paths the access of a cloud coordinator refused (the Open
+    # Web API, REFUSED); read by the guards of a write (``write_guards``).
+    refuses: Callable[[str], bool]
+    # DEV-NAME: the paths the Open Web API found whose new entity waits for
+    # the facts of its name (no local gap fills them, ``local_gap_fill``),
+    # and the roots of the names whose facts it left open (the local-only
+    # sensors under them wait, ``local_only_sensor``).
+    held_for_names: Collection[str]
+    names_open: frozenset[str]
 
 
 #: The names of the members of ``CoordinatorView``.

@@ -43,8 +43,9 @@ FEW = 100
 # Home Assistant reports a state write that takes longer than 0.4 s.
 CPU_LIMIT = 0.1
 # Walks through the published readings in one pass, independent of the
-# number of sensors.
-WALKS = 5
+# number of sensors (0f no. 26, ON-2: one more for the readings only the
+# local access has, which fill the gaps of the cloud).
+WALKS = 6
 # Properties one state write outside a pass reads the reading for.
 OUTSIDE_READS = 20
 

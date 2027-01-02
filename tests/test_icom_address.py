@@ -451,7 +451,7 @@ def test_the_key_of_a_search_is_the_access_key():
 # ------------------------------- the forms of the private password (X37, X76)
 
 
-async def test_a_private_password_with_a_trailing_space_is_found_and_saved_trimmed(
+async def test_a_private_passcode_with_a_trailing_space_is_found_and_saved_trimmed(
     hass, gateway, foreign, network
 ):
     announced, _ = network
@@ -476,7 +476,7 @@ async def test_a_private_password_with_a_trailing_space_is_found_and_saved_trimm
     assert access.private_password_variant == "trimmed"
 
 
-async def test_a_gateway_whose_private_password_was_reset_is_named(hass, network):
+async def test_a_gateway_whose_private_passcode_was_reset_is_named(hass, network):
     announced, _ = network
     reset = SimulatedIcomGateway(gateway_password=GATEWAY_PASSWORD, private_password="")
     await reset.start()
@@ -495,7 +495,7 @@ async def test_a_gateway_whose_private_password_was_reset_is_named(hass, network
         await reset.stop()
 
 
-async def test_a_found_gateway_is_preferred_to_one_without_a_private_password(
+async def test_a_found_gateway_is_preferred_to_one_without_a_private_passcode(
     hass, gateway, network
 ):
     announced, _ = network
@@ -512,7 +512,7 @@ async def test_a_found_gateway_is_preferred_to_one_without_a_private_password(
         await reset.stop()
 
 
-async def test_a_running_access_never_takes_another_form_of_its_password(
+async def test_a_running_access_never_takes_another_form_of_its_passcode(
     hass, gateway, network
 ):
     # Only the setup tries other forms: a running access searches with its key.

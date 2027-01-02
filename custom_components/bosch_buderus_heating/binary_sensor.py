@@ -23,12 +23,14 @@ from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
 from . import legacy_bus_controls as legacy_bus
+from .access_types import control_status_shown
 from .aircon_entities import track_aircon_binary_sensors
 from .aircon_faults import track_aircon_fault_sensor
 from .bacon.access import BaconAccess
 from .bacon.dhw_status import track_status
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.entity import BaconConnectivity
+from .bacon.platforms import track_more as track_bacon_more
 from .bacon.softener_entities import track_entities as track_softener_entities
 from .control import track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
@@ -46,6 +48,7 @@ from .faults import (
 )
 from .flow_range import track_flow_range_sensors
 from .gateway_reachable import GatewayReachableBinarySensor
+from .holiday_off import track_holiday_off_sensors
 from .holidays import (
     CircuitHoliday,
     HolidayState,
@@ -57,8 +60,11 @@ from .holidays import (
 )
 from .i18n import localize
 from .legacy_holidays import reported_holiday
+from .local_gap_fill import lost_gap_source
+from .operation_setpoints import is_operation_setpoints
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
+from .power_limitation_total import track_power_limitation_sensor
 from .resource_catalog import (
     HOLIDAY_REPORTED_PATTERN,
     CapabilityMaturity,
@@ -131,6 +137,7 @@ def _setup_entities(
         track_dry_entities(entry, account, async_add_entities, "binary_sensor")
         _track_connectivity(entry, account, async_add_entities)
         track_softener_entities(entry, account, async_add_entities, "binary_sensor")
+        track_bacon_more(entry, account, async_add_entities, "binary_sensor")
     for coordinator in entry.coordinators:
         entities.append(BoschBuderusSystemFaultBinarySensor(coordinator))
         entities.append(BoschBuderusCloudControlBinarySensor(coordinator))
@@ -144,6 +151,10 @@ def _setup_entities(
         )
         _track_circuit_holidays(entry, coordinator, async_add_entities)
         _track_reported_holidays(entry, coordinator, async_add_entities)
+        # L-24: whether a circuit is off during its holiday (calculated).
+        track_holiday_off_sensors(entry, coordinator, async_add_entities)
+        # L-01: whether the power is limited at all (calculated).
+        track_power_limitation_sensor(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)
@@ -347,6 +358,11 @@ def _track_binary_sensors(
                 if snapshot.available
             }
         )
+        # 0f no. 26: a reading only the local access has (``local_gap_fill``).
+        gaps = getattr(coordinator, "local_gaps", None)
+        if callable(gaps):
+            for path, gap in gaps().items():
+                resources.setdefault(path, gap.resource)
         if unchanged_input(checked, resources):
             return
         additions = []
@@ -517,6 +533,11 @@ class BoschBuderusCloudControlBinarySensor(
     def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:cloud_control"
+        # B-040: switched on for a new plant of a new access kind (O/OL);
+        # existing plants keep their registry entry (plan 7.1).
+        source = getattr(coordinator, "source", None)
+        if control_status_shown(getattr(source, "binding", None)):
+            self._attr_entity_registry_enabled_default = True
         self._status: tuple[str | None, datetime | None] | None = None
         self._cancel_end: Callable[[], None] | None = None
         # The pause end the armed timer waits for (O14).
@@ -673,6 +694,8 @@ def build_binary_sensor_descriptions(
             softener := softener_capability(resource.path)
         ) is not None and softener.suffix == "sensor/saltLevel":
             descriptions.append(_description(resource, "low_salt"))
+        if is_operation_setpoints(resource.path):
+            continue  # F-05: temperatures only (sensors)
         keys = _nested_scalar_keys(resource.value, include_booleans=True)
         if not keys and resource.values:
             keys = _values_scalar_keys(resource, include_booleans=True)
@@ -747,6 +770,12 @@ class BoschBuderusBinarySensor(
             coordinator, description.resource_path, display_name
         )
         self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{description.key}"
+
+    @property
+    def sourceless(self) -> bool:
+        """ON-2-T5 (0f no. 26, plan 3.16): a reading only the local access had
+        without a source once the local access is gone (``lost_gap_source``)."""
+        return lost_gap_source(self.coordinator, self.entity_description.resource_path)
 
     @property
     def available(self) -> bool:

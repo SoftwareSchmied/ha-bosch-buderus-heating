@@ -57,9 +57,12 @@ RESULT_PREFIX: Final = "result_"
 # Every outcome a finished action can report, each with its own page text.
 RESULT_REASONS: Final = frozenset(
     {
+        "cloud_changed",
+        "cloud_changed_key_removed",
         "component_devices_off",
         "component_devices_on",
         "connection_removed",
+        "connection_removed_key",
         "connection_saved",
         "holiday_created",
         "holiday_deleted",
@@ -67,6 +70,8 @@ RESULT_REASONS: Final = frozenset(
         "holiday_updated",
         "icom_connected",
         "icom_local_only_connected",
+        "key_replaced",
+        "key_validity_saved",
         "local_token_access_end_failed",
         "local_token_access_ended",
         "local_token_not_removed",
@@ -77,6 +82,11 @@ RESULT_REASONS: Final = frozenset(
         "local_token_revoked_removed",
         "local_tokens_changed",
         "notifications_saved",
+        "open_web_api_added",
+        "open_web_api_rescan_added",
+        "open_web_api_rescan_failed",
+        "open_web_api_rescan_held",
+        "open_web_api_rescan_none",
         "reauth_successful",
         "reauth_successful_targets_missing",
         "recordings_delete_kept",
@@ -90,6 +100,8 @@ RESULT_REASONS: Final = frozenset(
         "rescan_unavailable",
         "rrc_dhw_program_reset",
         "rrc_dhw_program_unchanged",
+        "rrc_installer_ems_interface_changed",
+        "rrc_installer_heating_type_changed",
         "rrc_program_copy_partial",
         "rrc_program_created",
         "rrc_program_deleted",
@@ -151,10 +163,13 @@ FORM_PARENTS: Final[Mapping[str, str]] = MappingProxyType(
         "rrc_copy": "rrc_schedule",
         "rrc_program_copy": "rrc_schedule",
         "rrc_program_delete": "rrc_schedule",
+        "rrc_program_delete_last": "rrc_schedule",
         "rrc_program_rename": "rrc_schedule",
         "rrc_add": "rrc_day",
         "rrc_delete": "rrc_day",
         "rrc_point": "rrc_day",
+        # R-11, L-18: the new value of an installer setting from its list.
+        "rrc_installer_value": "rrc_installer",
     }
 )
 # The pages that show a change before it is sent, and the form the change
@@ -166,6 +181,8 @@ CONFIRM_FORMS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "recordings_delete": "recordings",
         "rrc_copy_confirm": "rrc_copy",
+        "rrc_installer_confirm_ems_interface": "rrc_installer_value",
+        "rrc_installer_confirm_heating_type": "rrc_installer_value",
         "rrc_special_day_confirm": "rrc_special_day",
         "switch_program_confirm": "switch_program_week",
         "switch_program_confirm_notes": "switch_program_week",
@@ -191,6 +208,7 @@ StepHandler = Callable[..., Awaitable[ConfigFlowResult]]
 # instead of the button that ends a dialog.
 NEXT_STEPS: Final = frozenset(
     {
+        "cloud_change",
         "cloud_retry",
         "connection_add_cloud",
         "connection_discover_retry",
@@ -199,10 +217,13 @@ NEXT_STEPS: Final = frozenset(
         "holidays",
         "icom_setup",
         "local_tokens",
+        "open_web_api_add_switch",
         "rrc_add",
         "rrc_copy",
         "rrc_day",
         "rrc_delete",
+        "rrc_installer",
+        "rrc_installer_value",
         "rrc_programs",
         "rrc_schedule",
         "rrc_special_day",

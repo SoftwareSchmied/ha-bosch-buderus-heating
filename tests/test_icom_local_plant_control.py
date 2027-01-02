@@ -15,8 +15,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.bosch_buderus_heating import confirmation_reads, icom_source
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
-from custom_components.bosch_buderus_heating import icom_source
+from tests.test_i194_late_confirmation import _planned_reads
 from tests.test_icom_local_plant import (
     CLOUD_ONLY,
     GATEWAY_ID,
@@ -319,4 +320,48 @@ async def test_a_former_choice_of_the_way_changes_nothing(hass, gateway):
         # Only the local way: there is no other to take a change over.
         assert route.ways() == (route.local,)
     assert CLIMATE in registered(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_change_taken_over_late_is_read_again_without_a_cloud(
+    hass, gateway, no_cloud
+):
+    """I194-17: the case of #194, an iCom system without a cloud. The gateway
+    takes the change over only after the read-back: the number keeps its
+    last value marked awaiting confirmation, only the setting is read again
+    from the gateway 5 and 15 seconds later, and the second read confirms
+    it. Nothing is sent twice and no notice comes."""
+    entry, view = await started(hass, gateway)
+    entity_id = registered(hass, entry)[ECO_CONTROL].entity_id
+    before = hass.states.get(entity_id).state
+    gateway.ignore_writes = True
+    with (
+        patch.object(confirmation_reads.pn, "async_create") as created,
+        patch.object(confirmation_reads.pn, "async_dismiss"),
+        _planned_reads(hass, view) as planned,
+    ):
+        with pytest.raises(HomeAssistantError):
+            await set_eco(hass, entry, 18.5)
+        state = hass.states.get(entity_id)
+        assert state.state == before
+        assert state.attributes["awaiting_confirmation"] is True
+        reads = gateway.count(ECO)
+        await planned.until(5.5)
+        await until(hass, lambda: gateway.count(ECO) > reads)
+        await hass.async_block_till_done()
+        assert view.awaiting(ECO)
+        assert hass.states.get(entity_id).attributes["awaiting_confirmation"]
+        # Taken over late by the gateway.
+        gateway.value(ECO, 18.5)
+        await planned.until(15.5)
+        await until(hass, lambda: not view.awaiting(ECO))
+        await hass.async_block_till_done()
+        state = hass.states.get(entity_id)
+        assert float(state.state) == 18.5
+        assert "awaiting_confirmation" not in state.attributes
+        created.assert_not_called()
+    report = view.write_confirmations.diagnostics()
+    assert report["late_confirmed"] == 1 and report["awaiting"] == 0
+    assert gateway.writes == [("POST", ECO, 18.5)]
+    no_cloud.assert_not_called()
     await hass.config_entries.async_unload(entry.entry_id)

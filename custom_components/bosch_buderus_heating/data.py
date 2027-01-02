@@ -13,16 +13,36 @@ from .const import (
     CONF_TOKEN_TYPE,
 )
 from .pointt import AuthTokens
+from .pointt.oidc_discovery import sign_in_address
+
+# L-49: the token address of a sign-in whose configuration named another one
+# than the fixed address; stored only then, ignored when it is not valid.
+CONF_TOKEN_ENDPOINT = "token_endpoint"
 
 
 def tokens_to_data(tokens: AuthTokens) -> dict[str, Any]:
     """Serialize tokens into JSON-compatible config-entry data."""
-    return {
+    data: dict[str, Any] = {
         CONF_ACCESS_TOKEN: tokens.access_token,
         CONF_REFRESH_TOKEN: tokens.refresh_token,
         CONF_EXPIRES_AT: tokens.expires_at,
         CONF_TOKEN_TYPE: tokens.token_type,
         CONF_SCOPE: list(tokens.scope),
+    }
+    if (token_url := sign_in_address(tokens.token_url)) is not None:
+        data[CONF_TOKEN_ENDPOINT] = token_url
+    return data
+
+
+def merge_token_data(stored: Mapping[str, Any], tokens: AuthTokens) -> dict[str, Any]:
+    """Put new tokens over stored data (L-49).
+
+    A token address stored with the old tokens goes unless the new tokens
+    name one again: tokens from the fixed address remove it.
+    """
+    return {
+        **{key: value for key, value in stored.items() if key != CONF_TOKEN_ENDPOINT},
+        **tokens_to_data(tokens),
     }
 
 
@@ -51,4 +71,5 @@ def tokens_from_data(data: Mapping[str, Any]) -> AuthTokens:
         expires_at=float(expires_at),
         token_type=token_type,
         scope=tuple(scope),
+        token_url=sign_in_address(data.get(CONF_TOKEN_ENDPOINT)),
     )

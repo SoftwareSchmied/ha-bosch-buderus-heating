@@ -1,7 +1,8 @@
 """W0: the client calls of the RRC packages over real HTTP.
 
 Structured PUT, POST and DELETE are sent once and never retried; query
-reads accept only ``entry``, ``date`` and ``next``; errors and metrics name
+reads accept only ``entry``, ``date`` and ``next`` (and the one bus request of
+``test_icom_country``); errors and metrics name
 the path without the query.
 """
 

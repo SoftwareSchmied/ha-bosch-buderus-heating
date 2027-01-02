@@ -582,6 +582,9 @@ async def test_the_start_up_discovery_passes_the_allowance(hass):
     coordinator._async_discover_data_once = partial(
         BoschBuderusDataUpdateCoordinator._async_discover_data_once, coordinator
     )
+    coordinator._discover_resources = partial(
+        BoschBuderusDataUpdateCoordinator._discover_resources, coordinator
+    )
     with (
         patch(
             "custom_components.bosch_buderus_heating.coordinator.async_discover_resources",

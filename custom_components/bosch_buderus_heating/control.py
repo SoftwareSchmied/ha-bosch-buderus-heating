@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from datetime import datetime
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -14,6 +14,7 @@ from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from .confirmation_reads import frost_above_reduced
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
@@ -30,7 +31,9 @@ from .pointt import (
 )
 from .rrc_contract_base import RRC_ID
 from .rrc_write import RrcWritePending
+from .tbso_control import async_write_switching_off
 from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
+from .write_service import AccessWrites, translated
 from .writes import (
     ContractRejected,
     ControlContext,
@@ -103,11 +106,18 @@ def track_control_entities[DescriptionT: EntityDescription](
     """Add newly eligible resources once and retain registry/user decisions.
 
     ``build`` gets the current resources and the coordinator's write
-    context (S11).
+    context (S11). Plan 3.10: a new control comes only when a configured
+    access of the plant can change it (``AccessWrites``; the app's
+    coordinators write every path); a control already registered is always
+    created, locked with its reason. A skipped one is checked again only
+    once the accesses write other paths (``writes_fingerprint``).
     """
     seen: set[str] = set()
+    # RV-OA-6 K3: skipped keys -> the accesses' writes they were skipped for.
+    skipped: dict[str, object] = {}
     checked: list[Mapping[str, Resource]] = []
     contexts: list[ControlContext] = []
+    accesses = coordinator if isinstance(coordinator, AccessWrites) else None
 
     @callback
     def discover() -> None:
@@ -125,15 +135,53 @@ def track_control_entities[DescriptionT: EntityDescription](
             return
         contexts[:] = [context]
         entities = []
-        for description in build(resources, context):
-            if description.key not in seen:
-                seen.add(description.key)
-                entities.append(create(coordinator, description))
+        writes = None if accesses is None else accesses.writes_fingerprint()
+        new = [
+            item
+            for item in build(resources, context)
+            if item.key not in seen
+            and skipped.get(item.key, _NOT_SKIPPED) is not writes
+        ]
+        writable: set[str] | None = None
+        if new and accesses is not None:
+            writable = {
+                item.key
+                for item in build(accesses.access_resources(resources), context)
+            }
+        registered: set[str] | None = None
+        for description in new:
+            entity = create(coordinator, description)
+            if writable is not None and description.key not in writable:
+                if registered is None:
+                    registered = _registered(coordinator)
+                if entity.unique_id not in registered:
+                    skipped[description.key] = writes
+                    continue
+            skipped.pop(description.key, None)
+            seen.add(description.key)
+            entities.append(entity)
         if entities:
             async_add_entities(entities)
 
     entry.async_on_unload(coordinator.async_add_listener(discover))
     discover()
+
+
+# The mark of a key not skipped (``None`` is the writes of no access).
+_NOT_SKIPPED: Final = object()
+
+
+def _registered(coordinator: BoschBuderusDataUpdateCoordinator) -> set[str]:
+    """The unique IDs registered for the config entry of a coordinator."""
+    entry = coordinator.config_entry
+    if entry is None:
+        return set()
+    return {
+        item.unique_id
+        for item in er.async_entries_for_config_entry(
+            er.async_get(coordinator.hass), entry.entry_id
+        )
+    }
 
 
 def unchanged_input(
@@ -341,20 +389,28 @@ async def async_set_control(
 ) -> None:
     """Write a control and expose only translated, value-free HA errors.
 
-    ``expected`` and ``fresh``: see ``async_write_control``.
+    ``expected`` and ``fresh``: see ``async_write_control``. R-30: a new
+    operating mode of a heating circuit switches the tariff optimisation of
+    an iCom gateway off first (``tbso_control``).
     """
     refuse_in_hold(coordinator)
-    try:
+
+    async def write() -> object:
         if fresh:
-            await coordinator.async_write_control(
+            return await coordinator.async_write_control(
                 path, value, policy, expected=expected, fresh=fresh
             )
-        elif expected:
-            await coordinator.async_write_control(
+        if expected:
+            return await coordinator.async_write_control(
                 path, value, policy, expected=expected
             )
-        else:
-            await coordinator.async_write_control(path, value, policy)
+        return await coordinator.async_write_control(path, value, policy)
+
+    try:
+        # Plan 3.12: the refusals of an access with a quota first.
+        await translated(
+            coordinator, path, async_write_switching_off(coordinator, path, write)
+        )
     except ControlUnused as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -401,7 +457,11 @@ async def async_set_control(
         ) from err
     except WriteNotConfirmed as err:
         raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="write_not_confirmed"
+            translation_domain=DOMAIN,
+            # I194: a frost protection temperature above the reduced one.
+            translation_key="write_not_confirmed_frost_above_reduced"
+            if frost_above_reduced(coordinator, path, value)
+            else "write_not_confirmed",
         ) from err
     except WriteRefused as err:
         raise refused_error(err) from err

@@ -93,6 +93,23 @@ expects, so Home Assistant 2026.12 reports no deprecated use.
 - A renewal that ends after its access or the whole entry was removed changes
   nothing: it writes no sign-in history and raises no repair note for the
   removed access.
+- An answer of the sign-in service without a usable lifetime (`expires_in`,
+  also accepted as a number in text) is taken, like the app does: the expiry
+  then comes from `expires_at`, else from the expiry written in the access
+  token itself, else a short default of 15 minutes. A token with such a
+  default is renewed halfway, and at once when the cloud rejects it. A new
+  refresh token in the answer is always kept. Where the expiry came from shows
+  in the sign-in history of the diagnostics (`access_token_expiry_source`).
+- At a sign-in (setup or a new sign-in), the addresses of the sign-in page and
+  of the token request are read once from the configuration SingleKey ID
+  publishes (`https://singlekey-id.com/auth/.well-known/openid-configuration`),
+  like the app does. Only addresses on that host itself are taken (https, no
+  other port); any failure or another address keeps the fixed addresses, so a
+  sign-in never fails because of it. A token address other than the fixed one
+  is stored with the tokens (`token_endpoint`) and used for each renewal; a
+  renewal never reads the configuration. Should the stored address answer
+  that it does not exist (404 or 405), that renewal goes once to the fixed
+  address. Stored sign-ins without it keep working unchanged.
 - The token request follows no redirects, so the refresh token and the code
   verifier are only ever sent to the sign-in service itself. Its answer is read
   with a size limit, a refusal across several chunks keeps its OAuth error
@@ -158,6 +175,29 @@ different gateway, certificate changed, pause). Settings stay unchanged; like
 any regular request, a rejected answer can start a pause or ask for a new
 sign-in, and the request is counted in the diagnostics. Source changes of paired readings are logged at debug level
 only, without values or identifiers.
+
+### Open Web API
+
+An Open Web API access recovers by itself from temporary answers; no single
+answer changes its state for good:
+
+- **401 (key refused):** the access holds its requests and confirms the answer
+  after at least five minutes with one request of the gateway list. Only when
+  that request is refused as well does the entry show **Open Web API: new key
+  needed**; then a new key is needed
+  ([renew the key](open-web-api.md#renew-the-key)). A good answer continues as
+  before. An answer to a request with an earlier key changes nothing.
+- **429 (requests of the day used up):** the gateway pauses until the time
+  named, separate from the app account, and continues by itself
+  ([cloud pauses](cloud-pauses.md)).
+- **422 (gateway not usable):** the Open Web API refuses this gateway, for
+  example an iCom gateway. Only this gateway is affected; it is checked again
+  after 15 minutes, 1 hour, 6 hours and then daily, and continues by itself as
+  soon as it answers.
+
+Errors of one gateway (a 504, a 422 or a pause) stay with that gateway; the
+other gateways of the access go on. The common problems and what helps are on the
+page [Open Web API](open-web-api.md#common-problems).
 
 ### Remaining limits
 
@@ -346,6 +386,31 @@ Zertifikat, Pause). Einstellungen bleiben unverändert; wie bei jeder normalen
 Abfrage kann eine abgelehnte Antwort eine Pause oder eine Neuanmeldung
 auslösen, und die Anfrage wird in der Diagnose gezählt. Quellenwechsel gepaarter
 Messwerte erscheinen nur im Debug-Protokoll, ohne Werte und Kennungen.
+
+### Open Web API
+
+Ein Zugang über die Open Web API erholt sich von vorübergehenden Antworten von
+selbst; keine einzelne Antwort ändert seinen Zustand dauerhaft:
+
+- **401 (Schlüssel abgelehnt):** Der Zugang hält seine Anfragen an und prüft
+  die Antwort nach mindestens fünf Minuten mit einer Anfrage der Gateway-Liste.
+  Erst wenn auch diese abgelehnt wird, zeigt der Eintrag **Open Web API: neuer
+  Schlüssel nötig**; dann ist ein neuer Schlüssel nötig
+  ([Schlüssel erneuern](open-web-api.de.md#schlüssel-erneuern)). Eine gute
+  Antwort führt weiter wie bisher. Eine Antwort auf eine Anfrage mit einem
+  früheren Schlüssel ändert nichts.
+- **429 (Anfragen des Tages verbraucht):** Das Gateway pausiert bis zur
+  genannten Zeit, getrennt vom App-Konto, und läuft von selbst weiter
+  ([Cloud-Pausen](cloud-pauses.md)).
+- **422 (Gateway nicht nutzbar):** Die Open Web API lehnt dieses Gateway ab,
+  zum Beispiel ein iCom-Gateway. Betroffen ist nur dieses Gateway; es wird nach
+  15 Minuten, 1 Stunde, 6 Stunden und danach täglich erneut geprüft und läuft
+  von selbst weiter, sobald es antwortet.
+
+Fehler eines Gateways (ein 504, ein 422 oder eine Pause) bleiben bei diesem
+Gateway; die anderen Gateways des Zugangs laufen weiter. Die Fehlerbilder und
+was hilft, stehen auf der Seite
+[Open Web API](open-web-api.de.md#fehlerbilder).
 
 ### Verbleibende Grenzen
 

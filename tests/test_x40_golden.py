@@ -332,7 +332,7 @@ EXPECTED_NEW: dict[str, dict[str, tuple[str, ...]]] = {
     # get the heat generator sensor the base variant already has.
     **{
         name: {"entities": (r"gateway-one:heat_generator",)}
-        for name in ("icom_gateway_circuit_token_16", "icom_gateway_hmi800_hp_light")
+        for name in ("icom_gateway_circuit_code_16", "icom_gateway_hmi800_hp_light")
     },
 }
 # Reading tolerantly, changing strictly (0.9.3): see the module docstring.
@@ -441,11 +441,13 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
 # Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9), a backlog entry (X97, X112.B) or the
-# fix of an issue (I187).
+# fix of an issue (I187) or a card of the device class plan (L-29, S-38).
 WORK_ITEM = (
     r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
     r"|X\d+(?:\.[A-Za-z0-9]+)?|GA\d+(?:\.[A-Za-z0-9]+)?"
     r"|FX\d+(?:\.[A-Za-z0-9]+)?|I\d+"
+    # Phase 9: the cards of the app comparison (F-06, L-38, R-27, B-06).
+    r"|[A-Z]-\d\d"
 )
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -837,7 +839,7 @@ K_E3_PLANTS = frozenset(
         "connectkey_zone_controls",
         "holidays_legacy",
         "icom_gateway",
-        "icom_gateway_circuit_token_16",
+        "icom_gateway_circuit_code_16",
         "icom_gateway_hmi800_hp_light",
         "icom_season_circuit",
         "icom_temperature_levels",
@@ -1166,7 +1168,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1192,7 +1194,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud",
                 "k40_cloud_local",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1243,7 +1245,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud_local",
                 "connectkey_programs_ab",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_dhw",
             }
@@ -1308,7 +1310,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1331,7 +1333,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
             }
@@ -1371,7 +1373,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_readings",
             }
@@ -1440,7 +1442,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1466,7 +1468,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud_local",
                 "connectkey_programs_ab",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_ct200",
                 "rrc_dhw",
@@ -1526,7 +1528,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "k40_cloud",
                 "k40_cloud_local",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1665,7 +1667,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -1731,6 +1733,42 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/gateway/(?:wifi|eth0)/state"),),
         "A wallbox reads the connection state of its gateway once.",
     ),
+    # L-29: further fields of the wallbox objects become disabled entities.
+    GoldenException(
+        "L-29",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:(?:charge_permission|light)"),),
+        "The further fields the wallbox sends become disabled entities.",
+    ),
+    # R-24: the serial number of the wallbox, a disabled diagnostic entity.
+    GoldenException(
+        "R-24",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:serial_number"),),
+        "The serial number of the wallbox is a disabled diagnostic entity.",
+    ),
+    # L-31: the solar surplus derived from the charging state.
+    GoldenException(
+        "L-31",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:solar_surplus"),),
+        "The solar surplus is derived from the charging state.",
+    ),
+    # S-38: a telemetry without a limiting source shows "none".
+    GoldenException(
+        "S-38",
+        frozenset({"wallbox_cp0"}),
+        (Allow("new_entity", r"gateway-one:wallbox:cp0:limiter"),),
+        "A missing limiting source reads as none.",
+    ),
+    # L-30: the brand of the gateway is asked once like its connection state;
+    # these fixtures do not answer it, so no entity is created.
+    GoldenException(
+        "L-30",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("requests", r"/gateway/brand"),),
+        "A wallbox reads the brand of its gateway once.",
+    ),
     # P21.5: a purifier that declares its filter reset flag writable gets the
     # filter reset button, created disabled.
     GoldenException(
@@ -1780,7 +1818,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                         "connectkey_programs_ab",
                         "connectkey_zone_climate",
                         "icom_gateway",
-                        "icom_gateway_circuit_token_16",
+                        "icom_gateway_circuit_code_16",
                         "icom_gateway_hmi800_hp_light",
                         "icom_season_circuit",
                         "icom_temperature_levels",
@@ -1965,7 +2003,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             (
                 {
                     "icom_gateway",
-                    "icom_gateway_circuit_token_16",
+                    "icom_gateway_circuit_code_16",
                     "icom_gateway_hmi800_hp_light",
                 },
                 "icom",
@@ -1980,7 +2018,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # HMI800 HP Light keeps deleting bound to a delete resource.
     GoldenException(
         "Z4-P2",
-        frozenset({"icom_gateway", "icom_gateway_circuit_token_16"}),
+        frozenset({"icom_gateway", "icom_gateway_circuit_code_16"}),
         (
             Allow(
                 "changed_attribute",
@@ -2062,7 +2100,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
                 "rrc_circuit",
@@ -2448,7 +2486,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "connectkey_readings",
                 "connectkey_zone_climate",
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "k40_cloud",
                 "k40_cloud_local",
@@ -2475,7 +2513,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -2492,7 +2530,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2510,7 +2548,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "icom_season_circuit",
                 "icom_temperature_levels",
@@ -2532,6 +2570,194 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The control type of a circuit is a disabled selection.",
+    ),
+    # P9 (F-06, L-36): every water heater, air purifier, air conditioner and
+    # water softener of the additional cloud gets the fault binary sensor.
+    GoldenException(
+        "F-06",
+        frozenset(
+            {
+                "bacon_dhw_midea",
+                "bacon_dhw_rwh",
+                "bacon_purifier_air_1001i",
+                "bacon_purifier_air_6001i",
+                "bacon_rac_ac_186i3",
+                "bacon_rac_cl_7000i",
+                "bacon_softener_aq_4000i",
+                "bacon_softener_we_800i",
+            }
+        ),
+        (Allow("new_entity", r"bacon:[0-9a-f]{64}:fault", platform="binary_sensor"),),
+        "A reported fault of an additional-cloud device is shown with its codes.",
+    ),
+    # P9 (R-26, R-27): the softeners of the additional cloud get their
+    # controls where the field is writable, and regenerationEnabled is the
+    # running regeneration; the raw sensor keeps its unique ID, stays disabled
+    # and is renamed (a new installation gets the entity ID of the new name).
+    GoldenException(
+        "R-27",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_forced_regeneration",
+                platform="button",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_(?:salt_alarm_threshold"
+                r"|scheduled_regeneration)",
+                platform="number",
+            ),
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:softener_holiday_mode",
+                platform="switch",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                "entity_id",
+                lambda value: value.endswith("_regeneration_raw_value"),
+                lambda value: value.endswith("_regeneration_active_raw_value"),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_regeneration_enabled",
+                "original_name",
+                "Regeneration (raw value)",
+                "Regeneration active (raw value)",
+                platform="sensor",
+            ),
+        ),
+        "The softener controls and whether a regeneration runs.",
+    ),
+    # P9 (R-26, K-E3): the reading of holiday mode and of the salt alert
+    # threshold next to their new controls say "(state)"; unique IDs and
+    # entity IDs stay.
+    GoldenException(
+        "R-26",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_holiday",
+                "original_name",
+                "Holiday mode",
+                "Holiday mode (state)",
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_entity",
+                r"bacon:[0-9a-f]{64}:softener_salt_alarm_level",
+                "original_name",
+                "Salt alert threshold",
+                "Salt alert threshold (state)",
+                platform="sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"bacon:[0-9a-f]{64}:softener_holiday",
+                "friendly_name",
+                lambda value: value.endswith(" Holiday mode"),
+                lambda value: value.endswith(" Holiday mode (state)"),
+                platform="binary_sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"bacon:[0-9a-f]{64}:softener_salt_alarm_level",
+                "friendly_name",
+                lambda value: value.endswith(" Salt alert threshold"),
+                lambda value: value.endswith(" Salt alert threshold (state)"),
+                platform="sensor",
+            ),
+        ),
+        "A softener reading next to its control says (state).",
+    ),
+    # P9 (L-38): a dehumidifier that declares its laundry end writable shows
+    # it and sets it in minutes from now.
+    GoldenException(
+        "L-38",
+        frozenset({"bacon_dry_dry_4000i", "bacon_dry_dry_8000i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:dry_laundry_end_in",
+                platform="number",
+            ),
+            Allow(
+                "new_entity", r"bacon:[0-9a-f]{64}:dry_laundry_end", platform="sensor"
+            ),
+        ),
+        "The laundry end of a dehumidifier is shown and can be set.",
+    ),
+    # P9 (B-08): the part number the cloud keeps for the gateway, a disabled
+    # diagnostic read once (not on the local plant view without the cloud).
+    GoldenException(
+        "B-08",
+        frozenset(
+            {
+                "connectkey_cooling_programs",
+                "connectkey_programs_ab",
+                "connectkey_programs_absolute",
+                "connectkey_readings",
+                "connectkey_variable_tariff",
+                "connectkey_ventilation_program",
+                "connectkey_zone_climate",
+                "connectkey_zone_controls",
+                "connectkey_zone_programs",
+                "holidays_legacy",
+                "icom_gateway",
+                "icom_gateway_circuit_code_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+                "icom_season_circuit",
+                "icom_tbso",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_absence",
+                "rrc_circuit",
+                "rrc_ct200",
+                "rrc_device_settings",
+                "rrc_dhw",
+                "rrc_dhw_week_program",
+                "rrc_extras",
+                "rrc_readings",
+                "rrc_system",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+                "water_softener_readings",
+                "wddw2_readings",
+                "wddw2_switch_program",
+            }
+        ),
+        (Allow("new_entity", r"gateway-one:gateway_part_number", platform="sensor"),),
+        "The part number of the gateway is a disabled diagnostic.",
+    ),
+    # P9 (L-27): the registered and the most radio room devices of each entry
+    # of the inclusion list (disabled diagnostics, named after the device kinds).
+    GoldenException(
+        "L-27",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:inclusionWhitelist"
+                r":(?:iufh_240v_iufh_24v|smartplug_repeater)"
+                r":(?:actualDevices|maxSupportedDevices)",
+                platform="sensor",
+            ),
+        ),
+        "The radio room devices of the zone controller are disabled diagnostics.",
     ),
 )
 
@@ -2601,7 +2827,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2696,7 +2922,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
                 "rrc_circuit",
             }
@@ -2728,7 +2954,7 @@ NAMED_EXCEPTIONS += (
         frozenset(
             {
                 "icom_gateway",
-                "icom_gateway_circuit_token_16",
+                "icom_gateway_circuit_code_16",
                 "icom_gateway_hmi800_hp_light",
             }
         ),
@@ -2859,6 +3085,39 @@ NAMED_EXCEPTIONS += (
         ),
         "The firmware build of the room controller is a text sensor read once.",
     ),
+    # R-10: the room and the name of each radio device of a room controller,
+    # read after all other device leaves: where the controller reports them
+    # writable, a disabled selection of the room (its reading a disabled
+    # diagnostic sensor) and a disabled text of the name.
+    GoldenException(
+        "R-10",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:zone:control",
+                platform="select",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:zone",
+                platform="sensor",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[0-9]+:name:control",
+                platform="text",
+            ),
+            Allow("requests", r"/devices/device[0-9]+/(?:name|zone)"),
+        ),
+        "Radio devices get a disabled room selection and a disabled name text.",
+    ),
+    GoldenException(
+        "R-10",
+        frozenset({"rrc_device_settings"}),
+        (Allow("requests", r"/devices/device[0-9]+/(?:name|zone)"),),
+        "The room and the name of each radio device are read.",
+    ),
     # G3 (GA095 question 4): the start time of the thermal disinfection of a
     # room controller shows a time of day ("03:30", HH:MM) instead of a
     # duration in minutes, so its disabled sensor has no unit, device class
@@ -2935,6 +3194,434 @@ NAMED_EXCEPTIONS += (
             ),
         ),
         "The auxiliary heater selection says that it sets the operation mode.",
+    ),
+)
+
+# R-13: the two EcoDesign export values of a room controller are read once per
+# discovery after every other path, like the other leaves of its energy view
+# (these fixtures do not have them: one probe each, no entity).
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "R-13",
+        frozenset(
+            {
+                "rrc_ct200",
+                "rrc_device_settings",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+            }
+        ),
+        (Allow("requests", r"/energy/export(?:Status|Coefficient)"),),
+        "The EcoDesign export values of the energy view are read.",
+    ),
+    # L-22: the modulation list below /heatSources, read once per discovery
+    # like the other optional leaves there (the fixture answers 500; it
+    # names its current modulation, which is read as before).
+    GoldenException(
+        "L-22",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/heatSources/modulation"),),
+        "The modulation list of the heat generator is read.",
+    ),
+    # B-06: the away status of the first user of the automatic absence (the
+    # fixture has none: one probe, no entity); never a name or the list.
+    GoldenException(
+        "B-06",
+        frozenset({"rrc_ct200"}),
+        (Allow("requests", r"/system/autoAway/users/us1/awayStatus"),),
+        "The away status of each user is read without a name.",
+    ),
+)
+
+
+# S-45: the total solar gain of a solar circuit is asked for directly in
+# the discovery, also where the circuit does not list it.
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "S-45",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (Allow("requests", r"/solarCircuits/sc1/totalSolarGain"),),
+        "The discovery asks the solar circuit for its total solar gain.",
+    ),
+    # L-26: the circuit lists are read once an hour, so a circuit fitted
+    # while running plans one search of the system.
+    GoldenException(
+        "L-26",
+        frozenset(
+            {
+                "connectkey_cooling_programs",
+                "connectkey_programs_ab",
+                "connectkey_programs_absolute",
+                "connectkey_readings",
+                "icom_gateway",
+                "icom_gateway_circuit_code_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+                "icom_season_circuit",
+                "icom_temperature_levels",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_absence",
+                "rrc_circuit",
+                "rrc_ct200",
+                "rrc_dhw",
+                "rrc_dhw_week_program",
+                "rrc_extras",
+                "rrc_readings",
+                "wddw2_readings",
+                "wddw2_switch_program",
+            }
+        ),
+        (Allow("requests", r"/(?:heatingCircuits|dhwCircuits|solarCircuits)"),),
+        "The circuit lists are read once an hour.",
+    ),
+    # L-26: on this plant the added list moves the heat source info to the
+    # next bulk request of the same cycle.
+    GoldenException(
+        "L-26",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "requests",
+                r"/(?:heatingCircuits|dhwCircuits|solarCircuits)|/heatSources/info",
+            ),
+        ),
+        "The circuit lists are read once an hour.",
+    ),
+)
+
+
+# P9 tariff: the switch of the SmartGrid tariff optimisation of an iCom
+# gateway (R-29), the sign-off of the variable tariff and the price level of
+# a K30/K40 (R-32, L-44); all new entities, the switch and the button
+# disabled by default.
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "P09.29",
+        frozenset({"icom_tbso"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:application:tbso:enable:control",
+                platform="switch",
+            ),
+        ),
+        "The SmartGrid tariff optimisation can be switched (disabled).",
+    ),
+    GoldenException(
+        "P09.32",
+        frozenset({"connectkey_variable_tariff"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:tariffId:sign_off",
+                platform="button",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:currentPriceCatagorization"
+                r":price_level",
+                platform="sensor",
+            ),
+        ),
+        "The variable tariff can be signed off; the price level is shown.",
+    ),
+)
+
+
+# Phase 9, package p9-hkww (cards L-01, L-06, L-13).
+NAMED_EXCEPTIONS += (
+    # L-13: a thermal disinfection mode the gateway declares writable is a
+    # selection of its own (disabled by default); the sensor keeps its unique
+    # ID and entity ID and is named as the reading of that selection.
+    GoldenException(
+        "L-13",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_code_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:dhwCircuits:dhw1:tdMode:control",
+                platform="select",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:dhwCircuits:dhw1:tdMode",
+                "original_name",
+                f"Hot water 1{_DASH}Thermal disinfection",
+                lambda value: str(value).startswith(
+                    f"Hot water 1{_DASH}Thermal disinfection"
+                ),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:tdMode",
+                "friendly_name",
+                f"icom Hot water 1{_DASH}Thermal disinfection",
+                lambda value: str(value).startswith(
+                    f"icom Hot water 1{_DASH}Thermal disinfection"
+                ),
+                platform="sensor",
+            ),
+        ),
+        "A writable thermal disinfection mode can be switched.",
+    ),
+    # L-01: the calculated total power limitation (disabled by default)
+    # wherever the plant reads a power limitation.
+    GoldenException(
+        "L-01",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_local_view", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"(?:gateway-one|000123):system:power_limitation_total",
+                platform="binary_sensor",
+            ),
+        ),
+        "Whether any power limitation is active, as one calculated value.",
+    ),
+    # L-06: the calculated hot water state of a heat pump (diagnostic,
+    # disabled by default) where the compressor status and a hot water
+    # circuit are read.
+    GoldenException(
+        "L-06",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:heatSources:hot_water_state_calculated",
+                platform="sensor",
+            ),
+        ),
+        "The hot water state of a heat pump, as one calculated value.",
+    ),
+)
+
+
+# P9 room controller writes (p9-rrcwrite).
+def _offers_no_program(names: Any) -> bool:
+    return isinstance(names, dict) and "0" not in names
+
+
+def _offers_detach(names: Any) -> bool:
+    return isinstance(names, dict) and "0" in names
+
+
+NAMED_EXCEPTIONS += (
+    # R-14: the whisper mode becomes a disabled switch; its reading beside
+    # the switch shows "(state)" after its name.
+    GoldenException(
+        "R-14",
+        frozenset({"rrc_ct200", "rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device\d+:etrv:whisperMode:enabled:control",
+                platform="switch",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:devices:device\d+:etrv:whisperMode:enabled",
+                "original_name",
+                "Whisper mode",
+                "Whisper mode (state)",
+                platform="sensor",
+            ),
+        ),
+        "The whisper mode can be switched (disabled).",
+    ),
+    # R-16: the room name as a disabled text entity.
+    GoldenException(
+        "R-16",
+        frozenset({"rrc_device_settings", "rrc_zone_climate"}),
+        (
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:name:control", platform="text"
+            ),
+        ),
+        "The room name can be changed (disabled).",
+    ),
+    # R-16: on this plant also the room icon, a disabled selection with its
+    # disabled reading.
+    GoldenException(
+        "R-16",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:name:control", platform="text"
+            ),
+            Allow(
+                "new_entity", r"gateway-one:zones:zn\d+:icon:control", platform="select"
+            ),
+            Allow("new_entity", r"gateway-one:zones:zn\d+:icon", platform="sensor"),
+        ),
+        "The room name can be changed and the room icon chosen (disabled).",
+    ),
+    # S-26: a writable program selection without a minimum offers 0 (no
+    # program) like the app.
+    GoldenException(
+        "S-26",
+        frozenset({"rrc_zones_programs"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:zones:zn[25]:clockProgram:control",
+                "options",
+                ["3", "7"],
+                ["3", "7", "0"],
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:zones:zn[25]:clockProgram:control",
+                "program_names",
+                _offers_no_program,
+                _offers_detach,
+            ),
+        ),
+        "Without a reported minimum the selection offers no program.",
+    ),
+)
+
+
+# P9 gateway: the time zone of a gateway that reports it writable is a
+# select (R-34, disabled by default), its reading next to it is named as its
+# state (K-E3); the Wi-Fi address a gateway reports is a disabled diagnostic
+# sensor (R-39).
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "R-34",
+        frozenset({"k40_cloud", "k40_cloud_local", "k40_own_cloud"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:tzInfo:timeZone:control",
+                platform="select",
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:gateway:tzInfo:timeZone",
+                "original_name",
+                _plain_name,
+                _state_name,
+                platform="sensor",
+                pair=_with_state,
+            ),
+        ),
+        "The time zone of the gateway can be selected (disabled).",
+    ),
+    GoldenException(
+        "R-39",
+        frozenset(
+            {
+                "connectkey_zone_climate",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+            }
+        ),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:wifi:ip:ipv4",
+                platform="sensor",
+            ),
+        ),
+        "The Wi-Fi address of the gateway is a disabled diagnostic sensor.",
+    ),
+)
+
+# I201 (TB-1): two readings named as the apps (only the name; an existing
+# installation keeps its entity IDs, these plants are new installations).
+_TB1_TOTAL = r"[^:]+:heatSources:workingTime:totalSystem"
+_TB1_SEASON = r"[^:]+:heatingCircuits:hc\d+:currentSuWiMode(?::source_[a-z]+)?"
+
+
+def _tb1_renamed(old: str, new: str, *, slug: bool) -> Any:
+    """The old and the new value differ only by the name (or its slug)."""
+    if slug:
+        old, new = slugify(old), slugify(new)
+    return lambda before, after: (
+        isinstance(before, str) and old in before and before.replace(old, new) == after
+    )
+
+
+def _tb1_rules(pattern: str, old: str, new: str, *, shown: bool) -> tuple[Allow, ...]:
+    rules = (
+        Allow(
+            "changed_entity",
+            pattern,
+            "original_name",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=False),
+        ),
+        Allow(
+            "changed_entity",
+            pattern,
+            "entity_id",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=True),
+        ),
+    )
+    if not shown:
+        return rules
+    return (
+        *rules,
+        Allow(
+            "changed_attribute",
+            pattern,
+            "friendly_name",
+            lambda value: isinstance(value, str),
+            lambda value: isinstance(value, str),
+            platform="sensor",
+            pair=_tb1_renamed(old, new, slug=False),
+        ),
+    )
+
+
+_TB1_TOTAL_RULES = _tb1_rules(
+    _TB1_TOTAL, "Total system runtime", "Heat source total operating time", shown=False
+)
+_TB1_SEASON_RULES = _tb1_rules(
+    _TB1_SEASON, "Summer/winter mode", "Current heating/cooling status", shown=True
+)
+_TB1_WHY = "The readings are named as the apps name them (TB-1)."
+NAMED_EXCEPTIONS += (
+    GoldenException(
+        "I201", frozenset({"connectkey_readings"}), _TB1_TOTAL_RULES, _TB1_WHY
+    ),
+    GoldenException(
+        "I201",
+        frozenset({"connectkey_zone_climate", "icom_season_circuit"}),
+        _TB1_SEASON_RULES,
+        _TB1_WHY,
+    ),
+    GoldenException(
+        "I201",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_code_16",
+                "icom_gateway_hmi800_hp_light",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_local_view",
+                "k40_own_cloud",
+            }
+        ),
+        (*_TB1_TOTAL_RULES, *_TB1_SEASON_RULES),
+        _TB1_WHY,
     ),
 )
 
@@ -3276,6 +3963,109 @@ def _plants() -> dict[str, Plant]:
 
 
 PLANTS = _plants()
+
+
+# ------------------------------------------------- plants of the Open Web API
+# OA-11c (plan 8.10, AK-02): the same capture as k40_cloud and
+# k40_cloud_local, served by the simulated Open Web API
+# (tests/helpers/open_web_api_server.py) instead of the app cloud. They are
+# kept apart from PLANTS: the plants of the app cloud and the local view are
+# read by many other tests (chaos, entity IDs, statistics), which build them
+# with the runners of their own kind.
+#
+# Phase 0 Q7: the reference plant has no summer/winter switch and no cooling
+# element. The Open Web API answers 404 for these three of its ten PUT paths
+# (7 of 10 settings present). The capture has none of them either, so the
+# main plant k40_open_web_api is this case; its simulator lists them as
+# missing (404) like the Phase 0 measurement.
+OPEN_WEB_API_ABSENT: tuple[str, ...] = (
+    "/heatingCircuits/hc1/cooling/operationMode",
+    "/heatingCircuits/hc1/suWiSwitchMode",
+    "/heatingCircuits/hc1/suWiThreshold",
+)
+# The module list of the Open Web API (DeviceFacts): /system/info of the
+# capture under the path the Open Web API reads instead.
+OPEN_WEB_API_BASIC_INFO = "/system/basicInfo"
+# The setup of an Open Web API plant: set up, then the test clock moves on in
+# steps of 5 s for 120 s (the settle time of tests/helpers/mode_harness.py).
+OPEN_WEB_API_SETTLE = 120.0
+OPEN_WEB_API_STEP = 5.0
+
+
+def _web_document(resource: Resource) -> dict[str, Any]:
+    """A resource of the capture as the Open Web API sends it (folders with
+    the references of the measured shape)."""
+    from tests.helpers.chaos_external import to_wire
+
+    document = to_wire(resource)
+    if resource.metadata.resource_type == "refEnum":
+        document["references"] = [
+            {"id": item.path, "uri": "{baseUrl}" + item.path}
+            for item in resource.references
+        ]
+    return document
+
+
+def web_gateway(kind: str) -> Any:
+    """The simulated gateway of the Open Web API from the capture of
+    k40_cloud: every resource of the capture (the simulator serves only the
+    paths of its positive list), /system/info also as /system/basicInfo,
+    the three paths of Phase 0 Q7 answered with 404, no recordings."""
+    from tests.helpers.open_web_api_server import SimGateway
+
+    tree = k40_tree()
+    documents = {path: _web_document(item) for path, item in tree.items()}
+    documents[OPEN_WEB_API_BASIC_INFO] = {
+        **documents["/system/info"],
+        "id": OPEN_WEB_API_BASIC_INFO,
+        "gatewayId": GATEWAY_ID,
+    }
+    return SimGateway(GATEWAY_ID, kind, documents, set(OPEN_WEB_API_ABSENT))
+
+
+def _open_web_api_plants() -> dict[str, Plant]:
+    k40_source = "captures/k40-cloud-2026-11-05.json"
+    served = " served by tests/helpers/open_web_api_server.py"
+    plants = (
+        Plant(
+            "k40_open_web_api",
+            "open_web_api",
+            "K40 cloud capture of k40_cloud through the Open Web API alone (O)",
+            k40_source + served + " (k40-web)",
+            lambda: web_gateway("k40"),
+            Gateway(GATEWAY_ID, device_type="k40"),
+            {"profile": "k40-web"},
+        ),
+        Plant(
+            "k40_open_web_api_local",
+            "open_web_api",
+            "K40 cloud capture through the Open Web API with the local capture"
+            " of k40_cloud_local as current local readings (OL)",
+            k40_source
+            + served
+            + " (k40-web) + local_capture/k40rf-heat-pump-2026-11-08.jsonl",
+            lambda: web_gateway("k40"),
+            Gateway(GATEWAY_ID, device_type="k40"),
+            {"profile": "k40-web", "local": True},
+        ),
+        # No cloud fixture of a K30 exists: the K40 capture on a K30 gateway
+        # (profile k30-web of the simulator).
+        Plant(
+            "k30_open_web_api",
+            "open_web_api",
+            "K40 cloud capture on a K30 gateway through the Open Web API alone (O)",
+            k40_source + served + " (k30-web)",
+            lambda: web_gateway("k30"),
+            Gateway(GATEWAY_ID, device_type="k30"),
+            {"profile": "k30-web"},
+        ),
+    )
+    return {plant.name: plant for plant in plants}
+
+
+OPEN_WEB_API_PLANTS = _open_web_api_plants()
+# Every plant with a golden file.
+GOLDEN_PLANTS: dict[str, Plant] = {**PLANTS, **OPEN_WEB_API_PLANTS}
 
 
 # ------------------------------------------------------------------ recording
@@ -3776,6 +4566,152 @@ async def _run_bacon(
     return snapshot
 
 
+def web_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """A new entry with the access of the Open Web API alone bound to the
+    gateway, as the setup stores it (tests/models/configuration_model:
+    add_other, the app account removed); the entry ID and the managed IDs
+    are random as in managed_entry."""
+    from custom_components.bosch_buderus_heating.configuration_migration import (
+        convert_legacy_configuration,
+    )
+    from custom_components.bosch_buderus_heating.storage_compat import (
+        project_entry,
+    )
+    from tests.models.configuration_model import add_other, drop_app
+    from tests.test_configuration import OWNER, legacy
+
+    snapshot = convert_legacy_configuration(
+        OWNER, legacy([GATEWAY_ID]), {"polling_profile": "standard"}
+    )
+    data, options = snapshot.to_data(), snapshot.to_options()
+    add_other(data, options)
+    drop_app(data, options)
+    data, options, minor = project_entry(None, data, options, snapshot.minor_version)
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=4, minor_version=minor, data=data, options=options
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _run_open_web_api(
+    hass: HomeAssistant, plant: Plant, writes: Writes
+) -> dict[str, Any]:
+    """The procedure of the PointT plants with the access of the Open Web
+    API: its client routed to the simulator (as tests/helpers/mode_harness.py
+    does in O and OL), its request gate and the coordinator on one test clock,
+    the source switched on (source_offered). The app cloud of the capture is
+    there and counts every request: none in O and OL (OA-I-01). The column
+    ``open_web_api`` holds the requests of the simulator per phase
+    (GoldenRequests, OA-P-11)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+    from tests.helpers.fake_clock import LoopBridge, SteadyClock
+    from tests.helpers.mode_harness import GoldenRequests, SharedClock
+    from tests.helpers.open_web_api_server import SimulatedOpenWebApi
+    from tests.helpers.published_inventory import published_local_inventory
+    from tests.models.configuration_model import KEY
+    from tests.test_local_capture import observations
+
+    start = dt_util.parse_datetime(FROZEN)
+    assert start is not None
+    steady = SteadyClock(start)
+    simulator = SimulatedOpenWebApi(
+        profile=plant.options["profile"],
+        clock=steady,
+        gateways=[plant.build()],
+        keys={KEY: "valid"},
+    )
+    app = RrcCloud(k40_tree(), forbidden=set(), missing_as_500=False)
+    client_class = managed_open_web_api.OpenWebApiClient
+    gate_class = managed_open_web_api.RequestGate
+
+    def client(session: Any, *args: Any, **kwargs: Any) -> Any:
+        return client_class(
+            simulator.counted_session(session),
+            *args,
+            **{**kwargs, "base_url": simulator.base_url},
+        )
+
+    def gate(*args: Any, **kwargs: Any) -> Any:
+        return gate_class(*args, **{**kwargs, "clock": steady})
+
+    shared = SharedClock(steady)
+    bridge = LoopBridge(hass, steady, busy=(simulator.busy,))
+    await simulator.start()
+    try:
+        entry = web_entry(hass)
+        requests = GoldenRequests(simulator)
+        with ExitStack() as stack:
+            stack.enter_context(cloud_patches(app, shared, plant.gateway))
+            stack.enter_context(
+                patch.object(managed_open_web_api, "OpenWebApiClient", client)
+            )
+            stack.enter_context(patch.object(managed_open_web_api, "RequestGate", gate))
+            stack.enter_context(
+                patch.object(managed_open_web_api, "source_offered", lambda: True)
+            )
+            if plant.options.get("local"):
+                stack.enter_context(local_readings())
+                # The plant has a local access as k40_cloud_local has its
+                # local readings: the read plan of OL (plan 3.9).
+                stack.enter_context(
+                    patch.object(
+                        managed_open_web_api.OpenWebApiSource,
+                        "has_local_access",
+                        property(lambda _source: True),
+                    )
+                )
+                if plant.options.get("local_inventory", True):
+                    # PREMERGE-J1: its local source has published its
+                    # inventory, as in operation shortly after the start: the
+                    # settled OL plan without the paired readings it gives
+                    # (B2 of OA-5a-N4). Without it the plan counts them all.
+                    stack.enter_context(
+                        published_local_inventory(
+                            item.request.path for item in observations()
+                        )
+                    )
+            # The state writes of the setup are not recorded: the source
+            # publishes each bulk query of its discovery and of its new start
+            # as it comes, and how many of them Home Assistant writes one by
+            # one depends on the timing of the loop (16 to 19 per entity in
+            # two runs). The cycle is recorded as for every plant.
+            writes.phase(None)
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await wait_for_sources(hass, entry, 1)
+            # The source starts anew once the discovery found the real
+            # paths (a new read plan, OA-5a-S14): the setup lasts until that
+            # new start has read (the settle time of the mode harness).
+            await bridge.advance(OPEN_WEB_API_SETTLE, step=OPEN_WEB_API_STEP)
+            setup = _cloud_requests(app)
+            requests.phase("setup")
+            _reset(app)
+            writes.phase("cycle")
+            shared.now += 3600
+            await source_of(entry).async_refresh()
+            await bridge.quiet()
+            if plant.options.get("local"):
+                async_fire_time_changed(
+                    hass, dt_util.utcnow() + timedelta(seconds=LOCAL_PASS_SPACING + 1)
+                )
+                await hass.async_block_till_done()
+                await bridge.quiet()
+            cycle = _cloud_requests(app)
+            requests.phase("cycle")
+            writes.phase(None)
+            snapshot = _snapshot(hass, entry, writes)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+    finally:
+        await simulator.stop()
+    snapshot["requests"] = {
+        "cloud": {"setup": setup, "cycle": cycle},
+        "local": None,
+        **requests.column(),
+    }
+    return snapshot
+
+
 RUNNERS: dict[
     str, Callable[[HomeAssistant, Plant, Writes], Awaitable[dict[str, Any]]]
 ] = {
@@ -3783,6 +4719,7 @@ RUNNERS: dict[
     "local_view": _run_local_view,
     "wallbox": _run_wallbox,
     "bacon": _run_bacon,
+    "open_web_api": _run_open_web_api,
 }
 
 
@@ -4082,7 +5019,7 @@ def _request_differences(
                 )
             if stripped(after.get("bulks", [])) != stripped(before["bulks"]):
                 found.append(Difference("bulk_paths", block))
-        for label in ("writes", "publish"):
+        for label in ("writes", "publish", "platform"):
             if before.get(label) != after.get(label):
                 found.append(
                     Difference(
@@ -4352,6 +5289,17 @@ def add_statistics(expected: dict[str, Any], actual: dict[str, Any]) -> int:
     return added
 
 
+# OA-11c: the plants of the Open Web API are recorded with their package.
+_OPEN_WEB_API_PROVENANCE: dict[str, Any] = {
+    "recorded_at": "OA-11c",
+    "recorded_on": "2026-12-29",
+    "procedure": "tests/test_x40_golden.py: setup with the first discovery and "
+    "the new start of the source (test clock in steps of 5 s for 120 s, state "
+    "writes not recorded), then one coordinator cycle one hour later; wall "
+    "clock frozen at " + FROZEN,
+}
+
+
 def _provenance(plant: Plant) -> dict[str, Any]:
     source = plant.source.split(" ")[0]
     stated: dict[str, Any] = {}
@@ -4371,17 +5319,25 @@ def _provenance(plant: Plant) -> dict[str, Any]:
         "then one coordinator cycle one hour later; wall clock frozen at " + FROZEN,
         "normalisation": "entry ID and managed-entry IDs replaced; request metric "
         "response times marked <volatile>",
+        **(_OPEN_WEB_API_PROVENANCE if plant.kind == "open_web_api" else {}),
     }
 
 
 # ---------------------------------------------------------------------- tests
-@pytest.mark.parametrize("name", sorted(PLANTS))
+@pytest.mark.parametrize("name", sorted(GOLDEN_PLANTS))
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_plant_matches_the_state_before_the_plant_model(
-    hass: HomeAssistant, freezer: Any, caplog: pytest.LogCaptureFixture, name: str
+    hass: HomeAssistant,
+    freezer: Any,
+    caplog: pytest.LogCaptureFixture,
+    request: pytest.FixtureRequest,
+    name: str,
 ) -> None:
     freezer.move_to(FROZEN)
-    plant = PLANTS[name]
+    plant = GOLDEN_PLANTS[name]
+    if plant.kind == "open_web_api":
+        # The simulated Open Web API answers on 127.0.0.1.
+        request.getfixturevalue("socket_enabled")
     actual = await build_snapshot(hass, plant)
     # Home Assistant adds every entity of the plant: none is refused, for
     # example a sensor with a unit and the device class enum.
@@ -4418,9 +5374,56 @@ async def test_the_plant_matches_the_state_before_the_plant_model(
             check_contract(state["attributes"])
 
 
+@pytest.mark.parametrize(
+    ("inventory", "main", "control", "slow"), [(True, 25, 40, 90), (False, 35, 50, 240)]
+)
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_ol_capture_plans_by_the_published_local_inventory(
+    hass: HomeAssistant,
+    freezer: Any,
+    request: pytest.FixtureRequest,
+    inventory: bool,
+    main: int,
+    control: int,
+    slow: int,
+) -> None:
+    """PREMERGE-J1: k40_open_web_api_local measures the settled OL plan, the
+    one after the local source published its inventory (B2 of OA-5a-N4):
+    without the paired readings it gives, but with the ones the cloud reads
+    anyway (the cloud copies a control or a calculation reads, the adjustable
+    ones), the main readings every 25 min, the controls every 40 min and the
+    energy and slow readings every 90 min. Without the published inventory
+    the same capture shows the careful plan that counts every paired reading
+    (main readings every 35 min, controls every 50 min, energy and slow
+    every 4 h)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+    from custom_components.bosch_buderus_heating.poll_group import PollGroup
+
+    freezer.move_to(FROZEN)
+    request.getfixturevalue("socket_enabled")
+    plant = GOLDEN_PLANTS["k40_open_web_api_local"]
+    plant = replace(plant, options={**plant.options, "local_inventory": inventory})
+    source_class = managed_open_web_api.OpenWebApiSource
+    original = source_class.read_plan
+    plans: list[Any] = []
+
+    def read_plan(self: Any, gateway: Gateway, counts: Any = None) -> Any:
+        plan = original(self, gateway, counts)
+        plans.append(plan)
+        return plan
+
+    with patch.object(source_class, "read_plan", read_plan):
+        await build_snapshot(hass, plant)
+    intervals = plans[-1].intervals
+    assert intervals[PollGroup.FAST] == timedelta(minutes=main)
+    assert intervals[PollGroup.CONTROL] == timedelta(minutes=control)
+    assert intervals[PollGroup.ENERGY] == timedelta(minutes=slow)
+    assert intervals[PollGroup.SLOW] == timedelta(minutes=slow)
+
+
 def test_every_plant_has_its_golden_file_and_nothing_else() -> None:
     files = {path.stem for path in GOLDEN.glob("*.json")}
-    assert files == set(PLANTS)
+    assert files == set(GOLDEN_PLANTS)
 
 
 def test_the_k40_plants_differ_only_through_named_exceptions() -> None:
@@ -5483,7 +6486,7 @@ def test_the_z4_p2_exception_allows_only_deleting_in_the_icom_calendars():
     and changing (5) to creating, changing and deleting (7); never on a K40
     plant or the HMI800 plant, another entity, platform, attribute or value."""
     (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z4-P2"]
-    assert row.plants == frozenset({"icom_gateway", "icom_gateway_circuit_token_16"})
+    assert row.plants == frozenset({"icom_gateway", "icom_gateway_circuit_code_16"})
     _check_exception(row, set())
 
     def change(before, after, key="calendar gateway-one:holiday_periods", **kw):
@@ -5511,7 +6514,7 @@ def test_the_z4_h1_exception_allows_only_the_readings_of_the_holiday_slots():
     assert {plant for row in rows for plant in row.plants} == {
         "holidays_legacy",
         "icom_gateway",
-        "icom_gateway_circuit_token_16",
+        "icom_gateway_circuit_code_16",
         "icom_gateway_hmi800_hp_light",
     }
     assert not any(plant.startswith("k40") for row in rows for plant in row.plants)

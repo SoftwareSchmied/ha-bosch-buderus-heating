@@ -131,8 +131,16 @@ def test_the_run_times_of_a_run_are_stored(
     }
 
 
-def test_the_documentation_tests_include_every_reader_of_documentation() -> None:
-    docs = documentation_tests(ROOT, FILES)
+@pytest.fixture(scope="module")
+def repository_docs() -> set[str]:
+    """The documentation tests of the repository, worked out once per module."""
+    return documentation_tests(ROOT, FILES)
+
+
+def test_the_documentation_tests_include_every_reader_of_documentation(
+    repository_docs: set[str],
+) -> None:
+    docs = repository_docs
     assert {
         "tests/test_doc_menu_names.py",
         "tests/test_public_wording_gate.py",
@@ -329,12 +337,14 @@ def test_imports_through_a_call_count_as_imports(tmp_path: Path) -> None:
     }
 
 
-def test_listed_documentation_tests_check_documentation_alone() -> None:
+def test_listed_documentation_tests_check_documentation_alone(
+    repository_docs: set[str],
+) -> None:
     """A change of one of these test files runs only the documentation tests:
     each must run there, use no code of the integration, the scripts or the
     other tests, and no other module may use it."""
     assert DOCUMENTATION_TESTS, "the list of documentation tests is empty"
-    docs = documentation_tests(ROOT, FILES)
+    docs = repository_docs
     # The documentation tests check this list, also after a change of docs.
     assert "tests/test_ci_selection.py" in docs
     assert set(DOCUMENTATION_TESTS) <= set(FILES)

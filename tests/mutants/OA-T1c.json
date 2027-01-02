@@ -1,0 +1,339 @@
+{
+  "package": "OA-T1c",
+  "note": "Mutants of OA-T1c (plan 7.3 W4, 8.4 MOD-01, 8.5 P1-P11, 8.6, 8.10). The transition frame, the model and the crash injection are test code: M-OA-T1c-1..18, 24 and 25 break the checks and the harness (tests/helpers/mode_harness.py; 24 and 25 the key entry of OA-4b in the frame), 19 the self-test IDs of TL-20 (tests/helpers/runtime_rule.py), 20 and 21 the rules INV-41 and G3 of MOD-01 (tests/models/configuration_model.py), 22, 23 and 33 the crash injection (tests/helpers/crash_injection.py); 26-32 the rules of the follow-up of RV-OA-T1c (register guard, P6 not measured, P9 without a call, P10 placeholders, P10a, the slow local reads, settle). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-T1c-1",
+      "description": "P1 misses a unique ID that is gone",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    found = [\n        f\"gone: {key}\"\n        for key in sorted(before - after)\n        if not _gone_with_access(e, key, e.after)\n    ]\n",
+      "replace": "    found: list[str] = []\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_named_exceptions_and_the_state_between_two_steps",
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P1]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-2",
+      "description": "P2 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P2\": p2,\n",
+      "replace": "    \"P2\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-3",
+      "description": "P3 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P3\": p3,\n",
+      "replace": "    \"P3\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P3]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-4",
+      "description": "P4 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P4\": p4,\n",
+      "replace": "    \"P4\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P4]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-5",
+      "description": "P5 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P5\": p5,\n",
+      "replace": "    \"P5\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P5]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-6",
+      "description": "P6 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P6\": p6,\n",
+      "replace": "    \"P6\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P6]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-7",
+      "description": "P7 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P7\": p7,\n",
+      "replace": "    \"P7\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P7]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-8",
+      "description": "P8 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P8\": p8,\n",
+      "replace": "    \"P8\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P8]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-9",
+      "description": "P9 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P9\": p9,\n",
+      "replace": "    \"P9\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P9]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-10",
+      "description": "P10 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P10\": p10,\n",
+      "replace": "    \"P10\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P10]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-11",
+      "description": "P11 finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P11\": p11,\n",
+      "replace": "    \"P11\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P11]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-12",
+      "description": "a change without an added access may add unique IDs (grows always on)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if not named.grows:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_named_exceptions_and_the_state_between_two_steps"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-13",
+      "description": "the state between two steps is not checked",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        for name in CHECKS_BETWEEN:\n",
+      "replace": "        for name in ():\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_named_exceptions_and_the_state_between_two_steps"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-14",
+      "description": "the table marks no change as growing (an added access counts as new IDs)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            grows=any(step.startswith(\"add_\") for step in item[\"steps\"]),\n",
+      "replace": "            grows=False,\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T01-OA-T-01-L-AL]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-15",
+      "description": "the harness moves the clock while replaced drivers still close",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            lambda: not any(_closing(task) for task in asyncio.all_tasks()),\n",
+      "replace": "            lambda: True,\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T07-OA-T-07-AL-A]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-16",
+      "description": "the golden adapter lets one read more pass",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if count > wanted[\"reads\"].get(path, 0):\n",
+      "replace": "            if count > wanted[\"reads\"].get(path, 0) + 1:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_golden_adapter_counts_each_phase_and_finds_a_request_more"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-17",
+      "description": "the cloud change of OA-7 counts as a step of a later package",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"cloud_change_to_app\": None,\n",
+      "replace": "    \"cloud_change_to_app\": \"OA-7\",\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_table_holds_the_twenty_changes_of_plan_4_4",
+        "tests/test_mode_harness.py::test_the_cloud_change_xfails_follow_the_product"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-18",
+      "description": "the O modes get no access of the Open Web API",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        add_other(data, options)\n        snapshot, minor = save_change(snapshot, data, options, minor)\n",
+      "replace": "        snapshot, minor = save_change(snapshot, data, options, minor)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_entry_of_each_mode_comes_from_the_base_plant[O]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-19",
+      "description": "self-test IDs of other packages than OA-T0 are not found (TL-20 skips them)",
+      "file": "tests/helpers/runtime_rule.py",
+      "search": "r\"OA-[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*?-S\\d+[a-z]?\"",
+      "replace": "r\"OA-T0-S\\d+[a-z]?\"",
+      "killers": [
+        "tests/test_open_web_api_infra.py::test_self_test_ids_of_every_package_count_like_catalog_ids"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-20",
+      "description": "the start cleanup keeps the state of an access the flushed entry lacks",
+      "file": "tests/models/configuration_model.py",
+      "search": "            self.side &= known\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/models/test_configuration_model.py::test_mod_01_the_scripted_tours_reach_every_invariant[_crash]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-21",
+      "description": "G3 does not compare the first entry before and after the second claim",
+      "file": "tests/models/configuration_model.py",
+      "search": "            (self.data, self.options, self.minor) == first,\n",
+      "replace": "            True,\n",
+      "killers": [
+        "tests/models/test_configuration_model.py::test_mod_01_the_model_finds_a_second_entry_that_changes_the_first"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-22",
+      "description": "a write after the crash point still reaches the disk",
+      "file": "tests/helpers/crash_injection.py",
+      "search": "            allowed = frame._allowed()\n            frame.writes.append(Write(store.key, reached_disk=allowed))\n",
+      "replace": "            allowed = True\n            frame.writes.append(Write(store.key, reached_disk=allowed))\n",
+      "killers": [
+        "tests/test_crash_injection.py::test_a_stop_leaves_exactly_the_writes_before_it[1]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-23",
+      "description": "a removal after the crash point still happens",
+      "file": "tests/helpers/crash_injection.py",
+      "search": "            allowed = frame._allowed()\n            frame.writes.append(Write(store.key, removal=True, reached_disk=allowed))\n",
+      "replace": "            allowed = True\n            frame.writes.append(Write(store.key, removal=True, reached_disk=allowed))\n",
+      "killers": [
+        "tests/test_crash_injection.py::test_a_stop_leaves_exactly_the_writes_before_it[3]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-24",
+      "description": "the key entry counts as a step of a later package",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"add_open_web_api\": None,\n",
+      "replace": "    \"add_open_web_api\": \"OA-4b\",\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_table_holds_the_twenty_changes_of_plan_4_4",
+        "tests/test_mode_harness.py::test_the_key_entry_joins_a_local_plant"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-25",
+      "description": "the join of the plant (the cloud change of OA-7) stores nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        edit = management.cloud_change_edit(target_id, connection_id)\n        await async_cloud_change(\n",
+      "replace": "        edit = management.cloud_change_edit(target_id, connection_id)\n        return\n        await async_cloud_change(\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_key_entry_joins_a_local_plant"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-26",
+      "description": "a change from an empty register passes (no 'register' failure)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if not evidence.before.entities:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-27",
+      "description": "P6 is silent when the app token refresh cannot be measured",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if \"A\" in e.start and \"A\" not in e.mode:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-28",
+      "description": "P9 passes a mode with a cloud and no checked service call",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if expected is not None and not e.writes:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-29",
+      "description": "P10 does not look for placeholders after the reload",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if placeholders := _placeholders(register) + _stood_in(register, reference):\n",
+      "replace": "        if placeholders := []:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-30",
+      "description": "P10a finds nothing",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    \"P10a\": p10a,\n",
+      "replace": "    \"P10a\": lambda e, named: [],\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_each_check_finds_its_own_fault[P10a]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-31",
+      "description": "the rows of the slow local reads are left out also when asked for",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if \"L\" in e.mode and not scan:\n",
+      "replace": "        if \"L\" in e.mode:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_rules_of_the_follow_up_find_their_faults"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-32",
+      "description": "the reload is compared before the servers of the mode were asked again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        while waited < RESTART_LIMIT:\n",
+      "replace": "        while False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_its_register_on_reload_and_restart[T01-OA-T-01-L-AL-reload]"
+      ]
+    },
+    {
+      "id": "M-OA-T1c-33",
+      "description": "an atomic file write after the crash point still reaches the folder",
+      "file": "tests/helpers/crash_injection.py",
+      "search": "                allowed = frame._allowed()\n                frame.writes.append(\n",
+      "replace": "                allowed = True\n                frame.writes.append(\n",
+      "killers": [
+        "tests/test_crash_injection.py::test_the_frame_also_stops_the_atomic_file_writers"
+      ]
+    }
+  ]
+}

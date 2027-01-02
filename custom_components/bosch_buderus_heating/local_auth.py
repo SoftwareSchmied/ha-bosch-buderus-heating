@@ -39,8 +39,8 @@ from .local_probe import (
     TransportFailure,
 )
 from .local_transport import (
-    PROBE_TIMEOUT,
-    REQUEST_TIMEOUT,
+    EXCHANGE_TIMEOUT,
+    INSPECTION_TIMEOUT,
     CertificateBinding,
     LocalTransportError,
     PortRole,
@@ -50,6 +50,7 @@ from .local_transport import (
     _retry_after,
     create_local_session,
     read_response_body,
+    request_timeout,
 )
 
 MAX_AUTH_BODY = 16 * 1024
@@ -239,9 +240,9 @@ async def _sign_in_response(
 ) -> AsyncIterator[aiohttp.ClientResponse]:
     """The response of one request on the sign-in port, within the overall
     time; the certificate is checked before anything is sent."""
-    async with asyncio.timeout(PROBE_TIMEOUT):
+    async with asyncio.timeout(EXCHANGE_TIMEOUT):
         _current(attempt.is_current)
-        async with asyncio.timeout(REQUEST_TIMEOUT):
+        async with asyncio.timeout(INSPECTION_TIMEOUT):
             peer = await _inspect(
                 context,
                 PortRole.AUTHENTICATION,
@@ -267,7 +268,8 @@ async def _sign_in_response(
                 ssl=aiohttp.Fingerprint(binding.sha256),
                 server_hostname=context.endpoint.host.partition("%")[0],
                 allow_redirects=False,
-                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                # The times of every request to the gateway.
+                timeout=request_timeout(),
                 middlewares=(attempt.once,),
             ) as response,
         ):
@@ -378,7 +380,7 @@ async def request_local_token(
     budget.check_scope(context)
     try:
         async with budget.slot(
-            is_current=is_current, active_reserve=PROBE_TIMEOUT
+            is_current=is_current, active_reserve=EXCHANGE_TIMEOUT
         ) as lease:
             return await _request_local_token(
                 context,
@@ -694,7 +696,7 @@ async def list_gateway_tokens(
     budget.check_scope(context)
     try:
         async with budget.slot(
-            is_current=is_current, active_reserve=PROBE_TIMEOUT
+            is_current=is_current, active_reserve=EXCHANGE_TIMEOUT
         ) as lease:
             return await _list(context, token, binding, is_current, budget, lease)
     except BudgetDeferred as err:
@@ -729,7 +731,7 @@ async def _revoke(
     entry = next((t for t in listed.tokens if t.token_id == selected.token_id), None)
     if entry is None or entry != selected or not entry.own:
         return RevokeOutcome(RevokeState.LIST_CHANGED)
-    if deadline - loop.time() < 2 * PROBE_TIMEOUT:
+    if deadline - loop.time() < 2 * EXCHANGE_TIMEOUT:
         # The rest of the time no longer covers the revocation and its
         # read-back: nothing is sent.
         return RevokeOutcome(RevokeState.NOT_SENT, AuthProblem.TIMEOUT)
@@ -794,7 +796,7 @@ async def revoke_gateway_token(
     budget.check_scope(context)
     try:
         async with budget.slot(
-            is_current=is_current, active_reserve=3 * PROBE_TIMEOUT
+            is_current=is_current, active_reserve=3 * EXCHANGE_TIMEOUT
         ) as lease:
             return await _revoke(
                 context, token, binding, selected, is_current, budget, lease, deadline

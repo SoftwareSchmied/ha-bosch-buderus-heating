@@ -318,7 +318,7 @@ async def test_failed_registration_keeps_the_selection_open(
     assert dict(entry.data) == before
 
 
-async def test_a_rejected_token_during_registration_asks_for_a_new_sign_in(
+async def test_a_rejected_key_during_registration_asks_for_a_new_sign_in(
     hass, backend
 ) -> None:
     entry = empty_entry(hass)
@@ -448,3 +448,43 @@ async def test_a_damaged_configuration_offers_no_second_cloud(hass, backend) -> 
     assert flow.cloud_add_available() is True
     with patch(MANAGEMENT + ".current", side_effect=ConfigurationError("unreadable")):
         assert flow.cloud_add_available() is False
+
+
+async def test_oa_4b_s10_a_selection_two_clouds_would_serve_names_the_rule(
+    hass, backend
+) -> None:
+    """OA-4b-S10d (RV-OA-3 K-7, RV-OA-4b W-2): the systems of the cloud
+    access whose save the save rule refuses (two active cloud accesses of one
+    system) abort with ``two_cloud_accesses``, not configuration_changed."""
+    entry, cloud, _ = existing(hass)
+    result = await choose_connection(hass, entry, cloud)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "connection_discover"}
+    )
+    with patch(
+        FLOW + ".update_cloud_selection",
+        side_effect=ConfigurationError("two_cloud_accesses"),
+    ) as save:
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"gateway_ids": ["000123"]}
+        )
+    assert save.call_count == 1
+    assert await outcome(hass, result) == "two_cloud_accesses"
+
+
+async def test_oa_4b_s10_a_new_cloud_two_clouds_would_serve_names_the_rule(
+    hass, backend
+) -> None:
+    """OA-4b-S10e (RV-OA-3 K-7, RV-OA-4b W-2): adding a cloud access whose
+    save the save rule refuses aborts with ``two_cloud_accesses``."""
+    entry = empty_entry(hass)
+    result = await connect_dialog(hass, entry)
+    with patch(
+        MANAGEMENT + ".connect_cloud",
+        side_effect=ConfigurationError("two_cloud_accesses"),
+    ) as save:
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"gateway_ids": ["000123"]}
+        )
+    assert save.call_count == 1
+    assert await outcome(hass, result) == "two_cloud_accesses"

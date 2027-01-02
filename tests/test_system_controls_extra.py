@@ -210,12 +210,11 @@ def test_window_times_are_numbers_in_the_reported_unit_not_durations():
         _time(START, unitOfMeasure="h", minValue=0, maxValue=23),
         _time(START, unitOfMeasure="s", minValue=0, maxValue=86340),
         _time(START, unitOfMeasure="C"),
-        _time(START, unitOfMeasure=None),
+        # S-02: a missing unit and missing limits are offered now
+        # (tests/test_p9_hkww_controls.py).
         _time(START, maxValue=2359),
         _time(START, minValue=-5),
         _time(START, writeable=0),
-        _time(START, minValue=None),
-        _time(START, maxValue=None),
     ],
 )
 def test_window_time_gate(item):
@@ -658,7 +657,7 @@ def test_update_readings_do_not_use_the_fast_groups():
     assert poll_group(clock) is not PollGroup.SLOW
 
 
-def test_the_led_switch_off_time_is_probed_and_read_only():
+def test_the_led_switch_off_time_is_probed_and_read():
     assert LEDS in OPAQUE_CONTAINER_CHILDREN["/gateway"]
     resources = _plant(
         _number(LEDS, 5, kind="integerValue", unitOfMeasure="mins", writeable=0)
@@ -667,14 +666,17 @@ def test_the_led_switch_off_time_is_probed_and_read_only():
     assert [item.resource_path for item in descriptions] == [LEDS]
     assert descriptions[0].entity_registry_enabled_default is False
     assert descriptions[0].entity_category is EntityCategory.DIAGNOSTIC
-    # Never a control, even where the gateway lets it be written.
+    # Read only where the gateway does not let it be written.
+    assert LEDS not in _numbers(resources)
+    # R-35: a number where the gateway reports it writable (tests of their
+    # own in test_p9_gw_settings.py).
     writable = _plant(
         _number(
             LEDS, 5, kind="integerValue", unitOfMeasure="mins", minValue=1, maxValue=60
         )
     )
-    assert LEDS not in _numbers(writable)
-    assert assess_control(writable[LEDS]).policy is None
+    assert LEDS in _numbers(writable)
+    assert assess_control(writable[LEDS]).policy is not None
 
 
 # L15 clock deviation ------------------------------------------------------------

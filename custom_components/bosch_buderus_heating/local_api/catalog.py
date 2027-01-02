@@ -1,4 +1,10 @@
-"""Complete versioned read catalog; address domains are not device discovery."""
+"""Complete versioned read catalog; address domains are not device discovery.
+
+The form is shared: a ``ResourceCatalog`` is built from the pinned tables of
+one specification. The module-level names are the local catalog (k40-local);
+the Open Web API catalogs (open_web_api/_spec_catalog.py) are built the same
+way from their own tables, and a request remembers its catalog.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,7 @@ import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, Final, Literal
 from urllib.parse import quote, urlencode
 
 from ._data import OPERATIONS, SCHEMAS, SOURCE_COMMIT, SOURCE_SHA256
@@ -15,15 +21,20 @@ from .schema import matches
 
 __all__ = [
     "CATALOG",
+    "LOCAL_CATALOG",
     "SOURCE_COMMIT",
     "SOURCE_SHA256",
     "Parameter",
     "ReadRequest",
+    "ResourceCatalog",
     "ResourceDefinition",
+    "catalog_of",
     "make_request",
     "request_for_path",
     "validate_path",
 ]
+
+LOCAL_CATALOG: Final = "k40-local"
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +53,10 @@ class ResourceDefinition:
     group: str
     parameters: tuple[Parameter, ...]
     response_schemas: tuple[str, ...]
+    # The catalog the definition belongs to: equal templates of two catalogs
+    # can have different contracts. Not in the repr, which the schema keys of
+    # stored local schedules hash (local_polling/storage.py).
+    catalog: str = field(default=LOCAL_CATALOG, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,10 +90,10 @@ class ReadRequest:
         return self._target
 
 
-def _parameter(data: dict[str, Any]) -> Parameter:
+def _parameter(data: dict[str, Any], schemas: dict[str, Any]) -> Parameter:
     schema = data["schema"]
     if "$ref" in schema:
-        schema = SCHEMAS[schema["$ref"].rsplit("/", 1)[-1]]
+        schema = schemas[schema["$ref"].rsplit("/", 1)[-1]]
     return Parameter(
         data["name"],
         data["in"],
@@ -130,51 +145,32 @@ def _shared(value: Any, seen: dict[object, Any]) -> tuple[Any, object]:
     return value, (type(value), value)
 
 
-def _share_tables() -> None:
-    """Replace repeated parts of the read-only API tables by one instance."""
+def _share_tables(*tables: dict[str, Any]) -> None:
+    """Replace repeated parts of read-only API tables by one instance."""
     seen: dict[object, Any] = {}
-    for table in (SCHEMAS, OPERATIONS):
+    for table in tables:
         for name, value in table.items():
             table[name] = _shared(value, seen)[0]
-
-
-_share_tables()
-
-CATALOG = tuple(
-    ResourceDefinition(
-        path,
-        item["group"],
-        tuple(_parameter(p) for p in item["parameters"]),
-        tuple(sorted(_refs(item["response"]))),
-    )
-    for path, item in OPERATIONS.items()
-)
-_BY_TEMPLATE = {definition.template: definition for definition in CATALOG}
-_PATTERNS = tuple(
-    (
-        re.compile(re.sub(r"\\\{[^}]+\\\}", "([^/]+)", re.escape(definition.template))),
-        definition,
-    )
-    for definition in CATALOG
-)
 
 
 def _first_segment(path: str) -> str:
     return path[1:].partition("/")[0]
 
 
-def _pattern_groups() -> tuple[
-    dict[str, tuple[tuple[re.Pattern[str], ResourceDefinition], ...]],
-    tuple[tuple[re.Pattern[str], ResourceDefinition], ...],
-]:
+_Pattern = tuple[re.Pattern[str], ResourceDefinition]
+
+
+def _pattern_groups(
+    patterns: tuple[_Pattern, ...],
+) -> tuple[dict[str, tuple[_Pattern, ...]], tuple[_Pattern, ...]]:
     """The patterns per literal first path segment, in catalog order.
 
     A template whose first segment holds a parameter can match any path, so
     it is part of every group at its catalog position.
     """
-    groups: dict[str, list[tuple[re.Pattern[str], ResourceDefinition]]] = {}
-    anywhere: list[tuple[re.Pattern[str], ResourceDefinition]] = []
-    for item in _PATTERNS:
+    groups: dict[str, list[_Pattern]] = {}
+    anywhere: list[_Pattern] = []
+    for item in patterns:
         first = _first_segment(item[1].template)
         if "{" in first:
             anywhere.append(item)
@@ -188,9 +184,6 @@ def _pattern_groups() -> tuple[
     )
 
 
-# A lookup tries only the templates that can match the path's first segment,
-# in the same order as a scan of all templates.
-_PATTERN_GROUPS, _ANY_FIRST_SEGMENT = _pattern_groups()
 # Characters that never occur in a canonical resource ID: controls, space,
 # DEL, the escape and percent signs, query and fragment markers.
 _FORBIDDEN = re.compile(r"[\x00-\x20\x7f\\%?#]")
@@ -211,72 +204,157 @@ def validate_path(path: str) -> None:
         raise LocalResourceError(Problem.INVALID_PATH) from None
 
 
-def make_request(
-    template: str,
-    *,
-    parameters: Mapping[str, str] | None = None,
-    query: Mapping[str, str | bool] | None = None,
-    signal_ids: Collection[str] = (),
-) -> ReadRequest:
-    """Build one request. Dynamic signals require caller-supplied read evidence."""
-    definition = _BY_TEMPLATE.get(template)
-    if definition is None:
-        raise LocalResourceError(Problem.INVALID_PATH)
-    path_values, query_values = dict(parameters or {}), dict(query or {})
-    path_names = {p.name for p in definition.parameters if p.location == "path"}
-    query_names = {p.name for p in definition.parameters if p.location == "query"}
-    if set(path_values) != path_names or not set(query_values) <= query_names:
-        raise LocalResourceError(Problem.INVALID_PARAMETER)
-    for parameter in definition.parameters:
-        values = path_values if parameter.location == "path" else query_values
-        if parameter.name not in values:
-            if parameter.required:
-                raise LocalResourceError(Problem.INVALID_PARAMETER)
-            continue
-        value = values[parameter.name]
-        schema: dict[str, Any] = {"type": parameter.kind}
-        if parameter.options:
-            schema["enum"] = parameter.options
-        if parameter.format:
-            schema["format"] = parameter.format
-        if not matches(value, schema):
-            raise LocalResourceError(Problem.INVALID_PARAMETER)
-        if parameter.location == "path":
-            if "/" in str(value):
-                raise LocalResourceError(Problem.INVALID_PATH)
-            validate_path("/" + str(value))
-    if "signalId" in path_values and path_values["signalId"] not in signal_ids:
-        raise LocalResourceError(Problem.UNCONFIRMED_SIGNAL)
-    if query_values.get("refresh") is True:
-        raise LocalResourceError(Problem.UNSAFE_QUERY)
-    start, end = query_values.get("startDate"), query_values.get("endDate")
-    if isinstance(start, str) and isinstance(end, str) and end < start:
-        raise LocalResourceError(Problem.INVALID_PARAMETER)
-    path = template.format_map(path_values)
-    validate_path(path)
-    return ReadRequest(definition, path, tuple(sorted(query_values.items())))
+_CATALOGS: dict[str, ResourceCatalog] = {}
 
 
-def request_for_path(
-    path: str,
-    *,
-    query: Mapping[str, str | bool] | None = None,
-    signal_ids: Collection[str] = (),
-) -> ReadRequest:
-    """Match the exact canonical path without expanding any address domain."""
-    validate_path(path)
-    for pattern, definition in _PATTERN_GROUPS.get(
-        _first_segment(path), _ANY_FIRST_SEGMENT
-    ):
-        if matched := pattern.fullmatch(path):
-            names = (p.name for p in definition.parameters if p.location == "path")
-            return make_request(
-                definition.template,
-                parameters=dict(zip(names, matched.groups(), strict=True)),
-                query=query,
-                signal_ids=signal_ids,
+class ResourceCatalog:
+    """The read catalog of one pinned specification.
+
+    Built from its tables (``operations``: template → group, parameters and
+    response contract; ``schemas``: the named schemas). The tables are only
+    read afterwards; equal parts become one instance. Each catalog is
+    registered under its name, so a request finds its contract again.
+    """
+
+    __slots__ = (
+        "_any_first_segment",
+        "_by_template",
+        "_pattern_groups",
+        "definitions",
+        "name",
+        "operations",
+        "patterns",
+        "schemas",
+    )
+
+    def __init__(
+        self, name: str, operations: dict[str, Any], schemas: dict[str, Any]
+    ) -> None:
+        _share_tables(schemas, operations)
+        self.name = name
+        self.operations = operations
+        self.schemas = schemas
+        self.definitions = tuple(
+            ResourceDefinition(
+                path,
+                item["group"],
+                tuple(_parameter(p, schemas) for p in item["parameters"]),
+                tuple(sorted(_refs(item["response"]))),
+                name,
             )
-    raise LocalResourceError(Problem.INVALID_PATH)
+            for path, item in operations.items()
+        )
+        self._by_template = {item.template: item for item in self.definitions}
+        self.patterns = tuple(
+            (
+                re.compile(
+                    re.sub(r"\\\{[^}]+\\\}", "([^/]+)", re.escape(item.template))
+                ),
+                item,
+            )
+            for item in self.definitions
+        )
+        # A lookup tries only the templates that can match the path's first
+        # segment, in the same order as a scan of all templates.
+        self._pattern_groups, self._any_first_segment = _pattern_groups(self.patterns)
+        _CATALOGS[name] = self
+
+    def make_request(
+        self,
+        template: str,
+        *,
+        parameters: Mapping[str, str] | None = None,
+        query: Mapping[str, str | bool] | None = None,
+        signal_ids: Collection[str] = (),
+    ) -> ReadRequest:
+        """Build one request. Dynamic signals require caller-supplied read evidence."""
+        definition = self._by_template.get(template)
+        if definition is None:
+            raise LocalResourceError(Problem.INVALID_PATH)
+        path_values, query_values = dict(parameters or {}), dict(query or {})
+        path_names = {p.name for p in definition.parameters if p.location == "path"}
+        query_names = {p.name for p in definition.parameters if p.location == "query"}
+        if set(path_values) != path_names or not set(query_values) <= query_names:
+            raise LocalResourceError(Problem.INVALID_PARAMETER)
+        for parameter in definition.parameters:
+            values = path_values if parameter.location == "path" else query_values
+            if parameter.name not in values:
+                if parameter.required:
+                    raise LocalResourceError(Problem.INVALID_PARAMETER)
+                continue
+            value = values[parameter.name]
+            schema: dict[str, Any] = {"type": parameter.kind}
+            if parameter.options:
+                schema["enum"] = parameter.options
+            if parameter.format:
+                schema["format"] = parameter.format
+            if not matches(value, schema):
+                raise LocalResourceError(Problem.INVALID_PARAMETER)
+            if parameter.location == "path":
+                if "/" in str(value):
+                    raise LocalResourceError(Problem.INVALID_PATH)
+                validate_path("/" + str(value))
+        if "signalId" in path_values and path_values["signalId"] not in signal_ids:
+            raise LocalResourceError(Problem.UNCONFIRMED_SIGNAL)
+        if query_values.get("refresh") is True:
+            raise LocalResourceError(Problem.UNSAFE_QUERY)
+        start, end = query_values.get("startDate"), query_values.get("endDate")
+        if isinstance(start, str) and isinstance(end, str) and end < start:
+            raise LocalResourceError(Problem.INVALID_PARAMETER)
+        path = template.format_map(path_values)
+        validate_path(path)
+        return ReadRequest(definition, path, tuple(sorted(query_values.items())))
+
+    def request_for_path(
+        self,
+        path: str,
+        *,
+        query: Mapping[str, str | bool] | None = None,
+        signal_ids: Collection[str] = (),
+    ) -> ReadRequest:
+        """Match the exact canonical path without expanding any address domain.
+
+        A template whose enumerations do not hold the path's values does not
+        take the path: a folder such as ``/devices/{deviceId}`` leaves
+        ``/devices/inclusionTime`` to its own template. (In the local catalog
+        the first template a path matches is always its own: OA-1b-S03.)
+        """
+        validate_path(path)
+        first: tuple[ResourceDefinition, dict[str, str]] | None = None
+        for pattern, definition in self._pattern_groups.get(
+            _first_segment(path), self._any_first_segment
+        ):
+            if matched := pattern.fullmatch(path):
+                names = [p for p in definition.parameters if p.location == "path"]
+                values = dict(
+                    zip((p.name for p in names), matched.groups(), strict=True)
+                )
+                if all(not p.options or values[p.name] in p.options for p in names):
+                    first = (definition, values)
+                    break
+                first = first or (definition, values)
+        if first is None:
+            raise LocalResourceError(Problem.INVALID_PATH)
+        # No template holds the values: the first match refuses them, as it
+        # always did (invalid parameter).
+        return self.make_request(
+            first[0].template, parameters=first[1], query=query, signal_ids=signal_ids
+        )
+
+
+_LOCAL = ResourceCatalog(LOCAL_CATALOG, OPERATIONS, SCHEMAS)
+CATALOG = _LOCAL.definitions
+_PATTERNS = _LOCAL.patterns
+make_request = _LOCAL.make_request
+request_for_path = _LOCAL.request_for_path
+
+
+def catalog_of(request: ReadRequest) -> ResourceCatalog:
+    """The catalog a request was built from (its schemas and contracts)."""
+    catalog = _CATALOGS.get(request.definition.catalog)
+    if catalog is None:
+        raise LocalResourceError(Problem.INVALID_PARAMETER)
+    return catalog
 
 
 def response_schema(request: ReadRequest) -> dict[str, Any]:
@@ -306,9 +384,12 @@ def _checked_schema(request: ReadRequest) -> dict[str, Any]:
         if request.path.startswith("/signals/")
         else ""
     )
-    checked = request_for_path(
-        request.path, query=dict(request.query), signal_ids=(signal,)
+    catalog = catalog_of(request)
+    # The local catalog through the module name, which tests may wrap.
+    check = (
+        request_for_path if catalog.name == LOCAL_CATALOG else catalog.request_for_path
     )
+    checked = check(request.path, query=dict(request.query), signal_ids=(signal,))
     if checked != request:
         raise LocalResourceError(Problem.INVALID_PARAMETER)
-    return OPERATIONS[checked.definition.template]["response"]  # type: ignore[no-any-return]
+    return catalog.operations[checked.definition.template]["response"]  # type: ignore[no-any-return]

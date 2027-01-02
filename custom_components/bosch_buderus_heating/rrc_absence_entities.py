@@ -333,7 +333,7 @@ class RrcBoostSwitch(_BoostEntity, SwitchEntity):
                 return target
 
             async def send(prepared: Boost) -> None:
-                await coordinator.client.put_resource_json(
+                await coordinator.app_client.put_resource_json(
                     gateway_id, BOOST_PATH, prepared.body()
                 )
 
@@ -411,7 +411,7 @@ class RrcBoostSwitch(_BoostEntity, SwitchEntity):
 
             async def send(prepared: Boost) -> None:
                 try:
-                    await coordinator.client.put_resource_json(
+                    await coordinator.app_client.put_resource_json(
                         gateway_id, BOOST_PATH, prepared.body()
                     )
                 except PointTError as err:

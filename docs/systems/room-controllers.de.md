@@ -64,7 +64,7 @@ scope_or_permission_denied`.
 
 ### Was bleibt in der App?
 
-Die Art des Heizsystems ändern, Räume anlegen, umbenennen und löschen,
+Räume anlegen und löschen,
 Funkgeräte anlernen und entfernen sowie der EcoDesign-Export.
 
 ### Kann ich den Regler ohne Cloud nutzen?

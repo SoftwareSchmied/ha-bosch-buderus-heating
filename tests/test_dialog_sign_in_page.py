@@ -14,6 +14,7 @@ from custom_components.bosch_buderus_heating.local_setup_history import (
     cloud_sign_in_history,
 )
 from custom_components.bosch_buderus_heating.pointt import Brand
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import backend as backend
 from tests.test_cloud_setup import connect_dialog, empty_entry
 from tests.test_config_flow import _redirect_from_result
@@ -67,6 +68,7 @@ async def test_setup_names_the_sign_in_page_and_keeps_the_link(hass, backend) ->
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await manager.async_configure(result["flow_id"], {"next_step_id": "cloud"})
+    result = await app_account(manager, result)
     first = await manager.async_configure(result["flow_id"], {"brand": "buderus"})
     result = await manager.async_configure(first["flow_id"], {CONF_REDIRECT_URL: PAGE})
     assert result["step_id"] == "auth"

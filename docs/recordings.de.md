@@ -113,8 +113,9 @@ eine Aufzeichnung, die eine frühere Version wegen fehlender Einheit
 ausgelassen hat, wird einmal erneut abgefragt. Die
 [Plausibilitätsgrenze](#plausibilitätsgrenze) verwirft weiterhin eine
 Aufzeichnung in Wh, die ohne Einheit gesendet wird. Das Gas eines
-WDDW2-Warmwasserbereiters und der Solarertrag eines iCom-Gateways werden nie
-ohne Einheit angenommen. Eine Aufzeichnung, deren Abrufe fehlschlagen (ein
+WDDW2-Warmwasserbereiters wird nie ohne Einheit angenommen; der Solarertrag
+eines iCom-Gateways ohne Einheit gilt als W (ein Tausendstel kW), mit
+derselben Plausibilitätsgrenze. Eine Aufzeichnung, deren Abrufe fehlschlagen (ein
 anderer Fehler, eine Antwort, die keine Aufzeichnung ist, ein Serverfehler
 des lokalen Datenports), wird einmal am Tag erneut versucht (lokal nach zwei
 Fehlschlägen hintereinander, wenn sie vorher geantwortet hat; Gelesenes
@@ -158,6 +159,14 @@ für alle fünf Zeiträume (gestern, aktueller Monat und Vormonat, aktuelles
 Jahr und Vorjahr); alle anderen entstehen deaktiviert. Eine Installation,
 die diese Entitäten schon hat, behält ihren Zustand; die Standardwerte
 gelten nur für neue Entitäten.
+
+Der Solarertrag hat zusätzlich *heute*, zum Beispiel *Solarertrag heute
+(Anlagenaufzeichnung)*: der laufende Tag, so weit die Anlage ihn bisher
+aufgezeichnet hat, in den Tagen der Anlage wie die anderen Zeiträume. Er ist
+standardmäßig deaktiviert und nie endgültig: Er wächst im Lauf des Tages und
+zeigt nach Mitternacht keinen Wert, bis die Anlage den neuen Tag
+aufgezeichnet hat. Solange er aktiviert ist, wird der Tag des Solarertrags
+stündlich gelesen.
 
 Während die Wärmepumpe abtaut, holt sie Wärme zurück, meist aus dem
 Warmwasser: Der Wärmezähler des Warmwassers sinkt in dieser Stunde. Die
@@ -287,7 +296,8 @@ Ausnahme (siehe
 | `/recordings/heatSources/actualDHWPower` | wie oben | wie oben | *Warmwasser – Energie Kessel* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | wie oben, und einer Wärmepumpe hinter einem iCom-Gateway | wie oben; kW nur hinter einem iCom-Gateway | *Gesamt – Verbrauchte Energie* |
 | `/recordings/heatSources/actualPower` | wie die Heizenergie des Kessels | wie oben | *Gesamt – Energie Kessel* (Heizung und Warmwasser zusammen: im Energie-Dashboard nicht zu den beiden addieren) |
-| `/recordings/solarCircuits/sc1/solarYield` | jedem iCom-Gateway | kWh, Wh, MWh, kBtu, kW und W (ein Tausendstel kW); keine Antwort ohne Einheit | *Solarertrag*, am Gerät des Solarkreises |
+| `/recordings/system/sensors/outdoorTemperatures/t1` | einem iCom-Gateway, das die Außentemperatur einer CAN-Anlage zeigt (`/system/sensors/outdoorTemperatures/t1`) | °C, °F (ein Mittelwert wie die andere Außentemperatur) | *Außentemperatur*, am Gerät dieses Messwerts |
+| `/recordings/solarCircuits/sc1/solarYield` | jedem iCom-Gateway | kWh, Wh, MWh, kBtu, kW und W (ein Tausendstel kW); eine Antwort ohne Einheit als W | *Solarertrag*, am Gerät des Solarkreises |
 | `/recordings/heatSources/hs1/sensor/electricity` | einem WDDW2-Warmwasserbereiter (er zeigt `/heatSources/hs1/sensor/electricity` oder `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Stromverbrauch* |
 | `/recordings/heatSources/hs1/sensor/gas` | wie oben | als Energie kWh, Wh, MWh, kBtu (angezeigt in kWh) oder als Volumen m³, ft³ (angezeigt in m³); keine Antwort ohne Einheit | *Gasverbrauch* |
 | `/recordings/dhwCircuits/dhw1/sensor/water` | wie oben | L, m³, US-Gallonen (angezeigt in L) | *Wasserverbrauch* |
@@ -707,6 +717,15 @@ Ein Slot ohne Anzahl (`c = 0`), der trotzdem einen Wert nennt (zum Beispiel
 wächst also mit jedem Abruf derselben Antwort); die üblichen Platzhalter
 (`y` 0 oder 1), ein negatives `y` und noch kommende Slots werden nicht
 gezählt.
+
+An einem K30- oder K40-Gateway ist ein solcher Slot ein Wert, wie die Apps
+ihn lesen: Ein Slot ohne Anzahl, dessen Summe über 1 liegt, zählt als ein
+Wert je Stunde des Slots (eine Stunde, die Stunden des Tages, die Stunden
+eines Monats), für die Energie, die Starts und die Laufzeiten, in der Cloud
+und lokal. Eine Temperatur, eine Reihe aus Stichproben der mittleren
+Leistung, die Platzhalter 0 und 1 und noch kommende Slots bleiben Lücken. Ein
+solcher Slot wird weiter als `answer_gap_with_value` gezählt. Jedes andere
+Gateway behält die Lücke.
 
 Eine lokale Aufzeichnung wird Slot für Slot gelesen, wie eine
 Cloud-Aufzeichnung: Ein Slot, der kein Zahlenpaar ist oder eine negative

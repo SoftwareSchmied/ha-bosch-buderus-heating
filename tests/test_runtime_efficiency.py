@@ -185,14 +185,19 @@ async def test_unload_cancels_a_view_build_and_ends_its_view(hass, monkeypatch):
 async def test_ending_a_view_cancels_its_fault_baseline_load() -> None:
     loading = asyncio.create_task(asyncio.Event().wait())
     view = SimpleNamespace(
-        _hold_task=loading, _inventory_expiry=None, local_retained=False
+        _hold_task=loading,
+        _inventory_expiry=None,
+        _hand_over_unsub=None,
+        local_retained=False,
     )
     await ManagedPointTCoordinator.async_release_retention(view)
     with pytest.raises(asyncio.CancelledError):
         await loading
     assert view._hold_task is None
     # A coordinator that never loaded a baseline for a view ends as before.
-    plain = SimpleNamespace(_inventory_expiry=None, local_retained=False)
+    plain = SimpleNamespace(
+        _inventory_expiry=None, _hand_over_unsub=None, local_retained=False
+    )
     await ManagedPointTCoordinator.async_release_retention(plain)
 
 

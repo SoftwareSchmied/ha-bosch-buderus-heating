@@ -21,6 +21,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     parse_redirect_url,
     redirect_candidates,
 )
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import backend as backend
 from tests.test_cloud_setup import connect_dialog, empty_entry
 from tests.test_config_flow import _redirect_from_result
@@ -157,6 +158,7 @@ async def test_setup_accepts_the_whole_console_line(hass, backend) -> None:
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await manager.async_configure(result["flow_id"], {"next_step_id": "cloud"})
+    result = await app_account(manager, result)
     first = await manager.async_configure(result["flow_id"], {"brand": "buderus"})
     address = _redirect_from_result(first, Brand.BUDERUS)
     result = await manager.async_configure(
@@ -176,6 +178,7 @@ async def test_setup_names_a_pasted_code_and_keeps_the_link(hass, backend) -> No
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await manager.async_configure(result["flow_id"], {"next_step_id": "cloud"})
+    result = await app_account(manager, result)
     first = await manager.async_configure(result["flow_id"], {"brand": "buderus"})
     result = await manager.async_configure(
         first["flow_id"], {CONF_REDIRECT_URL: "one-time-code-0123"}
@@ -225,6 +228,7 @@ async def test_a_line_with_the_sign_in_page_and_the_app_address_is_used(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await manager.async_configure(result["flow_id"], {"next_step_id": "cloud"})
+    result = await app_account(manager, result)
     first = await manager.async_configure(result["flow_id"], {"brand": "buderus"})
     address = _redirect_from_result(first, Brand.BUDERUS)
     result = await manager.async_configure(
@@ -243,6 +247,7 @@ async def test_the_sign_in_page_alone_still_gets_its_hint(hass, backend) -> None
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     result = await manager.async_configure(result["flow_id"], {"next_step_id": "cloud"})
+    result = await app_account(manager, result)
     first = await manager.async_configure(result["flow_id"], {"brand": "buderus"})
     result = await manager.async_configure(
         first["flow_id"],
@@ -273,11 +278,14 @@ def test_other_codes_stay_as_they_are(code: str) -> None:
     assert parse_redirect_url(Brand.BOSCH, address, expected_state=STATE) == code
 
 
-def test_the_sign_in_dialog_names_another_browser() -> None:
+def test_the_sign_in_dialog_names_the_network_method_without_a_message() -> None:
     package = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
     for name, word in (
-        ("strings.json", "Chrome does"),
-        ("translations/de.json", "Chrome schon"),
+        ("strings.json", "or does not appear, sign in again with the [network method]"),
+        (
+            "translations/de.json",
+            "oder erscheint sie nicht, melde dich mit der [Netzwerk-Methode]",
+        ),
     ):
         strings = json.loads((package / name).read_text("utf-8"))
         assert word in strings["config"]["step"]["auth"]["description"]

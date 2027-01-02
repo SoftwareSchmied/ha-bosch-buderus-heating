@@ -292,7 +292,14 @@ def test_the_ids_hold_no_gateway_identifier() -> None:
         ("/dhwCircuits/dhw1/temperatureLevels/eco", True),
         ("/dhwCircuits/dhw1/singleChargeSetpoint", True),
         ("/dhwCircuits/dhw1/currentSetpoint", True),
-        ("/dhwCircuits/dhw1/temperatureLevels/off", False),
+        # F-02: every hot water level (also the EMS1 level "off"), the CAN
+        # levels and the WDDW2 manual temperature.
+        ("/dhwCircuits/dhw1/temperatureLevels/off", True),
+        ("/dhwCircuits/dhw1/temperatureLevels/on", True),
+        ("/dhwCircuits/dhw1/dhwSpLevels/comfort", True),
+        ("/dhwCircuits/dhw1/manualSetpoint", True),
+        ("/dhwCircuits/dhw1/manualsetpoint", True),
+        ("/dhwCircuits/dhw1/extraDhw/stopTemp", False),
         ("/dhwCircuits/dhw1/chargeDuration", False),
         ("/heatingCircuits/hc1/temporaryRoomSetpoint", False),
         ("/heatingCircuits/hc1/temperatureLevels/high", False),

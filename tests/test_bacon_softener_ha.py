@@ -16,13 +16,15 @@ ROOT = "custom_components.bosch_buderus_heating"
 NAMES = {
     "en": {
         "sensor.salt_level": "Salt level",
-        "sensor.regeneration_enabled": "Regeneration (raw value)",
+        "sensor.regeneration_enabled": "Regeneration active (raw value)",
+        "binary_sensor.regeneration_enabled": "Regeneration active",
         "binary_sensor.low_salt": "Low salt",
         "binary_sensor.holiday": "Holiday mode",
     },
     "de": {
         "sensor.salt_level": "Salzfüllstand",
-        "sensor.regeneration_enabled": "Regeneration (Rohwert)",
+        "sensor.regeneration_enabled": "Regeneration aktiv (Rohwert)",
+        "binary_sensor.regeneration_enabled": "Regeneration aktiv",
         "binary_sensor.low_salt": "Salzvorrat niedrig",
         "binary_sensor.holiday": "Urlaubsmodus",
     },
@@ -82,12 +84,19 @@ async def test_softener_entities_in_home_assistant(hass, language):
         assert alarm.entity_category == "diagnostic"
         assert hass.states.get(entity_id("binary_sensor", "low_salt")).state == "on"
         assert hass.states.get(entity_id("binary_sensor", "holiday")).state == "on"
-        # U-43: neutral, no device class, disabled by default.
+        # R-27: the raw value stays disabled, without a device class.
         raw = registry.async_get(entity_id("sensor", "regeneration_enabled"))
         assert raw.disabled_by == er.RegistryEntryDisabler.INTEGRATION
         assert raw.original_device_class is None
         assert raw.entity_category == "diagnostic"
         assert hass.states.get(raw.entity_id) is None
+        # R-27: whether a regeneration runs, enabled, same unique ID suffix
+        # on the binary sensor platform.
+        running = registry.async_get(entity_id("binary_sensor", "regeneration_enabled"))
+        assert running.disabled_by is None
+        assert running.original_device_class == "running"
+        assert running.entity_category is None
+        assert hass.states.get(running.entity_id).state == "off"
         # Undeclared fields of this device have no entity.
         assert not registry.async_get_entity_id(
             "sensor", DOMAIN, identity + ":softener_regeneration_time_of_day"

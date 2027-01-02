@@ -838,12 +838,12 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
             return self.async_abort(reason="no_rrc_schedules")
         errors: dict[str, str] = {}
-        if _only_program(choice.coordinator, identifier):
-            # The last schedule stays: without one, none can be created.
-            errors["base"] = LAST
-        elif user_input is not None:
+        if user_input is not None:
             if user_input.get("confirm") is not True:
                 errors["confirm"] = "rrc_program_delete_confirm_required"
+            elif _only_program(choice.coordinator, identifier):
+                # S-17: the only schedule needs a confirmation of its own.
+                return await self.async_step_rrc_program_delete_last()
             else:
                 try:
                     await choice.coordinator.async_delete_rrc_program(identifier)
@@ -859,6 +859,53 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         zones = zones_using(choice.coordinator.resources, identifier)
         return self.async_show_form(
             step_id="rrc_program_delete",
+            data_schema=vol.Schema(
+                {vol.Required("confirm", default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={
+                "program": markdown_literal(choice.label),
+                "zones": ", ".join(
+                    markdown_literal(self._rrc_zone_label(choice.coordinator, zone))
+                    for zone in zones
+                )
+                or "∅",
+            },
+            last_step=True,
+        )
+
+    async def async_step_rrc_program_delete_last(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """S-17: the second confirmation before the only program of the
+        controller is deleted, like the app; it warns that the zones that
+        use it then follow no program."""
+        choice, identifier = self._rrc_choice, self._rrc_program_id()
+        if choice is None or identifier is None:
+            return await self.async_step_rrc_programs()
+        if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
+            return self.async_abort(reason="no_rrc_schedules")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["confirm"] = "rrc_program_delete_confirm_required"
+            else:
+                try:
+                    await choice.coordinator.async_delete_rrc_program(
+                        identifier, last_confirmed=True
+                    )
+                except Exception as err:
+                    errors["base"] = _admin_error(err, choice.coordinator)
+                else:
+                    self._rrc_choice = None
+                    return await self.async_return_to_menu(
+                        "init",
+                        "rrc_program_deleted",
+                        {"program": markdown_literal(choice.label)},
+                    )
+        zones = zones_using(choice.coordinator.resources, identifier)
+        return self.async_show_form(
+            step_id="rrc_program_delete_last",
             data_schema=vol.Schema(
                 {vol.Required("confirm", default=False): BooleanSelector()}
             ),

@@ -1,0 +1,486 @@
+{
+  "about": "The 20 changes between the five modes of a K40 plant (plan 4.4; catalog rows OA-T-01 to OA-T-20, package OA-T1c). 'row' is the number of plan 4.4, 'catalog' the test ID of TESTKATALOG (from T13 on they differ in order). 'steps' are the steps of tests/helpers/mode_harness.STEPS in their order; a way of two steps is also checked in between (P1-P8, plan 8.6). 'k30': the change also exists for a K30 gateway (only A and O). 'no_source': controls that lose their only source (3.16; P5 does not expect them available): '@app' / '@open_web_api' the controls of that cloud when the change ends it (RV-OA-T1c K10), any other entry a unique-ID pattern. 'named_entities' and 'named_warnings': the named exceptions of P1 and P7. 'variants': further ways of a row that plan 4.4 asks for (T09 and T18 also by switching the Open Web API access off). 'lost' (H-1, RV-ON-2 round 5, 0f no. 31): the name of a list in 'lists' (platform:unique ID without the gateway -> code of its reason, tests/helpers/mode_harness.LOST_REASONS; ON-N1: by unique ID, as the entity ID follows the device, heat pump or heat generator): exactly these entities lose their value in the end mode (P1, both ways; P5 leaves them to P1; one the end mode lacks is a finding 'missing'), in a state between they may. 'named_added' (OA-ON P12, 0f no. 28): the kinds of wanted new entities after a change of the cloud ('@KIND' of mode_harness.NAMED_KINDS; new rows only).",
+  "lists": {
+    "app_to_open_web_api": {
+      "binary_sensor:dhwCircuits:dhw1:holiday_active": "holiday",
+      "binary_sensor:heatSources:calculated_defrost_active": "derived_defrost",
+      "binary_sensor:heatingCircuits:hc1:holiday_active": "holiday",
+      "binary_sensor:holiday_active": "holiday",
+      "calendar:holiday_periods": "holiday",
+      "number:dhwCircuits:dhw1:singleChargeSetpoint:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:eco:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:high:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:low:control": "outside",
+      "number:heatingCircuits:hc1:temperatureLevels:comfort2:control": "outside",
+      "number:heatingCircuits:hc1:temperatureLevels:eco:control": "outside",
+      "select:system:seasonOptimizer:mode:control": "outside",
+      "select:system:silentMode:enabled:control": "outside",
+      "sensor:dhwCircuits:dhw1:chargeRemainingTime": "refused",
+      "sensor:dhwCircuits:dhw1:currentSetpoint": "refused",
+      "sensor:dhwCircuits:dhw1:currentTemperatureLevel": "refused",
+      "sensor:dhwCircuits:dhw1:switchPrograms:A": "outside",
+      "sensor:dhwCircuits:dhw1:tdMode": "outside",
+      "sensor:gateway:heating_electricity": "refused",
+      "sensor:gateway:heating_heat_produced": "refused",
+      "sensor:gateway:heating_status": "refused",
+      "sensor:gateway:hot_water_electricity": "refused",
+      "sensor:gateway:hot_water_heat_produced": "refused",
+      "sensor:gateway:hot_water_status": "refused",
+      "sensor:gateway:modulation": "refused",
+      "sensor:gateway:supply_temperature": "refused",
+      "sensor:heatSources:Source:eHeater:status": "refused",
+      "sensor:heatSources:compressor:status": "outside",
+      "sensor:heatSources:emStatus": "refused",
+      "sensor:heatSources:emon:chConsumption:compressor": "refused",
+      "sensor:heatSources:emon:chConsumption:eheater": "refused",
+      "sensor:heatSources:emon:dhwConsumption:compressor": "refused",
+      "sensor:heatSources:emon:dhwConsumption:eheater": "refused",
+      "sensor:heatSources:hs1:calculated_run_time_per_start_heating": "derived_starts",
+      "sensor:heatSources:hs1:numberOfStarts:ch": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:cooling": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:dhw": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:total": "refused",
+      "sensor:heatSources:hs1:supplyFlowCondenserTemp": "refused",
+      "sensor:heatingCircuits:hc1:boostMode": "outside",
+      "sensor:heatingCircuits:hc1:currentRoomSetpoint": "refused",
+      "sensor:heatingCircuits:hc1:currentSuWiMode": "refused",
+      "sensor:heatingCircuits:hc1:heatCoolMode": "outside",
+      "sensor:heatingCircuits:hc1:switchPrograms:A": "outside",
+      "sensor:system:powerLimitation:active": "refused",
+      "sensor:system_pressure_status": "derived_pressure",
+      "switch:dhwCircuits:dhw1:reduceTempOnAlarm:control": "outside"
+    },
+    "app_to_open_web_api_with_local": {
+      "binary_sensor:dhwCircuits:dhw1:holiday_active": "holiday",
+      "binary_sensor:heatSources:calculated_defrost_active": "derived_defrost",
+      "binary_sensor:heatingCircuits:hc1:holiday_active": "holiday",
+      "binary_sensor:holiday_active": "holiday",
+      "calendar:holiday_periods": "holiday",
+      "number:dhwCircuits:dhw1:singleChargeSetpoint:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:eco:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:high:control": "outside",
+      "number:dhwCircuits:dhw1:temperatureLevels:low:control": "outside",
+      "number:heatingCircuits:hc1:temperatureLevels:comfort2:control": "outside",
+      "number:heatingCircuits:hc1:temperatureLevels:eco:control": "outside",
+      "select:system:seasonOptimizer:mode:control": "outside",
+      "select:system:silentMode:enabled:control": "outside",
+      "sensor:dhwCircuits:dhw1:chargeRemainingTime": "refused",
+      "sensor:dhwCircuits:dhw1:currentSetpoint": "refused",
+      "sensor:dhwCircuits:dhw1:currentTemperatureLevel": "refused",
+      "sensor:dhwCircuits:dhw1:switchPrograms:A": "outside",
+      "sensor:dhwCircuits:dhw1:tdMode": "outside",
+      "sensor:gateway:heating_electricity": "refused",
+      "sensor:gateway:heating_heat_produced": "refused",
+      "sensor:gateway:hot_water_electricity": "refused",
+      "sensor:gateway:hot_water_heat_produced": "refused",
+      "sensor:heatSources:Source:eHeater:status": "refused",
+      "sensor:heatSources:compressor:status": "outside",
+      "sensor:heatSources:emStatus": "refused",
+      "sensor:heatSources:emon:chConsumption:compressor": "refused",
+      "sensor:heatSources:emon:chConsumption:eheater": "refused",
+      "sensor:heatSources:emon:dhwConsumption:compressor": "refused",
+      "sensor:heatSources:emon:dhwConsumption:eheater": "refused",
+      "sensor:heatSources:hs1:calculated_run_time_per_start_heating": "derived_starts",
+      "sensor:heatSources:hs1:numberOfStarts:ch": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:cooling": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:dhw": "refused",
+      "sensor:heatSources:hs1:numberOfStarts:total": "refused",
+      "sensor:heatSources:hs1:supplyFlowCondenserTemp": "refused",
+      "sensor:heatingCircuits:hc1:boostMode": "outside",
+      "sensor:heatingCircuits:hc1:currentSuWiMode": "refused",
+      "sensor:heatingCircuits:hc1:heatCoolMode": "outside",
+      "sensor:heatingCircuits:hc1:switchPrograms:A": "outside",
+      "sensor:system:powerLimitation:active": "refused",
+      "sensor:system_pressure_status": "derived_pressure",
+      "switch:dhwCircuits:dhw1:reduceTempOnAlarm:control": "outside"
+    }
+  },
+  "transitions": [
+    {
+      "row": "T01",
+      "catalog": "OA-T-01",
+      "from": "L",
+      "to": "AL",
+      "steps": [
+        "add_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T02",
+      "catalog": "OA-T-02",
+      "from": "L",
+      "to": "OL",
+      "steps": [
+        "add_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T03",
+      "catalog": "OA-T-03",
+      "from": "L",
+      "to": "A",
+      "steps": [
+        "add_app",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T04",
+      "catalog": "OA-T-04",
+      "from": "L",
+      "to": "O",
+      "steps": [
+        "add_open_web_api",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T05",
+      "catalog": "OA-T-05",
+      "from": "AL",
+      "to": "L",
+      "steps": [
+        "remove_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@SOURCE_PAIRS",
+        "@LOCAL_COUNTERS"
+      ]
+    },
+    {
+      "row": "T06",
+      "catalog": "OA-T-06",
+      "from": "AL",
+      "to": "OL",
+      "steps": [
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@LOCAL_SINGLE_NEW",
+        "@BELOW_RANGE"
+      ],
+      "lost": "app_to_open_web_api_with_local"
+    },
+    {
+      "row": "T07",
+      "catalog": "OA-T-07",
+      "from": "AL",
+      "to": "A",
+      "steps": [
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T08",
+      "catalog": "OA-T-08",
+      "from": "AL",
+      "to": "O",
+      "steps": [
+        "cloud_change_to_open_web_api",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@LOCAL_SINGLE_NEW",
+        "@BELOW_RANGE",
+        "@RECORDINGS_NEW"
+      ],
+      "lost": "app_to_open_web_api"
+    },
+    {
+      "row": "T09",
+      "catalog": "OA-T-09",
+      "from": "OL",
+      "to": "L",
+      "steps": [
+        "remove_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        "@open_web_api"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@SOURCE_PAIRS",
+        "@LOCAL_SINGLE_NEW",
+        "@LOCAL_COUNTERS"
+      ]
+    },
+    {
+      "row": "T10",
+      "catalog": "OA-T-10",
+      "from": "OL",
+      "to": "AL",
+      "steps": [
+        "cloud_change_to_app"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@APP_ROWS",
+        "@SOURCE_PAIRS"
+      ]
+    },
+    {
+      "row": "T11",
+      "catalog": "OA-T-11",
+      "from": "OL",
+      "to": "A",
+      "steps": [
+        "cloud_change_to_app",
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@APP_ROWS",
+        "@SOURCE_PAIRS",
+        "@LOCAL_SINGLE_NEW"
+      ]
+    },
+    {
+      "row": "T12",
+      "catalog": "OA-T-12",
+      "from": "OL",
+      "to": "O",
+      "steps": [
+        "remove_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@RECORDINGS_NEW"
+      ]
+    },
+    {
+      "row": "T13",
+      "catalog": "OA-T-16",
+      "from": "A",
+      "to": "O",
+      "steps": [
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": true,
+      "priority": 1,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@LOCAL_SINGLE_NEW",
+        "@BELOW_RANGE",
+        "@RECORDINGS_NEW"
+      ],
+      "lost": "app_to_open_web_api"
+    },
+    {
+      "row": "T14",
+      "catalog": "OA-T-20",
+      "from": "O",
+      "to": "A",
+      "steps": [
+        "cloud_change_to_app"
+      ],
+      "k30": true,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@APP_ROWS"
+      ]
+    },
+    {
+      "row": "T15",
+      "catalog": "OA-T-13",
+      "from": "A",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "remove_app"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T16",
+      "catalog": "OA-T-14",
+      "from": "A",
+      "to": "AL",
+      "steps": [
+        "add_local"
+      ],
+      "k30": false,
+      "priority": 3,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T17",
+      "catalog": "OA-T-15",
+      "from": "A",
+      "to": "OL",
+      "steps": [
+        "add_local",
+        "cloud_change_to_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        "@app"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "lost": "app_to_open_web_api_with_local"
+    },
+    {
+      "row": "T18",
+      "catalog": "OA-T-17",
+      "from": "O",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "remove_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        "@open_web_api"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T19",
+      "catalog": "OA-T-18",
+      "from": "O",
+      "to": "AL",
+      "steps": [
+        "add_local",
+        "cloud_change_to_app"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    },
+    {
+      "row": "T20",
+      "catalog": "OA-T-19",
+      "from": "O",
+      "to": "OL",
+      "steps": [
+        "add_local"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [],
+      "named_entities": [],
+      "named_warnings": []
+    }
+  ],
+  "variants": [
+    {
+      "row": "T09b",
+      "catalog": "OA-T-09",
+      "from": "OL",
+      "to": "L",
+      "steps": [
+        "off_open_web_api"
+      ],
+      "k30": false,
+      "priority": 1,
+      "no_source": [
+        "@open_web_api"
+      ],
+      "named_entities": [],
+      "named_warnings": [],
+      "named_added": [
+        "@SOURCE_PAIRS",
+        "@LOCAL_SINGLE_NEW",
+        "@LOCAL_COUNTERS"
+      ]
+    },
+    {
+      "row": "T18b",
+      "catalog": "OA-T-17",
+      "from": "O",
+      "to": "L",
+      "steps": [
+        "add_local",
+        "off_open_web_api"
+      ],
+      "k30": false,
+      "priority": 2,
+      "no_source": [
+        "@open_web_api"
+      ],
+      "named_entities": [],
+      "named_warnings": []
+    }
+  ]
+}

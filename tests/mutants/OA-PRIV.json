@@ -1,0 +1,50 @@
+{
+  "package": "OA-PRIV",
+  "note": "Mutants of OA-PRIV (privacy of the network paths for every source, Plan 3.19, B-026): 1 the discovery inventory without the one rule of every source (its wiring removed), 2 the Ethernet port taken out of that rule, 3 the Ethernet port taken out of the identifier rule it builds on, 4 a sensor that shows the MAC address of the Ethernet port for a moment only (found among the state changes of the run). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-PRIV-1",
+      "description": "the discovery inventory keeps the values of private paths: the wiring of is_private_path removed (only the never-read rule is left)",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "    if is_private_path(resource.path):\n        return metadata_only(resource)\n",
+      "replace": "    if is_never_read(resource.path):\n        return metadata_only(resource)\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[O-k40]",
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[A-k40]"
+      ]
+    },
+    {
+      "id": "M-OA-PRIV-2",
+      "description": "the rule of every source leaves out the Ethernet port of the gateway (/gateway/eth)",
+      "file": "custom_components/bosch_buderus_heating/resource_privacy.py",
+      "search": "    return is_private_resource(path) or is_identifier_path(path)\n",
+      "replace": "    return not path.startswith(\"/gateway/eth\") and (\n        is_private_resource(path) or is_identifier_path(path)\n    )\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_the_network_paths_of_every_positive_list_are_private",
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[O-k40]"
+      ]
+    },
+    {
+      "id": "M-OA-PRIV-3",
+      "description": "the identifier rule leaves out the Ethernet port of the gateway (/gateway/eth): its MAC and IPv4 address count as no identifier",
+      "file": "custom_components/bosch_buderus_heating/resource_catalog.py",
+      "search": "    if path in _NOT_IDENTIFIER_PATHS:\n        return False\n",
+      "replace": "    if path in _NOT_IDENTIFIER_PATHS or path.startswith(\"/gateway/eth\"):\n        return False\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[O-k40]",
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[A-k40]"
+      ]
+    },
+    {
+      "id": "M-OA-PRIV-4",
+      "description": "a sensor writes the MAC address of the Ethernet port as an attribute of its state for a moment and replaces it at once with its usual state (only the state changes of the run show it)",
+      "file": "custom_components/bosch_buderus_heating/sensor.py",
+      "search": "            self._update_switch_timer()\n        super()._handle_coordinator_update()\n",
+      "replace": "            self._update_switch_timer()\n        leak = (self.coordinator.data or {}).get(\"/gateway/eth/mac\")\n        if leak is not None and self.entity_id is not None:\n            self.hass.states.async_set(\n                self.entity_id, self.state, {\"leak\": str(leak.resource.value)}\n            )\n        super()._handle_coordinator_update()\n",
+      "killers": [
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[O-k40]",
+        "tests/test_owa_path_privacy.py::test_no_network_path_reaches_a_channel[A-k40]"
+      ]
+    }
+  ]
+}

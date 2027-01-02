@@ -8,10 +8,10 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, datetime
 from typing import Literal, Protocol
-from urllib.parse import quote, urlencode
 
 import aiohttp
 
+from ..cloud_http import build_query, encode_gateway_id, encode_path
 from . import wallbox_paths
 from .bulk import chunk_resource_paths, normalize_query, normalize_resource_path
 from .const import DEFAULT_USER_AGENT, MAX_BULK_PATHS, POINTT_BASE_URL
@@ -26,7 +26,7 @@ from .parsers import (
     parse_part_number,
     parse_resource,
 )
-from .token_manager import StaticTokenProvider
+from .session_manager import StaticTokenProvider
 from .transport import PointTTransport, RateLimitBackoff, RetryPolicy
 
 _LOGGER = logging.getLogger(__name__)
@@ -148,9 +148,7 @@ class PointTClient:
         """Read and parse one resource path."""
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        encoded_path = "/".join(
-            quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-        )
+        encoded_path = encode_path(normalized)
         payload = await self._request(
             "GET",
             f"gateways/{gateway}/resource/{encoded_path}",
@@ -191,8 +189,9 @@ class PointTClient:
 
     async def get_wallbox_gateway_state(self, gateway_id: str, path: str) -> JsonValue:
         """P19.4: read one allowlisted connection state of a wallbox gateway
-        (``/gateway/wifi/state``, ``/gateway/eth0/state``) as answered."""
-        if path not in wallbox_paths.GATEWAY_STATE_PATHS:
+        (``/gateway/wifi/state``, ``/gateway/eth0/state``) or its brand
+        (``/gateway/brand``, L-30) as answered."""
+        if path not in wallbox_paths.GATEWAY_READ_PATHS:
             raise ValueError("Invalid wallbox gateway value")
         gateway = self._encode_gateway(gateway_id)
         return await self._request(
@@ -277,11 +276,31 @@ class PointTClient:
         gateway.
         """
         self._encode_gateway(gateway_id)
-        query = urlencode({"gatewayId": gateway_id.strip()})
+        query = build_query({"gatewayId": gateway_id.strip()})
         payload = await self._request(
             "GET", f"firmwareUpdates?{query}", retryable=False
         )
         return parse_firmware_updates(payload, gateway_id)
+
+    async def post_firmware_auto_update(
+        self, gateway_id: str, enabled: bool
+    ) -> JsonValue:
+        """R-36: switch the gateway's automatic firmware updates, once.
+
+        ``POST firmwareUpdates/autoConfirmation`` with a list of one entry
+        (``enabled`` and the gateway ID), like the app. Never retried; the
+        caller confirms the change by reading the firmware update list again.
+        Returns the raw answer, if any.
+        """
+        if not isinstance(enabled, bool):
+            raise ValueError("The automatic update setting is true or false")
+        self._encode_gateway(gateway_id)
+        return await self._request(
+            "POST",
+            "firmwareUpdates/autoConfirmation",
+            json_body=[{"enabled": enabled, "gatewayId": gateway_id.strip()}],
+            retryable=False,
+        )
 
     async def put_resource_value(
         self, gateway_id: str, path: str, value: JsonValue
@@ -289,9 +308,7 @@ class PointTClient:
         """Write one scalar value without retrying a potentially applied PUT."""
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        encoded_path = "/".join(
-            quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-        )
+        encoded_path = encode_path(normalized)
         payload = await self._request(
             "PUT",
             f"gateways/{gateway}/resource/{encoded_path}",
@@ -329,7 +346,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "PUT",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body=body,
             retryable=False,
             resource_path=normalized,
@@ -351,7 +368,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "PUT",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body=body,
             retryable=False,
             resource_path=normalized,
@@ -366,7 +383,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         return await self._request(
             "POST",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             json_body={"value": value},
             retryable=False,
             resource_path=normalized,
@@ -378,7 +395,7 @@ class PointTClient:
         normalized = normalize_resource_path(path)
         await self._request(
             "DELETE",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}",
             retryable=False,
             resource_path=normalized,
         )
@@ -393,10 +410,10 @@ class PointTClient:
         """
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        parameters = urlencode(normalize_query(query))
+        parameters = build_query(normalize_query(query))
         payload = await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}?{parameters}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}?{parameters}",
             retryable=True,
             resource_path=normalized,
         )
@@ -416,10 +433,10 @@ class PointTClient:
         """
         gateway = self._encode_gateway(gateway_id)
         normalized = normalize_resource_path(path)
-        suffix = f"?{urlencode(normalize_query(query))}" if query else ""
+        suffix = f"?{build_query(normalize_query(query))}" if query else ""
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}{suffix}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}{suffix}",
             retryable=True,
             resource_path=normalized,
         )
@@ -441,8 +458,8 @@ class PointTClient:
         gateway = self._encode_gateway(gateway_id)
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}"
-            f"?{urlencode({'interval': interval})}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}"
+            f"?{build_query({'interval': interval})}",
             retryable=True,
             resource_path=normalized,
         )
@@ -472,8 +489,97 @@ class PointTClient:
         gateway = self._encode_gateway(gateway_id)
         return await self._request(
             "GET",
-            f"gateways/{gateway}/resource/{_encode_path(normalized)}"
-            f"?{urlencode({'interval': day.isoformat()})}",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}"
+            f"?{build_query({'interval': day.isoformat()})}",
+            retryable=True,
+            resource_path=normalized,
+        )
+
+    async def get_price_info(self, gateway_id: str, day: date) -> Resource:
+        """Read the price list of the variable tariff for one day like the
+        app (F-07): ``/system/variableTariff/priceInfo?interval={day}``.
+        Errors, metrics and logs name the path without its query. Expected,
+        untested on a real installation.
+        """
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise ValueError("Invalid price day")
+        path = "/system/variableTariff/priceInfo"
+        gateway = self._encode_gateway(gateway_id)
+        payload = await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{encode_path(path)}"
+            f"?{build_query({'interval': day.isoformat()})}",
+            retryable=True,
+            resource_path=path,
+        )
+        return parse_resource(payload, path=path)
+
+    async def get_tariff_bridge(
+        self,
+        gateway_id: str,
+        tariff_id: int,
+        recording_type: Literal["average", "actual"],
+    ) -> JsonValue:
+        """Read the relative prices of a tariff the way the HomeCom Easy app
+        does (F-08, R-31): ``tariff/gateways/{gateway}/hcRetroBridge/
+        gservice_tariff/relativePrice/{tariff}?recording-type=...``, without a
+        day. ``average`` gives the price levels the optimised hours come
+        from, ``actual`` the prices. The answer is returned as read (a
+        ``recording`` list like a recording). Errors, metrics and logs name
+        the path without the gateway and the query. Expected, untested on a
+        real installation.
+        """
+        if (
+            isinstance(tariff_id, bool)
+            or not isinstance(tariff_id, int)
+            or tariff_id < 1
+        ):
+            raise ValueError("Invalid tariff number")
+        if recording_type not in ("average", "actual"):
+            raise ValueError("Invalid recording type")
+        gateway = self._encode_gateway(gateway_id)
+        return await self._request(
+            "GET",
+            f"tariff/gateways/{gateway}/hcRetroBridge/gservice_tariff/"
+            f"relativePrice/{tariff_id}"
+            f"?{build_query({'recording-type': recording_type})}",
+            retryable=True,
+            resource_path=f"/hcRetroBridge/gservice_tariff/relativePrice/{tariff_id}",
+        )
+
+    async def get_tariff_prices(
+        self, gateway_id: str, tariff_id: int, day: date
+    ) -> JsonValue:
+        """Read the prices of each hour of one day over the resources of the
+        gateway (R-31): ``/gservice_tariff/relativePrice/{tariff}`` with the
+        hours of the day as the interval, ``sample-rate=P1H`` and
+        ``recording-type=actual``. Errors, metrics and logs name the path
+        without its query. Expected, untested on a real installation.
+        """
+        if (
+            isinstance(tariff_id, bool)
+            or not isinstance(tariff_id, int)
+            or tariff_id < 1
+        ):
+            raise ValueError("Invalid tariff number")
+        if not isinstance(day, date) or isinstance(day, datetime):
+            raise ValueError("Invalid tariff day")
+        normalized = normalize_resource_path(
+            f"/gservice_tariff/relativePrice/{tariff_id}"
+        )
+        gateway = self._encode_gateway(gateway_id)
+        text = day.isoformat()
+        query = build_query(
+            {
+                "interval": f"{text}T00:00:00/{text}T23:59:59",
+                "sample-rate": "P1H",
+                "recording-type": "actual",
+            },
+            safe=":/",
+        )
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{encode_path(normalized)}?{query}",
             retryable=True,
             resource_path=normalized,
         )
@@ -658,25 +764,7 @@ class PointTClient:
         self._request_guard()
         if self._gateway_id is not None and gateway_id != self._gateway_id:
             raise ValueError("Gateway does not match the source binding")
-        return _encode_gateway_id(gateway_id)
-
-
-def _encode_path(normalized: str) -> str:
-    return "/".join(
-        quote(segment, safe="") for segment in normalized.lstrip("/").split("/")
-    )
-
-
-def _encode_gateway_id(gateway_id: str) -> str:
-    value = gateway_id.strip()
-    if not value:
-        raise ValueError("Gateway ID must not be empty")
-    # quote() keeps dots, and the URL library resolves "." and ".." as path
-    # steps: "gateways/../resource" would reach another endpoint with the
-    # token (D45). Control and other invisible characters are never an ID.
-    if value in {".", ".."} or not value.isprintable():
-        raise ValueError("Gateway ID is not a valid path segment")
-    return quote(value, safe="")
+        return encode_gateway_id(gateway_id)
 
 
 def _validate_holiday_id(holiday_id: int) -> int:

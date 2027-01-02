@@ -7,10 +7,8 @@ from unittest.mock import Mock
 import pytest
 from yarl import URL
 
-from custom_components.bosch_buderus_heating.pointt.client import (
-    PointTClient,
-    _encode_gateway_id,
-)
+from custom_components.bosch_buderus_heating.cloud_http import encode_gateway_id
+from custom_components.bosch_buderus_heating.pointt.client import PointTClient
 
 
 @pytest.mark.parametrize(
@@ -19,7 +17,7 @@ from custom_components.bosch_buderus_heating.pointt.client import (
 )
 def test_dot_segments_and_control_characters_are_rejected(gateway_id):
     with pytest.raises(ValueError, match="not a valid path segment"):
-        _encode_gateway_id(gateway_id)
+        encode_gateway_id(gateway_id)
 
 
 @pytest.mark.parametrize(
@@ -34,7 +32,7 @@ def test_dot_segments_and_control_characters_are_rejected(gateway_id):
     ],
 )
 def test_ordinary_ids_stay_one_segment(gateway_id, encoded):
-    assert _encode_gateway_id(gateway_id) == encoded
+    assert encode_gateway_id(gateway_id) == encoded
     url = URL(f"https://cloud.invalid/api/v1/gateways/{encoded}/resource/x")
     assert url.path.startswith("/api/v1/gateways/")
     assert url.path.endswith("/resource/x")

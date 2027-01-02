@@ -82,7 +82,7 @@ class FakeClient:
 
 def source(client: FakeClient) -> _CloudSource:
     coordinator = SimpleNamespace(
-        client=client, gateway=SimpleNamespace(gateway_id="gw")
+        client=client, app_client=client, gateway=SimpleNamespace(gateway_id="gw")
     )
     return _CloudSource(coordinator)  # type: ignore[arg-type]
 

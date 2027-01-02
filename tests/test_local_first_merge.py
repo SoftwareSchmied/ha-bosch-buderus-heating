@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from types import SimpleNamespace
@@ -778,7 +778,15 @@ def test_a_local_only_entry_continues_as_the_cloud_sensor(hass, shown) -> None:
         "ambiguous",
     ],
 )
-def test_a_local_only_entry_is_removed_when_unclear(hass, case) -> None:
+def test_a_local_only_entry_without_a_unique_successor_stays_in_use(hass, case) -> None:
+    """Changed by BA-3 (OA-11b, plan 3.16 rule 7, D12, D19): without a
+    unique successor only an entry the integration disabled (nobody uses
+    it) is removed as before. An entry in use stays: beside the cloud's
+    sensor when its unit or state class does not fit or that sensor is
+    registered already (the group "unit does not fit" of the repair notice
+    of entities without a source), otherwise as the entity of its reading."""
+    from custom_components.bosch_buderus_heating import local_only_cleanup
+
     entry, coordinator, cloud_id = sensor_entry(hass)
     kwargs = {}
     native = "°C"
@@ -801,15 +809,27 @@ def test_a_local_only_entry_is_removed_when_unclear(hass, case) -> None:
 
     build = sensor.build_sensor_descriptions
 
-    def twice(resources):
-        items = build(resources)
+    def twice(resources, **kwargs):
+        items = build(resources, **kwargs)
         return (*items, *(replace(i, unique_key=i.unique_key + "_b") for i in items))
 
     with patch.object(
         sensor, "build_sensor_descriptions", twice if case == "ambiguous" else build
     ):
         local_only_sensor._remove_registered(coordinator)
-    assert registry.async_get(entity_id) is None  # removed as before
+        verdict = local_only_cleanup.verdict_for(coordinator, ROOM)
+    if case == "disabled":
+        assert registry.async_get(entity_id) is None  # removed as before
+    else:
+        assert registry.async_get(entity_id) is not None  # BA-3: in use, stays
+        expected = {
+            "unit": local_only_cleanup.ASIDE,
+            "state_class": local_only_cleanup.ASIDE,
+            "registered": local_only_cleanup.ASIDE,
+            "unknown_unit": local_only_cleanup.KEEP,
+            "ambiguous": local_only_cleanup.KEEP,
+        }
+        assert verdict == expected[case]
     assert registry.async_get_entity_id("sensor", DOMAIN, cloud_id) == existing
 
 
@@ -894,7 +914,12 @@ def _plain_sensor(unique_id, value, state_class="measurement"):
 
 @pytest.mark.parametrize("clear", [True, False])
 async def test_while_running_a_local_only_entity_is_handed_over(hass, clear) -> None:
-    """The cloud starts offering the path while Home Assistant runs (8C-c)."""
+    """The cloud starts offering the path while Home Assistant runs (8C-c).
+
+    Changed by BA-3 (OA-11b, plan 3.16 rule 7, D12): with another state
+    class the entry in use is no longer removed; the hand-over leaves it
+    out, the cloud's sensor comes at once under its own entity ID and the
+    old entry stays (the group "unit does not fit" of the repair notice)."""
     entry, coordinator, cloud_id = sensor_entry(hass)
     state_class = "measurement" if clear else "total_increasing"
     entity_id = register(
@@ -911,6 +936,20 @@ async def test_while_running_a_local_only_entity_is_handed_over(hass, clear) -> 
     platform = _sensor_platform(hass, entry)
     await platform.async_add_entities([_plain_sensor(LOCAL_ONLY, 21.5, state_class)])
     assert hass.states.get(entity_id).state == "21.5"
+    if not clear:
+        # BA-3: left out; the entry and its object stay, nothing to wait for.
+        assert local_only_sensor.hand_over_while_running(coordinator, {ROOM}) is None
+        assert not local_only_sensor.hand_over_open(coordinator, ROOM)
+        cloud = _plain_sensor(cloud_id, 22.0)
+        await platform.async_add_entities([cloud])
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        assert registry.async_get_entity_id("sensor", DOMAIN, LOCAL_ONLY) == entity_id
+        assert hass.states.get(entity_id).state == "21.5"
+        assert cloud.entity_id != entity_id and not removed
+        assert hass.states.get(cloud.entity_id).state == "22.0"
+        await platform.async_reset()
+        return
 
     paths, done = local_only_sensor.hand_over_while_running(coordinator, {ROOM})
     assert paths == {ROOM}
@@ -925,14 +964,10 @@ async def test_while_running_a_local_only_entity_is_handed_over(hass, clear) -> 
     cloud = _plain_sensor(cloud_id, 22.0)
     await platform.async_add_entities([cloud])
     await hass.async_block_till_done()
-    if clear:
-        # The same entry: entity ID, settings and recorded history continue.
-        assert registry.async_get_entity_id("sensor", DOMAIN, cloud_id) == entity_id
-        assert cloud.entity_id == entity_id and not removed
-        assert DOMAIN not in registry.async_get(entity_id).options
-    else:
-        # Another state class: removed as before, never a mixed statistic.
-        assert removed == [entity_id]
+    # The same entry: entity ID, settings and recorded history continue.
+    assert registry.async_get_entity_id("sensor", DOMAIN, cloud_id) == entity_id
+    assert cloud.entity_id == entity_id and not removed
+    assert DOMAIN not in registry.async_get(entity_id).options
     assert hass.states.get(cloud.entity_id).state == "22.0"
     # Nothing left to hand over.
     assert local_only_sensor.hand_over_while_running(coordinator, {ROOM}) is None
@@ -1145,29 +1180,39 @@ def test_the_hand_over_runs_before_any_sensor_is_added(hass) -> None:
         metrics=None,
         coordinators=(coordinator,),
     )
-    with (
-        patch.object(sensor, "_track_resource_sensors", eager),
-        patch.object(sensor, "_track_source_sensors", Mock()),
-        patch.object(sensor, "track_local_only_sensors", Mock()),
-        patch.object(sensor, "track_estimated_energy_sensors", Mock()),
-        patch.object(sensor, "track_calculated_sensors", Mock()),
-        patch.object(sensor, "track_recording_sensors", Mock()),
-        patch.object(sensor, "track_performance_sensors", Mock()),
-        patch.object(sensor, "track_heat_generator_sensor", Mock()),
-        patch.object(sensor, "track_outdoor_unit_software_sensor", Mock()),
-        patch.object(sensor, "track_tariff_sensor", Mock()),
-        patch.object(sensor, "track_heat_source_list_sensors", Mock()),
-        patch.object(sensor, "track_clock_deviation_sensor", Mock()),
-        patch.object(sensor, "track_local_load_sensors", Mock()),
-        patch.object(sensor, "track_softener_history_sensors", Mock()),
-        patch.object(sensor, "track_radio_devices", Mock()),
-        patch.object(sensor, "track_zone_radio_devices", Mock()),
+    stubbed = (
+        "_track_source_sensors",
+        "track_local_only_sensors",
+        "track_estimated_energy_sensors",
+        "track_calculated_sensors",
+        "track_recording_sensors",
+        "track_performance_sensors",
+        "track_heat_generator_sensor",
+        "track_outdoor_unit_software_sensor",
+        "track_tariff_sensor",
+        "track_heat_source_list_sensors",
+        "track_clock_deviation_sensor",
+        "track_local_load_sensors",
+        "track_softener_history_sensors",
+        "track_radio_devices",
+        "track_zone_radio_devices",
+        # The trackers of the app parity packages need a real entry or
+        # coordinator (unload callbacks, gateway data).
+        "track_softener_capacity",
+        "track_icom_country_sensor",
+        "track_dhw_state_sensor",
+        "track_zone_inclusion",
+        "track_part_number_sensor",
+        "track_entity_once",
+        "BoschBuderusActiveFaultsSensor",
+        "BoschBuderusActiveNotificationsSensor",
+    )
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(sensor, "_track_resource_sensors", eager))
+        for name in stubbed:
+            stack.enter_context(patch.object(sensor, name, Mock()))
         # The RRC package trackers need a real coordinator.
-        patch.object(sensor.rrc_platforms, "track", Mock()),
-        patch.object(sensor, "track_entity_once", Mock()),
-        patch.object(sensor, "BoschBuderusActiveFaultsSensor", Mock()),
-        patch.object(sensor, "BoschBuderusActiveNotificationsSensor", Mock()),
-    ):
+        stack.enter_context(patch.object(sensor.rrc_platforms, "track", Mock()))
         sensor._setup_entities(scope, Mock())
     assert registry.async_get_entity_id("sensor", DOMAIN, cloud_id) == entity_id
 

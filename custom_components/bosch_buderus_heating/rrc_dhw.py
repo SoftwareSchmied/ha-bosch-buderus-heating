@@ -71,8 +71,11 @@ class DhwProgram:
     raw_value: str
     # Some switch point carries more than ``d``, ``t`` and ``dhw``.
     unknown_fields: bool
-    # The points of each day are in strictly rising time order.
+    # The points of each day were read in strictly rising time order. S-14:
+    # ``points`` are sorted by weekday and time either way.
     ordered: bool
+    # Two points of a day have the same time (the later one read counts).
+    duplicates: bool = False
 
     def encode(self) -> list[JsonValue]:
         """The original array, without dropping a field."""
@@ -111,6 +114,8 @@ def parse_program(resource: Resource) -> DhwProgram | None:
     points: list[DhwSwitchPoint] = []
     unknown_fields = False
     ordered = True
+    seen: set[tuple[str, int]] = set()
+    duplicates = False
     last: dict[str, int] = {}
     for item in resource.value:
         if not isinstance(item, dict):
@@ -127,14 +132,20 @@ def parse_program(resource: Resource) -> DhwProgram | None:
             return None
         unknown_fields = unknown_fields or set(item) != {"d", "t", "dhw"}
         ordered = ordered and minute > last.get(day, -1)
+        duplicates = duplicates or (day, minute) in seen
+        seen.add((day, minute))
         last[day] = minute
         points.append(DhwSwitchPoint(day, minute, level))
+    # S-14: like the controller app, sorted when read (stable: of two
+    # points at the same time the later one read stays last).
+    points.sort(key=lambda point: (DAYS.index(point.day), point.minute))
     return DhwProgram(
         resource.path,
         tuple(points),
         json.dumps(resource.value, ensure_ascii=True, allow_nan=False, sort_keys=True),
         unknown_fields,
         ordered,
+        duplicates,
     )
 
 
@@ -149,9 +160,10 @@ def current_point(
     """The switch point in effect at ``minute`` of ``weekday`` (0 = Monday).
 
     The last point at or before that time, looking back over the week; none
-    for an empty program or one whose points are out of order.
+    for an empty program. The points are sorted when read (S-14); of two
+    points at the same time the later one read counts.
     """
-    if not program.points or not program.ordered:
+    if not program.points:
         return None
     if not 0 <= weekday < len(DAYS) or not 0 <= minute < MINUTES_PER_DAY:
         return None
@@ -163,7 +175,8 @@ def current_point(
             if point.day == day and (back != 0 or point.minute <= minute)
         ]
         if candidates:
-            return max(candidates, key=lambda point: point.minute)
+            # Sorted by time, the same time in reading order: the last wins.
+            return candidates[-1]
     return None
 
 

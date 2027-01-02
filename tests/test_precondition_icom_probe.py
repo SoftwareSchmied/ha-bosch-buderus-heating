@@ -171,12 +171,18 @@ def _probes(client: AsyncMock) -> int:
 @pytest.mark.parametrize(
     ("status", "icom", "flag", "key"),
     [
-        (428, True, False, PERSONAL),
-        (428, True, None, PERSONAL),
+        pytest.param(428, True, False, PERSONAL, id="428-True-False-personal"),
+        pytest.param(428, True, None, PERSONAL, id="428-True-None-personal"),
         (428, True, True, GENERAL),
         (428, False, False, GENERAL),
         (428, False, None, GENERAL),
-        (423, True, False, "gateway_password_changed"),
+        pytest.param(
+            423,
+            True,
+            False,
+            "gateway_password_changed",
+            id="423-True-False-gateway_code_changed",
+        ),
     ],
 )
 def test_the_notice_of_a_refusal(status, icom, flag, key) -> None:
@@ -186,8 +192,8 @@ def test_the_notice_of_a_refusal(status, icom, flag, key) -> None:
 @pytest.mark.parametrize(
     ("device_type", "flag", "key"),
     [
-        ("icom", False, PERSONAL),
-        ("icom", None, PERSONAL),
+        pytest.param("icom", False, PERSONAL, id="icom-False-personal"),
+        pytest.param("icom", None, PERSONAL, id="icom-None-personal"),
         ("icom", True, GENERAL),
         ("MX300", False, GENERAL),
     ],
@@ -288,7 +294,7 @@ async def test_the_probe_runs_once_per_pause(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.parametrize(("device_type", "status"), [("MX300", 428), ("icom", 423)])
-async def test_no_probe_for_other_gateways_or_a_changed_password(
+async def test_no_probe_for_other_gateways_or_a_changed_passcode(
     hass: HomeAssistant, device_type, status
 ) -> None:
     client = _cloud(status=status, answering=LEAVES)
@@ -711,7 +717,7 @@ async def test_a_failed_probe_after_an_answering_check_keeps_the_single_readings
     await coordinator.async_shutdown()
 
 
-async def test_a_changed_password_on_single_readings_is_noted(
+async def test_a_changed_passcode_on_single_readings_is_noted(
     hass: HomeAssistant,
 ) -> None:
     """RV1-R5: only a 428 refusal on single readings keeps quiet; when the

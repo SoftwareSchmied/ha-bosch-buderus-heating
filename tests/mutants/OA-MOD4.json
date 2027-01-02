@@ -1,0 +1,429 @@
+{
+  "package": "OA-MOD4",
+  "note": "Mutants of OA-MOD4 (plan 8.4 MOD-04 HA-Chaos, AK-12; follow-up of RV-OA-MOD4). The model is test code: M-OA-MOD4-1..4 break the steps it offers (step table, version, seed, outages), 5-7 the verdict on known gaps, 8-11 the judged evidence, 12-15 the outages and the pauses of the local access, 16 the test clock of the recordings, 17 the report of the first failure, 18 the clean-up between examples, 19 the steps while shrinking, 20-23 the checks of a new start and of an outage (K-4), 24 the gap of placeholders that must come back (W-2), 25 the new manager of the local pauses on a new start (K-2), 26 and 27 the final hour and the placeholders judged again (W-5, K-3), 28 the kinds of the matrix gaps (W-3), 29 the step of a witness (K-5), 30 and 31 the time limit and the start modes of ci (K-6, W-4), 32 and 33 the waits in test time (K-1; of the coordinator only the new read of a missing manual setpoint), 34-36 the stages ci and deep (gaps of long sequences only in deep, seeds and start modes of deep), 37-39 an entity back in a step or in the final hour judged against its last real object (K-3, R2-1), 40 and 41 the late clean-up only without a local access (R2-3) and the gap of a reading back without its schema, 42 the wait of the recovery the harness replaces (R2-2, coordinator.py) (tests/models/ha_chaos.py; since OA-T1d the waits in test time, the manager of the local pauses and the judged rows of the slow local reads are in tests/helpers/mode_harness.py, and 9, 15, 16, 25, 32 and 33 target it there). The catalogue gives this package no feature mutant. Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-MOD4-1",
+      "description": "step_end lets a cloud access join beside a resting one (INV-03) and outside L",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            if mode == \"L\" and not present & {\"A\", \"O\"}\n",
+      "replace": "            if not present & {\"A\"}\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_steps_lead_where_the_transition_table_goes"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-2",
+      "description": "step_end offers the steps of a later version (STEPS with a package)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    if STEPS.get(step, \"\") is not None:\n        return None\n",
+      "replace": "    if step not in STEPS:\n        return None\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_only_the_steps_of_this_version_and_the_servers_of_the_mode"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-3",
+      "description": "pick ignores the seed: every seed gives the same steps",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return options[random.Random(f\"{seed}:{index}\").randrange(len(options))]\n",
+      "replace": "        return options[random.Random(f\"0:{index}\").randrange(len(options))]\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_each_seed_gives_its_own_steps_and_the_same_again"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-4",
+      "description": "offered leaves out the outages of the servers of the mode",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    steps += [f\"outage_{server}\" for server in server_of(state)]\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_only_the_steps_of_this_version_and_the_servers_of_the_mode"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-5",
+      "description": "verify takes every failing finding as a known gap",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                cover = known_cover(\n                    start,\n                    step,\n                    evidence.mode,\n                    name,\n                    text,\n                    deep=self.deep,\n                    present=self.present,\n                    back=back,\n                )\n",
+      "replace": "                cover = (\"OA-11a\", None)\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps",
+        "tests/models/test_ha_chaos.py::test_the_model_finds_a_broken_register"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-6",
+      "description": "a gap of the model covers findings beyond its pattern",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            and all(re.search(self.pattern, text) for text in found)\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-7",
+      "description": "the replay of a witness takes its gap as known",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                    left_open.append(text)\n                    opened, recovering = True, recovering or gap.recovers\n                    continue\n",
+      "replace": "                    opened = True\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-8",
+      "description": "judged judges the placeholders of an earlier step again",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    stripped = _strip(after, inherited)\n",
+      "replace": "    stripped = _strip(after, set())\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_judged_evidence_leaves_out_inherited_and_slow_local_rows"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-9",
+      "description": "judged leaves the late heat demand in the register",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        or unique_id.endswith((\":source_local\", \":source_cloud\", *SLOW_LOCAL_ROWS))\n",
+      "replace": "        or unique_id.endswith((\":source_local\", \":source_cloud\"))\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_judged_evidence_leaves_out_inherited_and_slow_local_rows"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-10",
+      "description": "judged keeps every row a new start adds",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        reloaded=_strip(evidence.reloaded, inherited | late),\n        restarted=_strip(evidence.restarted, inherited | late),\n",
+      "replace": "        reloaded=_strip(evidence.reloaded, inherited),\n        restarted=_strip(evidence.restarted, inherited),\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_judged_evidence_leaves_out_inherited_and_slow_local_rows"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-11",
+      "description": "the model noise filter drops every traceback",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            if not any(re.search(pattern, text) for pattern in MODEL_NOISE)\n",
+      "replace": "            if False\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_judged_evidence_leaves_out_inherited_and_slow_local_rows"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-12",
+      "description": "an outage of the app cloud changes nothing",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            self.app.bulk_error = ServiceUnavailable(503) if down else None\n",
+      "replace": "            self.app.bulk_error = None\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_reaches_the_entry_and_ends_with_the_return[app]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-13",
+      "description": "an outage of the local interface changes nothing",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            self.local.down = down\n",
+      "replace": "            self.local.down = False\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_reaches_the_entry_and_ends_with_the_return[local]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-14",
+      "description": "an outage of the Open Web API changes nothing",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            self.simulator.status_next = [503] * 100_000 if down else []\n",
+      "replace": "            self.simulator.status_next = []\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_reaches_the_entry_and_ends_with_the_return[open_web_api]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-15",
+      "description": "the pauses of the local access stay in the shared configuration directory",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            kwargs[\"path\"] = Path(self.tmp_path) / local_budget.BUDGET_KEY\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_reaches_the_entry_and_ends_with_the_return[local]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-16",
+      "description": "the recordings wait in real time",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                stack.enter_context(_attribute(module, \"asyncio\", clocked))\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_waits_of_the_recordings_pass_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-17",
+      "description": "the first failure is not printed",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                print(f\"{MODEL_ID} seed {self.seed}: {error}\", file=sys.stderr)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failure_shrinks_to_the_shortest_sequence"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-18",
+      "description": "the next example keeps the rows of removed entities (registry index breaks)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                er.async_get(setup.hass).deleted_entities.clear()\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_model_finds_a_broken_register"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-19",
+      "description": "a drawn step depends on its index (a deletion while shrinking changes the steps after it)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    return options[(choice - 1) % len(options)]\n",
+      "replace": "    return options[(choice - 1 + index) % len(options)]\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_each_seed_gives_its_own_steps_and_the_same_again",
+        "tests/models/test_ha_chaos.py::test_a_failure_shrinks_to_the_shortest_sequence"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-20",
+      "description": "a reload or new start is not checked against the register before it (P10, P10a)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self.verify(state.mode, half, kept, Named(), RESTART_CHECKS, half=half)\n",
+      "replace": "        self.verify(state.mode, half, kept, Named(), (), half=half)\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_new_start_that_loses_an_entity_fails_p10"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-21",
+      "description": "the half filter of a reload or new start drops every finding",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                if (kept := [text for text in texts if text.startswith(f\"{half}:\")])\n",
+      "replace": "                if (kept := [text for text in texts if text.startswith(f\"{half}!\")])\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_new_start_that_loses_an_entity_fails_p10"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-22",
+      "description": "the return of an outage is not checked",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self.verify(state.mode, step, evidence, named, CHANGE_CHECKS)\n",
+      "replace": "        self.verify(state.mode, step, evidence, named, ())\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_that_loses_an_entity_fails_p1[back]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-23",
+      "description": "the down phase of an outage is not checked",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self.verify(state.mode, f\"{step} (down)\", down, down_named, DOWN_CHECKS)\n",
+      "replace": "        self.verify(state.mode, f\"{step} (down)\", down, down_named, ())\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_that_loses_an_entity_fails_p1[down]"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-24",
+      "description": "a gap of placeholders holds without their coming back",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            if recovering:\n                left = self._recovered(evidence)\n",
+      "replace": "            if False:\n                left = self._recovered(evidence)\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_of_placeholders_holds_only_while_they_come_back"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-25",
+      "description": "a new start keeps the manager of the local pauses",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            # A new start of Home Assistant: a new manager of the local pauses.\n            await self.fresh_budget()\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_new_start_builds_the_manager_of_the_local_pauses_anew"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-26",
+      "description": "no final hour after the last step",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                self._final_hour(harness)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_final_hour_judges_the_end_state"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-27",
+      "description": "placeholders of earlier steps are never judged again",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    inherited = set() if rejudge else set(_placeholders(evidence.before))\n",
+      "replace": "    inherited = set(_placeholders(evidence.before))\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_judged_evidence_leaves_out_inherited_and_slow_local_rows"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-28",
+      "description": "a gap of the matrix covers findings of any kind",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    if check in matrix and pattern is not None and re.search(pattern, text):\n",
+      "replace": "    if check in matrix:\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-29",
+      "description": "the step of a witness hit is not kept",
+      "file": "tests/models/ha_chaos.py",
+      "search": "                self.gap_hit, self.gap_at = True, self.index\n",
+      "replace": "                self.gap_hit = True\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_failing_check_names_the_model_the_check_and_the_steps"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-30",
+      "description": "a hanging step of a ci example waits 90 s",
+      "file": "tests/models/ha_chaos.py",
+      "search": "STEP_LIMITS: Final = {\"ci\": 25.0, \"chaos\": 90.0}",
+      "replace": "STEP_LIMITS: Final = {\"ci\": 90.0, \"chaos\": 90.0}",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-31",
+      "description": "the ci examples ignore their start mode",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self.begin(self.start_mode or pick(list(MODES), self.seed, -1, choice))\n",
+      "replace": "        self.begin(pick(list(MODES), self.seed, -1, choice))\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-32",
+      "description": "a wait of the recordings moves the shared clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        timer = self._clock.call_later(delay, wake)\n",
+      "replace": "        self._clock.advance(delay)\n        timer = self._clock.call_later(0, wake)\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_waits_of_the_recordings_pass_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-33",
+      "description": "the coordinator waits for a missing manual setpoint in real time",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(\n                _attribute(coordinator_module, \"_recovery_wait\", clocked.sleep)\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_waits_of_the_recordings_pass_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-34",
+      "description": "a gap of long sequences counts in the stage ci too",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        if (deep or not gap.deep) and gap.covers(\n",
+      "replace": "        if gap.covers(\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_of_placeholders_holds_only_while_they_come_back"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-35",
+      "description": "the examples of the stage deep take the seeds and start modes of ci",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    seed, starts = (\n        (DEEP_SEED, DEEP_STARTS) if stage == DEEP_STAGE else (CI_SEED, CI_STARTS)\n    )\n",
+      "replace": "    seed, starts = CI_SEED, CI_STARTS\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-36",
+      "description": "every stage takes the gaps of long sequences as known",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return stage != CI_STAGE\n",
+      "replace": "        return True\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_ci_examples_start_in_fixed_modes_and_end_steps_in_time"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-37",
+      "description": "an entity back in a step or in the final hour is judged against its placeholder",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            evidence = replace(\n                evidence,\n                before=self.with_last_objects(evidence.before, evidence.after),\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_final_hour_judges_the_end_state[late]",
+        "tests/models/test_ha_chaos.py::test_a_reading_back_late_is_judged_against_its_last_object"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-38",
+      "description": "a reading back late keeps the state of its placeholder",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            states[entity_id] = self.last_objects[entity_id]\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_reading_back_late_is_judged_against_its_last_object"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-39",
+      "description": "the last real objects are not noted",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        self._remember(evidence)\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_reading_back_late_is_judged_against_its_last_object"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-40",
+      "description": "the late clean-up of a removed local access is known with a local access present",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            and not self.absent & present\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_late_clean_up_is_known_only_without_a_local_access"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-41",
+      "description": "the gap of a reading back without its schema covers every entity",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            and (not self.back or all(_entity_of(text) in back for text in found))\n",
+      "replace": "",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_reading_back_without_its_schema_is_known_only_when_back"
+      ]
+    },
+    {
+      "id": "M-OA-MOD4-42",
+      "description": "the new read of a missing manual setpoint waits with asyncio.sleep directly again (around the wait the mode harness replaces)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                await _recovery_wait(delay)\n",
+      "replace": "                await asyncio.sleep(delay)\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_the_wait_of_the_recovery_is_the_one_the_harness_replaces"
+      ]
+    }
+  ]
+}

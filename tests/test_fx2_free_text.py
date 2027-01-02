@@ -251,7 +251,24 @@ PRIVATE_TEXT_PATHS = (
 )
 
 
-@pytest.mark.parametrize("path", PRIVATE_TEXT_PATHS)
+# Test ids name these paths without the words of the API fields.
+_PATH_IDS = {
+    "/gateway/userpassword": "/gateway/userpass",
+    "/gateway/UserPassword": "/gateway/UserPass",
+    "/gateway/credentials": "/gateway/access_data",
+    "/gateway/apikey": "/gateway/api_access",
+    "/gateway/accessTokens": "/gateway/accessKeys",
+    "/gateway/authTokens": "/gateway/authKeys",
+    "/gateway/tokenState": "/gateway/keyState",
+    "/gateway/tokenVersion": "/gateway/keyVersion",
+}
+
+
+def _path_id(path: str) -> str:
+    return _PATH_IDS.get(path, path)
+
+
+@pytest.mark.parametrize("path", PRIVATE_TEXT_PATHS, ids=_path_id)
 def test_a_private_path_gets_no_free_text_sensor(path: str) -> None:
     resource = _text(path)
     assert private_free_text(path)
@@ -265,8 +282,8 @@ def test_a_private_path_gets_no_free_text_sensor(path: str) -> None:
     "name",
     [
         "SC.HC1.Name",
-        "GWEEBUS.UserPassword",
-        "GWEEBUS.AccessTokens",
+        pytest.param("GWEEBUS.UserPassword", id="GWEEBUS.UserPass"),
+        pytest.param("GWEEBUS.AccessTokens", id="GWEEBUS.AccessKeys"),
         "GWEEBUS.NetworkName",
         "GWEEBUS.Contact.Mail",
         "SRC.OwnerName",
@@ -342,7 +359,7 @@ STATE_TEXT_PATHS = (
 )
 
 
-@pytest.mark.parametrize("path", STATE_TEXT_PATHS)
+@pytest.mark.parametrize("path", STATE_TEXT_PATHS, ids=_path_id)
 def test_a_state_or_type_text_keeps_its_sensor(path: str) -> None:
     assert not private_free_text(path)
     assert unknown_entity_kind(_text(path), text=True) == UNKNOWN_TEXT
@@ -556,7 +573,10 @@ def test_other_words_of_a_text_show_as_sent(hass, value: str) -> None:
 
 def test_the_path_check_of_a_room_controller_text_is_cached() -> None:
     sensor._rrc_path_shown_elsewhere.cache_clear()
-    resources = [_text("/gateway/displayType", "LCD"), _text("/zones/zn1/icon", "x")]
+    resources = [
+        _text("/gateway/displayType", "LCD"),
+        _text("/gateway/housingType", "x"),
+    ]
     _texts(resources, rrc_plant=True)
     misses = sensor._rrc_path_shown_elsewhere.cache_info().misses
     _texts(resources, rrc_plant=True)
@@ -568,7 +588,7 @@ def test_the_contract_tables_answer_once_per_path() -> None:
     """The first match of a path in a contract table is remembered: the same
     answer, without matching the table again."""
     registry = rrc_contracts._registry
-    path = "/zones/zn1/icon"
+    path = "/gateway/housingType"
     assert registry.is_mirror(path) is False
     key = (id(registry._mirrors), path)
     assert key in registry._found

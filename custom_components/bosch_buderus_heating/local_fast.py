@@ -28,6 +28,7 @@ from .configuration import (
     local_values_enabled,
 )
 from .entity_use import PathUse, entity_use
+from .entry_runtime import runtime_of
 from .icom_access import is_icom_connection
 from .local_polling.policy import FAST_LIMIT, fast_eligible
 from .observations import pair_for_path
@@ -336,7 +337,7 @@ def fast_choice(
 
     from .managed_entry import ManagedEntry
 
-    owner = getattr(entry, "runtime_data", None)
+    owner = runtime_of(entry)
     if not isinstance(owner, ManagedEntry):
         return None
     runtime = owner.connections

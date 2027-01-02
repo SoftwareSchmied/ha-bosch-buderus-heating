@@ -636,7 +636,7 @@ def test_device_ids_come_only_from_the_list() -> None:
         "/devices/productLookup?sgtin=0",
         "/devices/device3/homematicip",
         "/devices/device3/homematicip/dlk",
-        "/gateway/userPassword",
+        pytest.param("/gateway/userPassword", id="/gateway/userCode"),
         "/gateway/user/email",
         "/gateway/installer",
         "/gateway/installer/phone",
@@ -719,6 +719,12 @@ def test_stored_keys_and_unused_device_parts_are_dropped_on_load() -> None:
         *(f"/devices/device{n}/versionFirmware" for n in range(1, 10)),
         # G3 (GA095 question 7): the radio protocol is a device leaf again.
         *(f"/devices/device{n}/protocol" for n in range(1, 10)),
+        # R-10: the room and the name of each radio device but the controller.
+        *(
+            f"/devices/device{n}/{leaf}"
+            for n in range(2, 10)
+            for leaf in ("name", "zone")
+        ),
     }
     assert "DLK-MARKER" not in json.dumps(
         {

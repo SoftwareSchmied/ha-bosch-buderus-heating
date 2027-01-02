@@ -41,6 +41,7 @@ from custom_components.bosch_buderus_heating.repairs import (
     LocalAddressRepairFlow,
     async_create_fix_flow,
 )
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_connection_status import (
     LAN,
     Runtime,
@@ -53,6 +54,15 @@ from tests.test_local_flow import journal as journal
 from tests.test_local_flow import registered
 from tests.test_local_flow import supported as supported
 from tests.test_local_transport import certificates as certificates
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The address hint in the status text of one kind of cloud: the Open Web API
+    switched dark (OA-UX-21 adds the modes of the systems with a choice of clouds;
+    test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 

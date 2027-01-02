@@ -41,10 +41,16 @@ encoding.
 When kept connections misbehave, the client falls back automatically to a new
 connection per read, the behaviour before keep-alive. Three failures on kept
 connections (closed or reset before an answer, no response headers in time,
-or a broken answer) within 15 minutes start the fallback for 6 hours; a repeated fallback
-lasts 12 and then 24 hours. Keep-alive is then tried again. The first fallback
-is logged once as a warning. The fallback only changes how connections are
-opened, so reads continue during it. The
+or a broken answer) within 15 minutes start the fallback for 30 minutes; a
+repeated fallback lasts one and then two hours. Keep-alive is then tried
+again. The fallback is only for kept connections that fail while new ones
+work (#186): for 15 minutes after a new connection failed (no TCP connection
+or TLS handshake in time, or refused), failures on kept connections count as
+the link's and start no fallback, and such a failure ends a running fallback
+at once, because a new connection per read only adds a handshake to every
+read on a weak link. The first fallback is logged once as a warning. The
+fallback only changes how connections are opened, so reads continue during
+it. The
 [diagnostics](diagnostics.md) report the counts under `connection_reuse`.
 
 ## Bounded reads and shared pauses
@@ -66,9 +72,11 @@ also bounds attempts that fail before HTTP. Setup, certificate inspection and
 token enrollment use exclusive slots in the same budget. Setup waits boundedly
 for running reads and prevents further regular admission while waiting.
 
-The default request deadline is five seconds across HTTP and decoding. A read
-that needs the separate inspection gives it the time of a read plus half a
-second, and the request after it the full time of a read again. A failed read
+The default request deadline is 10 seconds across HTTP and decoding, and a new
+connection (TCP connection and TLS handshake) has 6 seconds of it, like the
+vendor apps; slow handshakes on a weak Wi-Fi link need this time (#186). A read that needs the separate inspection gives it
+the time of a new connection plus half a second, and the request after it the
+full time of a read again. A failed read
 names its stage (`tcp_connect`, `tls_handshake`, `certificate`,
 `request_timeout` or `response`) from what it reached itself: the socket of a
 new connection notes whether TCP stood when it closed. The read health counts

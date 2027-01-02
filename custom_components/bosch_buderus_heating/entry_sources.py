@@ -6,32 +6,46 @@ from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
 
-from .configuration import CLOUD_KIND, ConfigurationError, load_configuration
+from .access_types import access_type
+from .capabilities import capable_coordinators
+from .configuration import ConfigurationError, load_configuration
 from .configuration_access import EntryConfiguration
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .entry_runtime import runtime_of
 from .runtime import BoschBuderusRuntimeData
 
 # The reason the dialogs of holidays and schedules end with for an entry
 # without a cloud access.
 CLOUD_ACCOUNT_ABORT: Final = "needs_cloud_account"
+# Functions of the cloud account (the registry's account_features) the
+# dialogs of holidays and schedules ask for (OA-UX-16).
+HOLIDAYS: Final = "holidays"
+SWITCH_PROGRAMS: Final = "switch_programs"
 
 
 def pointt_coordinators(
-    entry: ConfigEntry[Any],
+    entry: ConfigEntry[Any], feature: str | None = None
 ) -> tuple[BoschBuderusDataUpdateCoordinator, ...] | None:
+    """The cloud coordinators of the entry whose view carries the cloud
+    account (Plan 3.5, ``capable_coordinators``), with ``feature`` only
+    those whose account carries that function (OA-UX-16: holidays and
+    schedules never through the Open Web API); None without a runtime."""
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if isinstance(runtime, BoschBuderusRuntimeData):
-        return runtime.coordinators
+        return capable_coordinators(runtime.coordinators, feature)
     if isinstance(runtime, ManagedEntry):
-        return tuple(
-            source
-            for key in runtime.connections.snapshot.bindings
-            if isinstance(
-                source := runtime.connections.source_data(key),
-                BoschBuderusDataUpdateCoordinator,
-            )
+        return capable_coordinators(
+            (
+                source
+                for key in runtime.connections.snapshot.bindings
+                if isinstance(
+                    source := runtime.connections.source_data(key),
+                    BoschBuderusDataUpdateCoordinator,
+                )
+            ),
+            feature,
         )
     return None
 
@@ -54,8 +68,13 @@ def without_cloud_account(entry: ConfigEntry[Any]) -> bool:
         )
     except ConfigurationError:
         return False
+    # OA-UX-16: an access without the functions of the cloud account (the
+    # Open Web API) is no cloud account for these dialogs (registry rows).
     return not any(
-        connection.kind == CLOUD_KIND for connection in snapshot.connections.values()
+        (row := access_type(connection.kind)) is not None
+        and row.role_in_plant == "cloud"
+        and bool(row.account_features)
+        for connection in snapshot.connections.values()
     )
 
 
@@ -66,7 +85,7 @@ def local_control_views(
     their local access (an iCom gateway), like their entities do."""
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if not isinstance(runtime, ManagedEntry):
         return ()
     return tuple(
@@ -91,7 +110,7 @@ def notification_gateways(entry: ConfigEntry[Any]) -> tuple[str, ...]:
         version=entry.version,
         minor_version=entry.minor_version,
     )
-    from .connection_runtime import plant_gateway
+    from .plant_access import plant_gateway
 
     return tuple(
         dict.fromkeys(

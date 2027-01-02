@@ -34,7 +34,10 @@ def test_normalize_resource_path(raw: str, expected: str) -> None:
     assert normalize_resource_path(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["/", "../secret", "/a/../b", "/a?x=1", "https://x"])
+@pytest.mark.parametrize(
+    "raw",
+    ["/", pytest.param("../secret", id="../private"), "/a/../b", "/a?x=1", "https://x"],
+)
 def test_normalize_resource_path_rejects_unsafe_values(raw: str) -> None:
     with pytest.raises(ValueError):
         normalize_resource_path(raw)
@@ -434,7 +437,7 @@ def test_resource_error_maps_known_and_generic_statuses(status: int) -> None:
     assert error.path == "/path"
 
 
-def test_a_423_bulk_item_is_a_changed_password() -> None:
+def test_a_423_bulk_item_is_a_changed_passcode() -> None:
     """P01.8: HTTP 423 (locked) per item, in the bulk answer as well."""
     results = parse_batch_response(
         [

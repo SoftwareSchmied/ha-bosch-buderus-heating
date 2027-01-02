@@ -497,7 +497,7 @@ def test_failures_spread_beyond_the_window_do_not_switch(clock):
     assert reuse.diagnostics(0)["fallback_reason"] == "invalid_response"
 
 
-def test_fallback_durations_grow_to_a_day_and_end(clock):
+def test_fallback_durations_grow_to_two_hours_and_end(clock):
     reuse = ConnectionReuse(clock=clock)
     expected = (*FALLBACK_SECONDS, FALLBACK_SECONDS[-1])
     for duration in expected:
@@ -514,7 +514,8 @@ def test_fallback_durations_grow_to_a_day_and_end(clock):
         assert not reuse.keep_alive
         clock.advance(1)
         assert reuse.keep_alive
-    assert FALLBACK_SECONDS[-1] == 86400
+    # #186: half an hour, an hour, then two hours (formerly up to a day).
+    assert FALLBACK_SECONDS == (1800.0, 3600.0, 7200.0)
     assert reuse.diagnostics(0)["fallbacks"] == len(expected)
 
 
@@ -542,6 +543,8 @@ def test_diagnostics_hold_only_counts_and_fixed_codes(clock):
         "fallback_reason": None,
         "fallback_remaining_seconds": 0,
         "fallbacks": 0,
+        "fallbacks_ended_by_link_failure": 0,
+        "reuse_failures_with_link_failures": 0,
         "overlapping_reads": 1,
         "response_times_by_connection": {
             "new": {"samples": 0},

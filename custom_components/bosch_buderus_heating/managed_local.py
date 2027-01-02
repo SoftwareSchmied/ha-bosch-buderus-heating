@@ -38,6 +38,7 @@ from .local_credentials import (
     load_local_access,
 )
 from .local_pause_stats import PauseCounter
+from .local_plant_view import registered_paths
 from .local_polling.capacity import FastEstimate, ReadLoad
 from .local_polling.inventory import Freshness
 from .local_polling.policy import PollClass, category, validate_interval
@@ -416,11 +417,15 @@ class LocalSource:
 
     def _probe_wait(self, request: ReadRequest) -> ReadResult | None:
         """#186: while the polling service probes the gateway after a pause,
-        a direct read does not go beside its single probe read: it is busy
-        and looks again shortly. None when it may read now; during the pause
+        a direct read does not go beside its single probe read, nor beside
+        the reads one at a time of the ramp-up after it: it is busy and
+        looks again shortly. None when it may read now; during the pause
         itself the shared budget defers it as before."""
         service = getattr(self, "service", None)
-        if getattr(service, "probing", False) is not True:
+        if (
+            getattr(service, "probing", False) is not True
+            and getattr(service, "ramping", False) is not True
+        ):
             return None
         return ReadResult(
             request,
@@ -428,6 +433,13 @@ class LocalSource:
             problem=ReadProblem.BUSY,
             retry_after_seconds=PROBE_WAIT_SECONDS,
         )
+
+    def _recovery_diagnostics(self) -> dict[str, object] | None:
+        """#186: probe, ramp-up and pause step of the running polling
+        service (fixed codes and counts); None while it does not run."""
+        service = self.service if self.current() else None
+        reader = getattr(service, "recovery_diagnostics", None)
+        return reader() if callable(reader) else None
 
     def current(self) -> bool:
         return (
@@ -505,6 +517,29 @@ class LocalSource:
 
         return fast
 
+    def _preferred_provider(
+        self, use: EntityUse, gateway_id: str
+    ) -> Callable[[], frozenset[str]]:
+        """AENDERUNGEN 0f no. 4 (OA-11c): the paths registered entities read,
+        first among the local reads due at the same time: the switched-on
+        registry entries as of the start (before their entities exist again)
+        and the paths of the noted entities that are not disabled. Worked out
+        again only when the noted or disabled paths change."""
+        factory = self.connection.factory
+        registered = registered_paths(factory.hass, factory.entry.entry_id, gateway_id)
+        kept: list[object] = [None, None, registered]
+
+        def preferred() -> frozenset[str]:
+            noted, disabled = (
+                use.noted_paths(gateway_id),
+                use.disabled_paths(gateway_id),
+            )
+            if kept[0] is not noted or kept[1] is not disabled:
+                kept[:] = [noted, disabled, registered | (noted - disabled)]
+            return cast(frozenset[str], kept[2])
+
+        return preferred
+
     def _fast_changed(self) -> None:
         """LAT01 C: a changed choice applies to the running reads at once."""
         service, context, gateway = self.service, self.context, self._gateway_id
@@ -546,6 +581,11 @@ class LocalSource:
             "extra_reads_per_minute": state["extra_reads_per_minute"],
             "stored_ignored": list(self._fast_problems),
         }
+
+    def _rotation_diagnostics(self) -> dict[str, object] | None:
+        """#131: the radio devices read in turn; None while not running."""
+        state = getattr(self.service, "rotation_state", None)
+        return state() if callable(state) and self.current() else None
 
     def _read_pace(self, request: ReadRequest) -> dict[str, object]:
         inventory = getattr(self.service, "inventory", None)
@@ -623,6 +663,10 @@ class LocalSource:
             "read_load": load.diagnostics() if load is not None else None,
             # LAT01 C: the readings chosen for reads every 10 s.
             "fast_reads": self.fast_diagnostics(),
+            # #131: the radio devices read in turn and the round length.
+            "radio_rotation": self._rotation_diagnostics(),
+            # #186: probe and ramp-up after a pause, and the pause step.
+            "recovery": self._recovery_diagnostics(),
             "discovery_cursor": snapshot.discovery_cursor if snapshot else 0,
             "discovery_complete": snapshot.discovery_exhausted if snapshot else False,
             "discovery_pause_seconds": snapshot.discovery_pause_seconds
@@ -765,6 +809,7 @@ class LocalSource:
                 ),
                 resources=snapshot.resources,
                 problem=snapshot.problem,
+                discovery_exhausted=snapshot.discovery_exhausted,
             )
         )
 
@@ -1178,6 +1223,7 @@ class LocalSource:
                     period_token=self._period_token(context, use, access.gateway_id),
                     firmware_minimum=self._firmware_minimum,
                     fast=self._fast_provider(context, use, access.gateway_id),
+                    preferred=self._preferred_provider(use, access.gateway_id),
                 )
                 self._stop_use_listener()
                 self._remove_use_listener = use.add_listener(

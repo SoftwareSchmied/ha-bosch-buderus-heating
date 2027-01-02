@@ -207,6 +207,18 @@ class HolidayDateRangeError(WriteValidationError):
         )
 
 
+class HolidayFirstDayError(HolidayDateRangeError):
+    """N-08: an iCom (EMS2) holiday starts before 1 January 2009, the first
+    day written there; nothing is sent."""
+
+    translation_key = "holiday_dates_before_first_day"
+
+    def __init__(self) -> None:
+        WriteValidationError.__init__(
+            self, "Holiday dates must start on 2009-01-01 or later"
+        )
+
+
 class HolidayWriteService:
     """Write a holiday exactly once and confirm the resulting holiday list."""
 
@@ -674,10 +686,11 @@ def validate_holiday_values(
         ):
             raise WriteValidationError("Choose an advertised holiday mode explicitly")
     value = values.fix_temperature
-    if not math.isfinite(value):
-        raise WriteValidationError("Holiday fixed temperature must be finite")
     if baseline is not None and value == baseline.fix_temperature:
+        # S-36: also a holiday read without a fixed temperature (left out).
         return
+    if value is None or not math.isfinite(value):
+        raise WriteValidationError("Holiday fixed temperature must be finite")
     step = configuration.fix_temperature_step
     minimum = configuration.fix_temperature_min
     if step is not None and minimum is not None:
@@ -737,9 +750,12 @@ def configure_holiday_values(
     dhw_mode: str | None,
     ventilation_mode: str | None,
     thermal_disinfection: str | None,
-    fix_temperature: float,
+    fix_temperature: float | None,
 ) -> HolidayWriteValues:
-    """Validate and apply the PointT-specific settings of one holiday."""
+    """Validate and apply the PointT-specific settings of one holiday.
+
+    S-36: ``fix_temperature`` ``None`` keeps the holiday's own (also none);
+    a new one needs the advertised limits when the holiday has none."""
     current = period.write_values
     if current is None or holiday_period_id(period) is None:
         raise WriteValidationError(
@@ -779,13 +795,15 @@ def configure_holiday_values(
         "thermal-disinfection",
     )
 
-    if not math.isfinite(fix_temperature):
+    if fix_temperature is None:
+        fix_temperature = current.fix_temperature
+    elif not math.isfinite(fix_temperature):
         raise WriteValidationError("Holiday fixed temperature must be finite")
-    if (
+    elif (
         configuration.fix_temperature_min is None
         or configuration.fix_temperature_max is None
     ):
-        if not math.isclose(fix_temperature, current.fix_temperature):
+        if not _same_temperature(fix_temperature, current.fix_temperature):
             raise WriteValidationError(
                 "The gateway does not advertise safe fixed-temperature limits"
             )
@@ -793,7 +811,7 @@ def configure_holiday_values(
         configuration.fix_temperature_min
         <= fix_temperature
         <= configuration.fix_temperature_max
-    ) and not math.isclose(fix_temperature, current.fix_temperature):
+    ) and not _same_temperature(fix_temperature, current.fix_temperature):
         # PR #156: the stored value the gateway reported stays as it is (the
         # field may be hidden and unused); only a new value must fit.
         raise WriteValidationError("Holiday fixed temperature is outside its limits")
@@ -807,6 +825,13 @@ def configure_holiday_values(
         thermal_disinfection=thermal_disinfection,
         fix_temperature=fix_temperature,
     )
+
+
+def _same_temperature(value: float | None, other: float | None) -> bool:
+    """Two fixed temperatures that are the same (both missing, or close)."""
+    if value is None or other is None:
+        return value is other
+    return math.isclose(value, other)
 
 
 def _validate_configured_mode(
@@ -950,10 +975,12 @@ def _encode_name(
     *,
     require_storage: bool = False,
 ) -> str | None:
-    """The name to send; an empty name is sent as null and the gateway uses
-    its default name (P08.3, expected, untested)."""
+    """The name to send. R-20: an empty name is sent as an empty text where
+    the gateway reports a name format (ASCII or BASE64), like the app, and
+    as null without one; the gateway then uses its default name (expected,
+    untested)."""
     if not summary.split():
-        return None
+        return encode_holiday_name("", configuration.name_codec)
     normalized = _normalize_summary(summary)
     codec = configuration.name_codec
     if codec is not None and len(normalized) > codec.maximum_length:
@@ -1007,13 +1034,19 @@ def _period_matches_values(period: HolidayPeriod, expected: HolidayWriteValues) 
         == _value_datetime(expected.start_date, period.start.tzinfo, end=False)
         and period.end
         == _value_datetime(expected.end_date, period.end.tzinfo, end=True)
-        and actual.heating_mode == expected.heating_mode
-        and actual.dhw_mode == expected.dhw_mode
+        # S-36: an empty mode left out is whatever the gateway keeps.
+        and expected.heating_mode in (None, actual.heating_mode)
+        and expected.dhw_mode in (None, actual.dhw_mode)
         and actual.ventilation_mode == expected.ventilation_mode
         and set(actual.assigned_to) == set(expected.assigned_to)
-        and actual.name == expected.name
+        # R-20: no name, null and "" all stand for the default name.
+        and (actual.name or None) == (expected.name or None)
         and actual.thermal_disinfection == expected.thermal_disinfection
-        and math.isclose(actual.fix_temperature, expected.fix_temperature)
+        # S-36: a fixed temperature left out is whatever the gateway keeps.
+        and (
+            expected.fix_temperature is None
+            or _same_temperature(actual.fix_temperature, expected.fix_temperature)
+        )
     )
 
 

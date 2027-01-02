@@ -129,10 +129,16 @@ def _n42net() -> dict[str, Resource]:
     return {item.path: item for item in items}
 
 
-def test_the_n42net_unit_gets_the_mode_select_and_the_filter_number_only() -> None:
+def test_the_n42net_unit_gets_its_mode_filter_and_demand_controls() -> None:
     resources = _n42net()
-    (select,) = build_select_descriptions(resources)
-    assert select.resource_path == f"{ZONE}/operationMode"
+    selects = {
+        item.resource_path: item for item in build_select_descriptions(resources)
+    }
+    # R-28: the two writable demand values are disabled selections.
+    demand = (f"{ZONE}/demand/indoorAirQuality", f"{ZONE}/demand/relativeHumidity")
+    assert set(selects) == {f"{ZONE}/operationMode", *demand}
+    assert not any(selects[path].entity_registry_enabled_default for path in demand)
+    select = selects[f"{ZONE}/operationMode"]
     assert select.entity_registry_enabled_default is True
     assert select.options == [
         "time", "off", "min", "red", "nom", "max", "dem", "party", "power_vent",

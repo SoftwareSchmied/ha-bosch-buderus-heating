@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
-from dataclasses import dataclass, field
+from collections.abc import Collection
+from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -14,15 +15,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from .configuration import (
-    ConfigurationError,
-    JsonObject,
-    json_object,
-    require_identifier,
-)
+from .access_types import inventory_family
+from .configuration import ConfigurationError, json_object, require_identifier
 from .configuration_management import ConfigurationManagement
-from .connection_runtime import SourceContext
+from .connection_runtime import SourceContext, shown_per_plant
 from .const import DOMAIN, PLATFORMS
+from .storage_compat import LATER_ENTITIES, project_inventory
+from .storage_shape import JsonObject, JsonValue
 
 _LOGGER = logging.getLogger(__name__)
 MAX_ENTITY_RECORDS = 4096
@@ -88,6 +87,41 @@ class RetainedEntity:
         return cls(**cast(dict[str, Any], data))
 
 
+@dataclass(frozen=True, slots=True)
+class _LaterRecords:
+    used: tuple[RetainedEntity, ...]
+    kept: list[JsonValue]
+
+
+def _key(record: JsonValue) -> tuple[object, object] | None:
+    if not isinstance(record, dict):
+        return None
+    return record.get("platform"), record.get("unique_id")
+
+
+def _later_records(value: JsonValue, targets: Collection[str]) -> _LaterRecords:
+    """The records of LATER_ENTITIES, one by one (plan 3.18, B-025).
+
+    A record this version reads and whose target it knows is used; any
+    other record is kept as it was and never used. A field that is no list
+    is dropped.
+    """
+    if not isinstance(value, list):
+        return _LaterRecords((), [])
+    used: list[RetainedEntity] = []
+    kept: list[JsonValue] = []
+    for record in value[:MAX_ENTITY_RECORDS]:
+        try:
+            item = RetainedEntity.from_data(record)
+        except ConfigurationError:
+            item = None
+        if item is not None and item.target_id in targets:
+            used.append(item)
+        else:
+            kept.append(record)
+    return _LaterRecords(tuple(used), kept)
+
+
 class ConnectionInventory:
     """Serialize only reviewed identity descriptions, with ordered disk writes."""
 
@@ -102,6 +136,9 @@ class ConnectionInventory:
             atomic_writes=True,
         )
         self._entities: dict[tuple[str, str], RetainedEntity] = {}
+        # Plan 3.18: records of LATER_ENTITIES this version does not use,
+        # written back as they were.
+        self._later: list[JsonValue] = []
         self._lock = asyncio.Lock()
         self._removed = False
         self._writable = True
@@ -131,7 +168,11 @@ class ConnectionInventory:
             entities = {(item.platform, item.unique_id): item for item in items}
             if len(entities) != len(items):
                 raise ConfigurationError("duplicate_inventory_entity")
+            later = _later_records(data.get(LATER_ENTITIES), snapshot.targets)
+            for item in later.used:
+                entities.setdefault((item.platform, item.unique_id), item)
             self._entities = entities
+            self._later = later.kept
         except Exception as error:
             # STORE-3: HA's Store raises HomeAssistantError (read failure),
             # UnsupportedStorageVersionError (newer file), KeyError or
@@ -148,8 +189,21 @@ class ConnectionInventory:
             self._writable = False
 
     @callback
-    def record(self, item: RetainedEntity, context: SourceContext) -> bool:
-        """Only a current, correctly bound source can extend the known inventory."""
+    def record(
+        self,
+        item: RetainedEntity,
+        context: SourceContext,
+        *,
+        rewrite_binding: bool = True,
+    ) -> bool:
+        """Only a current, correctly bound source can extend the known inventory.
+
+        Plan 3.14: a record belongs to its plant; ``binding_id`` is the
+        binding that wrote it last. Another binding of the same plant and
+        resource family takes it over (``rewrite_binding``), or only
+        confirms it and leaves it with its binding (``rewrite_binding``
+        false: a backup access switches only for a while).
+        """
         if (
             self._removed
             or not context.current
@@ -160,19 +214,66 @@ class ConnectionInventory:
         binding = context.runtime.snapshot.bindings.get(
             context.generation.binding_id or ""
         )
-        if binding is None or (item.binding_id, item.target_id, item.adapter) != (
+        adapter = item.adapter
+        # OA-U-19: a record names the resource family of its binding's
+        # adapter (the same name for every kind but the Open Web API).
+        if binding is None or (item.binding_id, item.target_id, adapter) != (
             context.generation.binding_id,
             binding.target_id,
-            binding.adapter,
+            inventory_family(binding.adapter),
         ):
             raise ConfigurationError("inventory_binding_conflict")
         key = item.platform, item.unique_id
         old = self._entities.get(key)
         if old is not None and (
-            old.target_id != item.target_id or old.adapter != item.adapter
+            old.target_id != item.target_id
+            or inventory_family(old.adapter) != inventory_family(adapter)
         ):
             raise ConfigurationError("inventory_identity_conflict")
         if old is None and len(self._entities) >= MAX_ENTITY_RECORDS:
+            raise ConfigurationError("inventory_limit")
+        if old is not None and not rewrite_binding:
+            return True  # kept with the binding that wrote it
+        self._entities[key] = item
+        self._writable = True
+        return True
+
+    @callback
+    def record_view(
+        self, item: RetainedEntity, *, take_over: str | None = None
+    ) -> bool:
+        """K-R2-1 of RV-OA-11b: an entity the view of a plant from its local
+        readings shows. The view is no binding's source (no context); plan
+        3.14 records the entity for its plant (a family shown per plant) with
+        the plant's local binding as the one that wrote it last, only while
+        no binding recorded it: a cloud binding that delivers it takes the
+        row over (``record``), a row another binding wrote stays. The caller
+        names the plant's local binding and the family of the plant's cloud
+        (shown per plant). False when nothing was written.
+
+        ON-2-T5 (0f no. 26): with ``take_over``, the row of the same entity
+        (same plant, family and path) that binding wrote is taken over too: a
+        reading only the local access has, shown under the app's entity, is
+        delivered by the local binding (plan 3.14: the binding that delivers
+        a row writes it).
+        """
+        if self._removed:
+            return False
+        item = RetainedEntity.from_data(item.to_data())
+        key = item.platform, item.unique_id
+        old = self._entities.get(key)
+        if (
+            take_over is not None
+            and old is not None
+            and old.binding_id == take_over
+            and replace(old, binding_id=item.binding_id) == item
+        ):
+            self._entities[key] = item
+            self._writable = True
+            return True
+        if key in self._entities:
+            return False
+        if len(self._entities) >= MAX_ENTITY_RECORDS:
             raise ConfigurationError("inventory_limit")
         self._entities[key] = item
         self._writable = True
@@ -182,10 +283,15 @@ class ConnectionInventory:
         async with self._lock:
             if self._removed or not self._writable:
                 return
-            data = {
-                "owner_id": self.entry.entry_id,
-                "entities": [item.to_data() for item in self.entities],
-            }
+            data = project_inventory(
+                self.entry.entry_id,
+                [item.to_data() for item in self.entities],
+                [
+                    record
+                    for record in self._later
+                    if _key(record) not in self._entities
+                ],
+            )
             try:
                 await self._store.async_save(data)
                 self.healthy = True
@@ -193,26 +299,25 @@ class ConnectionInventory:
                 self.healthy = False
 
     @callback
-    def restore_unavailable(self, *, bindings: set[str] | None = None) -> None:
+    def restore_unavailable(
+        self, *, records: Collection[tuple[str, str]] | None = None
+    ) -> None:
         """Keep owned registry entries visible even when inventory is unavailable.
 
         The HA registry remains authoritative for entity IDs, device assignments
         and user customizations. No new device or control is created from a cache.
+        With ``records``, only these recorded entities (platform, unique ID).
         """
         ConfigurationManagement(self.hass, self.entry).current()
         registry = er.async_get(self.hass)
-        selected = {
-            (item.platform, item.unique_id)
-            for item in self.entities
-            if bindings is not None and item.binding_id in bindings
-        }
+        selected = frozenset(records or ())
         for registered in er.async_entries_for_config_entry(
             registry, self.entry.entry_id
         ):
             if registered.platform != DOMAIN or registered.disabled:
                 continue
             if (
-                bindings is not None
+                records is not None
                 and (registered.domain, registered.unique_id) not in selected
             ):
                 continue
@@ -236,11 +341,13 @@ class ConnectionInventory:
                     registered.entity_id, STATE_UNAVAILABLE, attributes
                 )
 
-    async def rekey(self, binding_id: str, old_prefix: str, new_prefix: str) -> bool:
-        """Move one binding's records to new unique IDs (P50, gateway exchange).
+    async def rekey(self, target_id: str, old_prefix: str, new_prefix: str) -> bool:
+        """Move one plant's records to new unique IDs (P50, gateway exchange).
 
-        Only while the owner is stopped: the stored file is rewritten. A record
-        whose new key already exists is dropped. True when something changed.
+        Plan 3.14: the records of the plant, whichever of its bindings wrote
+        them last; a local access's own records stay as they are. Only while
+        the owner is stopped: the stored file is rewritten. A record whose new
+        key already exists is dropped. True when something changed.
         """
         await self.load()
         if not self.healthy:
@@ -248,7 +355,11 @@ class ConnectionInventory:
         changed = False
         entities: dict[tuple[str, str], RetainedEntity] = {}
         for item in self._entities.values():
-            if item.binding_id == binding_id and item.unique_id.startswith(old_prefix):
+            if (
+                item.target_id == target_id
+                and shown_per_plant(item.adapter)
+                and item.unique_id.startswith(old_prefix)
+            ):
                 item = RetainedEntity.from_data(
                     {
                         **item.to_data(),
@@ -267,4 +378,5 @@ class ConnectionInventory:
         async with self._lock:
             self._removed = True
             self._entities.clear()
+            self._later.clear()
             await self._store.async_remove()

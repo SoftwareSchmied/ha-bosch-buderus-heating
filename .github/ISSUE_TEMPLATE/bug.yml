@@ -12,7 +12,7 @@ body:
     id: version
     attributes:
       label: Integration version
-      placeholder: "0.9.5"
+      placeholder: "0.9.6-beta.1"
     validations:
       required: true
   - type: input
@@ -64,11 +64,15 @@ body:
     id: connection
     attributes:
       label: Connection
+      description: How Home Assistant reaches the system. The cloud access is either the app account (SingleKey ID) or the Open Web API (a key of your own, K30/K40 only).
       options:
-        - Cloud only
-        - Cloud and local access
+        - App account (SingleKey ID) only
+        - App account and local access
+        - Open Web API only
+        - Open Web API and local access
         - Local access only
         - Cloud access switched off, local access on
+        - I don't know
     validations:
       required: true
   - type: textarea

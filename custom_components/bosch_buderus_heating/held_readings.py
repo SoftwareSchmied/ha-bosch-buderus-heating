@@ -9,11 +9,10 @@ own without an answer in an otherwise successful cycle is written as shown
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .cloud_hold import GRACE_CYCLES
 from .coordinator import Freshness, ResourceSnapshot
 
 if TYPE_CHECKING:
@@ -52,18 +51,26 @@ def local_control_snapshot(coordinator: object, path: str) -> ResourceSnapshot |
 
 
 def held_snapshot(
-    coordinator: BoschBuderusDataUpdateCoordinator, path: str
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    *,
+    awaiting: bool = False,
 ) -> ResourceSnapshot | None:
     """The stored snapshot; a reading whose request got no answer keeps its value.
 
     A current reading is returned as stored. A reading that failed without an
     answer for it (no connection, timeout, server error) and failed at most
-    ``GRACE_CYCLES`` times in a row is returned with its last good value as
+    ``ReadPlan.hold_cycles`` times in a row is returned with its last good value as
     current, as long as that value is within its validity limit. An explicit
     answer for the reading (an error status, invalid data) and a longer failure
     leave the stored snapshot, which is not current. P16c.3: while the
     controls of an iCom plant are kept on its local access, their local
-    reading comes before both.
+    reading comes before both. I194, only with ``awaiting`` (the entities
+    that mark it with the attribute ``awaiting_confirmation``: number,
+    select, switch and water heater): the last reading of a setting whose
+    sent change awaits confirmation comes next
+    (``coordinator.awaiting_snapshot``); every other entity keeps it
+    unavailable until a reading decides.
     """
     snapshot = (coordinator.data or {}).get(path)
     if snapshot is None or (
@@ -73,7 +80,12 @@ def held_snapshot(
     if (local := local_control_snapshot(coordinator, path)) is not None:
         # P16c.3: read through the local access while the cloud is down.
         return local
-    if snapshot.consecutive_failures > GRACE_CYCLES:
+    waiting = getattr(coordinator, "awaiting_snapshot", None) if awaiting else None
+    if callable(waiting) and (pending := waiting(path)) is not None:
+        # I194: a sent change awaits confirmation; its last reading stays
+        # shown (marked by the control) until a reading decides.
+        return cast(ResourceSnapshot, pending)
+    if snapshot.consecutive_failures > coordinator.read_plan.hold_cycles:
         return snapshot
     displayed = getattr(coordinator, "displayed_cloud_snapshot", None)
     if not callable(displayed):

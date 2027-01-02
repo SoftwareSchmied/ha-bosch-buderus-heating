@@ -11,7 +11,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .held_readings import cloud_usable, held_snapshot, local_control_snapshot
 from .pointt import Resource
-from .reading_placeholders import is_placeholder, outside_icom_range
+from .reading_placeholders import has_state_list, is_placeholder, outside_icom_range
 from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS, implied_unit
 
 
@@ -22,6 +22,7 @@ def fresh_resource(
     displayed: bool = False,
     flags: bool = True,
     held: bool = False,
+    awaiting: bool = False,
 ) -> Resource | None:
     """A current, usable reading; ``displayed`` prefers a paired local value.
 
@@ -35,13 +36,15 @@ def fresh_resource(
     ``held`` is for the display of an entity only (H-B3-2): over a short cloud
     blip the last good reading stays current (see ``cloud_hold``). Writes and
     their checks never pass it; they read again and stay strict.
+    ``awaiting`` (with ``held``, I194): also the last reading of a setting
+    whose sent change awaits confirmation, for an entity that marks it.
     """
     assumed = getattr(coordinator, "assumed_fresh", None)
     stored: Resource | None = assumed(path) if assumed is not None else None
     snapshot = (
         coordinator.display_snapshot(path)
         if displayed
-        else held_snapshot(coordinator, path)
+        else held_snapshot(coordinator, path, awaiting=awaiting)
         if held
         else (coordinator.data or {}).get(path)
     )
@@ -97,7 +100,12 @@ def temperature(resource: Resource | None, *, icom: bool = False) -> float | Non
         or is_placeholder(resource.path, reported, value)
         or (meta.minimum is not None and value < meta.minimum)
         or (meta.maximum is not None and value > meta.maximum)
-        or (icom and outside_icom_range(resource.path, unit, value))
+        or (
+            icom
+            and outside_icom_range(
+                resource.path, unit, value, states=has_state_list(meta)
+            )
+        )
     ):
         return None
     return TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)

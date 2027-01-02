@@ -27,9 +27,6 @@ from custom_components.bosch_buderus_heating.const import (
     PollingProfile,
 )
 from custom_components.bosch_buderus_heating.coordinator import (
-    CIRCUIT_FAILURE_THRESHOLD,
-    RATE_LIMIT_REPAIR_THRESHOLD,
-    RATE_LIMIT_REPAIR_WINDOW,
     _energy_decreases,
 )
 from custom_components.bosch_buderus_heating.pointt import (
@@ -38,6 +35,10 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
     ServiceUnavailable,
+)
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN,
+    APP_READ_PLAN_CLOUD_FRIENDLY,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.test_coordinator import _coordinator as cloud_coordinator
@@ -166,7 +167,7 @@ async def test_a_recovered_batch_completes_its_group(
     # Cycles in which only the failing batch is due: one answered reading is
     # read first, so its failure alone stays no failure of the gateway, as
     # when it failed beside the answered ones.
-    for _ in range(CIRCUIT_FAILURE_THRESHOLD + 1):
+    for _ in range(APP_READ_PLAN.circuit_failures + 1):
         clock.now += 60.0
         before = len(cloud.requests)
         await coordinator.async_refresh()
@@ -250,7 +251,7 @@ async def test_a_cloud_outage_after_a_failing_batch_fails_the_next_cycle(
     confirm.assert_not_called()
     assert not coordinator.data[SLOW[0]].available
     # Each further cycle of the outage counts, so the breaker opens.
-    for _ in range(CIRCUIT_FAILURE_THRESHOLD - 1):
+    for _ in range(APP_READ_PLAN.circuit_failures - 1):
         clock.now += 60.0
         await coordinator.async_refresh()
     assert coordinator._circuit_open_until > clock.now
@@ -475,16 +476,16 @@ async def test_the_repair_counts_rate_limits_within_a_day_only(
     hass: HomeAssistant, clock: Clock
 ) -> None:
     coordinator = cloud_coordinator(hass, AsyncMock())
-    window = RATE_LIMIT_REPAIR_WINDOW.total_seconds()
-    for _ in range(RATE_LIMIT_REPAIR_THRESHOLD - 1):
+    window = APP_READ_PLAN.rate_limit_window.total_seconds()
+    for _ in range(APP_READ_PLAN.rate_limit_repair - 1):
         coordinator._activate_rate_limit_backoff(RateLimited(60), clock.now)
         clock.now += window / 2
     # The first one is older than a day now: two in the window, no repair.
     coordinator._activate_rate_limit_backoff(RateLimited(60), clock.now)
     assert _issue(hass, coordinator) is None
     summary = coordinator.diagnostics_summary()
-    assert summary["rate_limit_events"] == RATE_LIMIT_REPAIR_THRESHOLD
-    assert summary["rate_limit_events_last_24h"] == RATE_LIMIT_REPAIR_THRESHOLD - 1
+    assert summary["rate_limit_events"] == APP_READ_PLAN.rate_limit_repair
+    assert summary["rate_limit_events_last_24h"] == APP_READ_PLAN.rate_limit_repair - 1
     clock.now += 60
     coordinator._activate_rate_limit_backoff(RateLimited(60), clock.now)
     assert _issue(hass, coordinator) is not None
@@ -495,7 +496,7 @@ async def test_no_repair_while_the_cloud_friendly_profile_is_in_use(
 ) -> None:
     coordinator = cloud_coordinator(hass, AsyncMock())
     coordinator.polling_profile = PollingProfile.CLOUD_FRIENDLY
-    for _ in range(RATE_LIMIT_REPAIR_THRESHOLD + 1):
+    for _ in range(APP_READ_PLAN.rate_limit_repair + 1):
         coordinator._activate_rate_limit_backoff(RateLimited(60), clock.now)
     assert _issue(hass, coordinator) is None
     # The pause itself applies as before.
@@ -558,7 +559,7 @@ def test_the_cloud_friendly_profile_keeps_two_minutes_between_full_refreshes(
     hass: HomeAssistant,
 ) -> None:
     coordinator = cloud_coordinator(hass, AsyncMock())
-    coordinator._poll_intervals = coordinator_module.POLL_INTERVALS_CLOUD_FRIENDLY
+    coordinator._poll_intervals = APP_READ_PLAN_CLOUD_FRIENDLY.intervals
     assert coordinator._explicit_refresh_gap() == 120.0
 
 

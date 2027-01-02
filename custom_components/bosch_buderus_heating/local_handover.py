@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntryState
 
 from .auth_lifecycle import async_wait_for_entry_refresh
 from .configuration import ConfigurationError, ConfigurationSnapshot
-from .const import DOMAIN
+from .entry_locks import entry_lock
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 
 if TYPE_CHECKING:
@@ -17,8 +17,6 @@ if TYPE_CHECKING:
     from .local_completion import ScopedIdentityContract
     from .local_enrollment import LocalEnrollmentJournal
     from .local_setup import VerifiedLocalSetup
-
-_LOCKS = f"{DOMAIN}.local_handover_locks"
 
 
 async def _settled[T](task: asyncio.Task[T]) -> T:
@@ -53,8 +51,7 @@ async def complete_local_setup(
     """
     management.check_local_access_enabled()
     hass, entry = management.hass, management.entry
-    locks = cast(dict[str, asyncio.Lock], hass.data.setdefault(_LOCKS, {}))
-    async with locks.setdefault(entry.entry_id, asyncio.Lock()):
+    async with entry_lock(hass, entry.entry_id):
         before = management.current()
         upgrade = before.minor_version < LOCAL_STORAGE_MINOR_VERSION
         stopped = False

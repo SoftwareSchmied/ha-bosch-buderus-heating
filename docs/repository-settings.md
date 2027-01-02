@@ -59,6 +59,15 @@ URLs, domain and archive name remain unchanged. See
 - Force pushes and branch deletion are disabled.
 - Linear history is required.
 
+## Scheduled checks
+
+- Once a week the specification watch (`.github/workflows/spec-watch.yml`)
+  compares the pinned API specifications (`scripts/api_spec/PIN.json`) with
+  the published ones and opens an issue when a file differs, is missing or
+  cannot be read. An open issue gets a comment only for a published state it
+  does not name yet; a failed download or comparison fails the run. It only
+  reads the repository and is no required check.
+
 ## Pull requests
 
 - Squash merge is the only enabled merge method.

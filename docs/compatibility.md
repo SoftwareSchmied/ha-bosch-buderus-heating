@@ -38,7 +38,23 @@ gateway also work with a local access only, without the cloud.
 
 <sub>Local access on K40/K40RF needs gateway firmware 15.00.01 or newer.</sub>
 
-The integration uses the cloud interface shared by the heating apps of Bosch,
+**Accesses per gateway:** the cloud access is the app account (SingleKey ID)
+or the Open Web API (a key of your own); each system uses one of them, alone
+or together with the local access.
+
+| Gateway or device | App account | Open Web API | Local access |
+|---|:---:|:---:|:---:|
+| K40/K40RF (MX400) | ✅ | ✅ | ✅ |
+| K30/K30RF (MX300) | ✅ | ✅ | – |
+| K21/K21RF (MX210/MX220) | ✅ | – | – |
+| iCom (KM200, IP module and the others above) | ✅ | – | ✅ |
+| Room controllers, wallboxes, air conditioners, air care and water | ✅ | – | – |
+
+The same table decides which accesses the setup dialog offers. Which one suits
+your system: [Which access suits me?](access-guide.md); limits of the Open Web
+API: [Open Web API](open-web-api.md#which-systems).
+
+The integration uses the cloud shared by the heating apps of Bosch,
 Buderus and the other brands of the group. Compatibility depends on the
 resources exposed for the specific account, gateway, controller and heating
 system.
@@ -104,38 +120,54 @@ its details.
 
 - **Pairing, passwords and terms of use:** adding a gateway to the account,
   setting its passwords and accepting the terms of use
-  ([setup](setup.md#requirements)).
+  ([setup](setup.md#requirements)). The part number the cloud keeps for the
+  gateway is shown as a disabled diagnostic sensor
+  ([gateway and system](entities.md#gateway-and-system)).
+- **Pairing radio room devices of a K30/K40 zone controller:** it needs the
+  device key. Creating and deleting zones, their names and symbols, the zone
+  of a radio device and removing a radio device are possible in Home Assistant
+  ([zone controls](zone-controls.md#names-symbols-and-radio-devices-of-the-zones)).
 - **Private password of an iCom gateway:** setting or changing it
   ([iCom local access](icom-local-access.md#not-included)).
-- **Installing a firmware update:** Home Assistant shows an offered update but
-  never installs it ([firmware update](entities.md#firmware-update)).
-- **SmartGrid and tariff choice on iCom gateways:** switching the tariff
-  optimisation on or off and choosing a tariff, in the EasyRemote or IVT
-  Anywhere app ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
+- **Installing a firmware update by itself:** Home Assistant shows an offered
+  update and never installs it on its own; a disabled button can start an
+  offered update when you press it
+  ([firmware update](entities.md#firmware-update)).
+- **Choosing a tariff:** on iCom gateways in the EasyRemote or IVT
+  Anywhere app; on a K30/K40 setting up the variable tariff again after
+  signing it off, in the HomeCom Easy app
+  ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Heating system type of a room controller:** changing it resets the
-  heating curve settings ([heating circuit](room-controllers.md#heating-circuit)).
-- **Rooms and radio devices of a room controller:** creating, renaming and
-  deleting rooms, pairing and removing radio devices
+  heating curve settings, so it is changed only in a dialog with a
+  confirmation, never by an entity
+  ([heating circuit](room-controllers.md#heating-circuit)).
+- **Rooms and radio devices of a room controller:** creating and deleting
+  rooms (the room name can be changed), pairing and removing radio devices
   ([discovery and readings](rrc-zones-and-schedules.md#discovery-and-readings),
   [radio devices](rrc-zones-and-schedules.md#radio-devices)).
 - **PV inverter:** the connection between the gateway and a PV inverter (its
   address and port) is set up in the HomeCom Easy or MyBuderus app; the
   integration only reads the PV status values.
-- **EcoDesign export of a room controller**
+- **Starting the EcoDesign export of a room controller**; its status and
+  coefficient are shown
   ([energy history](room-controllers.md#energy-history)).
 - **Currency of a wallbox's electricity price**
   ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings)).
+- **Opening the pairing window for radio devices**
+  (`/devices/inclusionTime`): an open window lets new radio devices into the
+  system, so the integration never opens it
+  ([sensitive diagnostic values](entities.md#sensitive-diagnostic-values)).
+- **Sharing additional cloud devices** with other accounts and accepting
+  devices shared by others ([setup and separation](bacon-connection.md#setup-and-separation)).
+- **Approvals of service companies:** granting, declining or revoking a
+  company's access; Home Assistant shows whether installer access is on or
+  off ([gateway and system](entities.md#gateway-and-system)).
 
 **Deliberate differences from the app:**
 
 - **Every notification is listed** with its display level, also one below
   the user's level, and a fault at another level still counts
   ([current and history entries](faults.md#current-and-history-entries)).
-- **SmartGrid lock on iCom gateways:** while the tariff optimisation is on,
-  a heating circuit's mode and setpoint are not changed at any hour, also
-  when no optimised hours are known, and a mode change is refused instead of
-  switching SmartGrid off first; the cooling side stays free
-  ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Hot water of a room controller:** each hot water entity follows the flags
   of its own value; the reported hot water system hides nothing
   ([hot water](room-controllers.md#hot-water)).
@@ -156,6 +188,25 @@ its details.
   ([hot water week program](rrc-zones-and-schedules.md#hot-water-week-program)).
 - **No fixed CO2 factor per heat source**
   ([starts per day and CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
+- **Starts and run times** are read every 15 minutes (30 in the
+  cloud-friendly profile), all the time; the app refreshes them every minute,
+  but only while its view is open
+  ([normal polling](request-behavior.md#normal-polling-and-request-savings)).
+- **Room and device lists** of the gateway are read hourly: new rooms or
+  radio devices can show up to an hour later than in the app
+  ([normal polling](request-behavior.md#normal-polling-and-request-savings)).
+- **iCom gateways are read all the time**, live values every two minutes at
+  the earliest; the app reads every 15 seconds, but only while its page is
+  shown ([gentle access](icom-local-access.md#gentle-access)).
+- **No lock during a holiday or extra hot water:** the controls stay usable;
+  a change can take effect only after the holiday
+  ([holiday periods](holiday-periods.md#limitations-and-troubleshooting)).
+- **Holidays with an HMI800 HP Light** change the dates only, the most
+  cautious form where the apps differ
+  ([older holiday formats](legacy-holidays.md#rules-from-the-component-list-expected-untested)).
+- **Silent mode in Germany, Austria, Switzerland and Luxembourg:** the app
+  hides it there; the integration offers it wherever the gateway reports it
+  ([silent mode](heating-controls.md#silent-mode-low-noise-operation-and-pool)).
 
 <!-- site:end -->
 
@@ -164,6 +215,7 @@ its details.
 | Source | Version | Used for |
 | --- | --- | --- |
 | Official Open Local API specification, `openapi/k40-local.yaml` | commit `9b27821` of 2026-12-16, `info.version` `v16.00.01` (pinned with its SHA-256 in `local_api/_data.py`) | paths, response schemas and parameters of the local access |
+| Open Web API specifications, `openapi/k40-web.yaml` and `openapi/k30-web.yaml` | commit `9b27821` of 2026-12-16, `info.version` `v16.00.01` (pinned with their SHA-256 in `open_web_api/_spec_k40_web.py` and `open_web_api/_spec_k30_web.py`) | paths, response schemas, parameters and request limits (`x-rate-limits`) of the Open Web API; the differences of the two: [K30 and K40](architecture.md#k30-and-k40-in-the-open-web-api) |
 | Official guide for creating and revoking the local token | [Developer Portal, Open Local API, authentication](https://developer.bosch-homecomfortgroup.com/developer/k40/open-local-api/authentication/) | sign-in of the local access; checked by hand, see below |
 
 The catalog is generated with `scripts/update_local_api_catalog.py`. A newer
@@ -265,7 +317,7 @@ pinned schema is still rejected.
 | --- | --- | --- |
 | `/system/basicInfo` | a module row without `ModuleSerialNumber`, `ModuleHwIdentStr` or `Ver` (reported for a burner module of a K40RF on firmware 15.00.01) | accepted; the missing value stays missing, nothing is filled in. A module without a serial number is left out of the identity comparison |
 | `/system/basicInfo` | a `null` or another type in a module field, a whole number instead of a text, a row without `Tok` or `Id`, a timestamp of another form (for example in milliseconds), another `writeable` flag, the status in another letter case | accepted: `null`, a fraction or another type counts as a missing field, a whole number as its digits; a module serial number given as a number beyond 2^53 (it may be a rounded double, as `5.703731019068751e+21` in the vendor's own example) is left out of the identity comparison on both sides; a row without place or type is left out; the timestamp (not used) is read as empty. The gateway ID and the module list itself stay strict |
-| any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [local API resources](local-api-resources.md)). The answer of a setting keeps its strict list |
+| any readable resource | a value its pinned schema does not list yet, a unit in a spelling the cloud reads (for example `KWh`, `degC`) | read; such a value is counted as `undeclared_values` (see [resources of the local access](local-api-resources.md)). The answer of a setting keeps its strict list |
 | recordings | a faulty slot, a group whose end lies before its start | only that slot or group is left out (see [recordings](recordings.md)) |
 
 <!-- site:user-2 -->

@@ -4,19 +4,23 @@ An iCom gateway reports whether its tariff optimisation is on
 (``/application/tbso/enable``, ``on``/``off`` in any case) and the number of
 the chosen tariff (``/application/tbso/electricity/tariffID``). The tariff's
 name comes from a separate cloud service of the manufacturer and is never
-asked for, so only the number is shown. The number 0 is the factory setting:
-"no tariff chosen". On a heat pump with the optimisation on and a tariff
-chosen, the same service tells the optimised hours of the day (since 0.9.3,
-``tbso_hours``).
+asked for, so only the number is shown. A number counts as a chosen tariff
+only when it is neither 0 (the factory setting, "no tariff chosen") nor 5
+(what the HomeCom Easy app writes when it signs the tariff off) and lies
+within the limits the gateway reports (``tariff_selected``). A number with
+decimals counts as its whole part, like the apps read it. On a heat pump
+with the optimisation on and a tariff chosen, the same service tells the
+optimised hours of the day (``tbso_hours``).
 
 Both paths are probed once during discovery, only on an iCom gateway, and
 read every hour afterwards (since 0.9.3), so a change made in the app shows
 without a restart; a reading not renewed within three hours is not shown. A
 refusal, a missing path or a server error counts as "not there" and changes
-nothing else. Nothing is ever written: setting a tariff takes several
-requests and changes the heating circuits as well. While the optimisation is
-on, the operating mode and the setpoints of a heating circuit are not
-changed (since 0.9.3).
+nothing else. The tariff number is never written: setting a tariff takes
+several requests and changes the heating circuits as well. The optimisation
+itself can be switched (``tbso_control``). While it is on, a new operating
+mode of a heating circuit switches it off first; the setpoints of a heating
+circuit are not changed in the hours whose tariff status is known.
 
 The tariff settings of a K30/K40 (``/system/variableTariff/*``) are read since
 0.9.0; since 0.9.3 the ones the gateway reports as writable can be changed
@@ -38,6 +42,8 @@ TARIFF_ID_PATH: Final = "/application/tbso/electricity/tariffID"
 ICOM_TARIFF_PATHS: Final = (TARIFF_ENABLE_PATH, TARIFF_ID_PATH)
 # The tariff number of the factory setting: no tariff chosen.
 NO_TARIFF_ID: Final = 0
+# The tariff number the HomeCom Easy app writes when it signs the tariff off.
+SIGNED_OFF_TARIFF_ID: Final = 5
 # P11.1: the settings of a heating circuit that are not changed while the
 # tariff optimisation is on: the operating mode and the room setpoints (also
 # the off with 0 of an iCom circuit). Temperature levels, the summer/winter
@@ -72,7 +78,8 @@ def tariff_enabled(resource: Resource | None) -> bool | None:
 
 
 def tariff_id(resource: Resource | None) -> int | None:
-    """A whole, non-negative tariff number; anything else is unknown."""
+    """A non-negative tariff number, decimals cut off like the apps do (3.7
+    is 3); anything else (also a negative or not finite number) is unknown."""
     if resource is None or not resource.has_value:
         return None
     value = resource.value
@@ -81,10 +88,26 @@ def tariff_id(resource: Resource | None) -> int | None:
         or not isinstance(value, int | float)
         or not math.isfinite(value)
         or value < 0
-        or not float(value).is_integer()
     ):
         return None
     return int(value)
+
+
+def tariff_selected(resource: Resource | None) -> bool | None:
+    """Whether the tariff number names a chosen tariff: not 0, not 5 and
+    within the reported limits (a missing limit does not count); None
+    without a readable number."""
+    number = tariff_id(resource)
+    if number is None or resource is None:
+        return None
+    if number in (NO_TARIFF_ID, SIGNED_OFF_TARIFF_ID):
+        return False
+    # The limits apply to the number as reported (the apps compare it so).
+    value = float(resource.value)  # type: ignore[arg-type]
+    minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+    if minimum is not None and math.isfinite(minimum) and value < minimum:
+        return False
+    return not (maximum is not None and math.isfinite(maximum) and value > maximum)
 
 
 def diagnostics(

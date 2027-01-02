@@ -6,7 +6,7 @@ import logging
 import math
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +16,8 @@ from homeassistant.util import dt as dt_util
 
 from . import (
     BoschBuderusConfigEntry,
+    cooling_gateway_update,
+    family_controls,
     hc_controls_extra,
     hybrid_controls,
     recordings,
@@ -28,9 +30,11 @@ from . import (
     system_controls_extra,
 )
 from .access_precondition import access_diagnostics
+from .access_types import access_type, adapter_type
 from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
+from .brine_entity_ids import brine_entity_id_diagnostics
 from .circuit_control_writes import circuit_control_diagnostics
 from .cloud_pauses import (
     AUTH_SERVICE,
@@ -38,10 +42,11 @@ from .cloud_pauses import (
     cloud_pause_store,
     service_key,
 )
-from .configuration import CLOUD_KIND, LOCAL_KIND
+from .configuration import CLOUD_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
 from .configuration_migration import legacy_cloud_connection_id
+from .connection_status import access_facets
 from .const import CONF_BRAND, CONF_GATEWAY_IDS
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -56,6 +61,7 @@ from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
 from .entity_gaps import entities_without_value
 from .entry_reloads import diagnostics as entry_setup_diagnostics
+from .entry_runtime import runtime_of
 from .firmware_updates import existing_tracker
 from .heat_generator_sensor import heat_generator_diagnostics
 from .heat_source_lists import resource_structure
@@ -67,8 +73,9 @@ from .humidity_reading import humidity_state
 from .icom_diagnostics import icom_diagnostics
 from .icom_profile import is_icom_gateway
 from .icom_supplements import display_with_code
-from .legacy_bus_controls import can_diagnostics
+from .legacy_bus_controls import can_diagnostics, reported_levels
 from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
+from .local_only_cleanup import diagnostics as local_only_cleanup_diagnostics
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
 from .local_probe import GatewayBrand
 from .local_setup_history import cloud_sign_in_history, local_setup_history
@@ -80,6 +87,7 @@ from .observations import (
     pair_observations,
     pair_summary,
 )
+from .open_web_api_key_entry import MODULE_NOTES, bound_gateways
 from .performance_history import performance_diagnostics
 from .plant_inputs import (
     current_plant,
@@ -93,9 +101,11 @@ from .program_names import (
     config_issue,
     is_circuit_name_path,
     is_name_path,
+    is_zone_name_path,
     k30_k40_gateway,
 )
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
+from .request_gate import Purpose
 from .resource_catalog import (
     PollGroup,
     capability_maturity,
@@ -126,6 +136,7 @@ from .switch_program_edit import edit_issue, points_per_day, program_shapes
 from .switch_programs import is_switch_program_path
 from .system_update import REPORT_PATH as SYSTEM_UPDATE_REPORT_PATH
 from .system_update import log_diagnostics as system_update_log_diagnostics
+from .time_zone_names import async_load_zone_names
 from .update_load import update_load_diagnostics
 from .wallbox import WallboxCoordinator
 from .water_softener import (
@@ -145,7 +156,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 56
+DIAGNOSTICS_SCHEMA_VERSION = 57
 # X147: the first field of a device's diagnostics (English, like the rest).
 DEVICE_DIAGNOSTICS_NOTE = (
     "This file covers one device only. The paths, the answers of the gateway "
@@ -180,7 +191,9 @@ async def async_get_config_entry_diagnostics(
     """Return schema, aggregates and reviewed metadata without private values."""
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    # The known time zone names of the selections (L-21), read once.
+    await async_load_zone_names(hass)
+    runtime = runtime_of(entry)
     try:
         cloud_data = EntryConfiguration(entry).cloud_data()
     except ValueError:
@@ -319,6 +332,74 @@ def _access_authentication(
     return report
 
 
+def _key_access_extras(
+    runtime: ManagedEntry,
+    connection_id: str,
+    driver: object,
+    bindings: Mapping[str, int],
+) -> dict[str, Any]:
+    """OA-I-09: the request gate of the accesses with a key (pause of every
+    access after a 429, its step, requests held back per purpose and reason,
+    the last decisions), the note of the module check and the writes of 24
+    hours (F-36) per binding as the running number of the export. No key,
+    no gateway ID, no request ID."""
+    extras: dict[str, Any] = {}
+    gate_report = getattr(getattr(driver, "gate", None), "diagnostics", None)
+    if callable(gate_report):
+        found = gate_report()
+        if isinstance(found, Mapping):
+            extras["request_gate"] = {
+                name: found.get(name)
+                for name in ("access_paused", "backoff_step", "deferred", "decisions")
+            }
+    own = {
+        binding: gateway
+        for binding, gateway in sorted(
+            bound_gateways(runtime.connections.snapshot, connection_id).items()
+        )
+        if binding in bindings
+    }
+    notes = runtime.hass.data.get(MODULE_NOTES)
+    if isinstance(notes, Mapping):
+        extras["module_notes"] = [
+            {"binding": bindings[binding], "note": notes[gateway]}
+            for binding, gateway in own.items()
+            if isinstance(notes.get(gateway), str)
+        ]
+    writes = _automation_writes(getattr(driver, "gate", None), own, bindings)
+    if writes:
+        extras["writes"] = writes
+    return extras
+
+
+def _automation_writes(
+    gate: object, own: Mapping[str, str], bindings: Mapping[str, int]
+) -> list[dict[str, Any]]:
+    """F-36 (OA-P-14): "many changes by automations": per binding the writes
+    of the last 24 hours in the book of the gate and whether they passed the
+    write target (0.15 q; then a change is read back only once). Only read
+    from the gate: a gateway it never saw is left out."""
+    view = getattr(gate, "view", None)
+    exceeded = getattr(gate, "write_target_exceeded", None)
+    if not callable(view) or not callable(exceeded):
+        return []
+    found = []
+    for binding, gateway in own.items():
+        current = view(gateway)
+        if current is None:
+            continue
+        found.append(
+            {
+                "binding": bindings[binding],
+                "writes_24h": round(
+                    float(current.book.get(Purpose.WRITE.value, 0.0)), 1
+                ),
+                "above_write_target": bool(exceeded(gateway)),
+            }
+        )
+    return found
+
+
 def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[str, Any]:
     """Use export-local numbers for relationships; never serialize configuration."""
     from .icom_source import IcomConnection
@@ -332,13 +413,17 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
     targets = {key: number for number, key in enumerate(snapshot.targets, 1)}
     bindings = {key: number for number, key in enumerate(snapshot.bindings, 1)}
     connection_reports = []
+    binding_states: dict[str, str] = {}
     for key, number in connections.items():
         record = snapshot.connections[key]
         driver = state.connection_driver(key)
+        facets = access_facets(state, key)
+        if facets is not None:
+            binding_states.update(facets.binding_states)
         report: dict[str, Any] = {
             "connection": number,
             "kind": record.kind
-            if record.kind in (CLOUD_KIND, LOCAL_KIND)
+            if access_type(record.kind) is not None
             else "unsupported",
             "enabled": section(options, "connections")[key]["enabled"],
             "phase": state.connection_phase(key).value,
@@ -352,6 +437,12 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             # X119: the marker of a kind of local access of a later version,
             # kept unused; a fixed key name, never a value of it.
             report["unknown_access"] = unknown
+        # R9: the level of the request budget and what the key may do, only
+        # for an access that keeps them (the Open Web API).
+        if facets is not None and facets.level is not None:
+            report["level"] = facets.level
+        if facets is not None and facets.permission is not None:
+            report["permission"] = facets.permission
         if record.kind == CLOUD_KIND:
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
@@ -377,6 +468,16 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["local"] = [
                 source.diagnostics() for source in driver.sources.values()
             ]
+        elif callable(access := getattr(driver, "key_diagnostics", None)):
+            # OA-4a: a key access reports its phase, holds, the state and
+            # budget of each gateway as a running number; no key, no gateway
+            # ID, no request ID, and it sends nothing. (No access of such a
+            # kind can be set up yet; the schema number follows with it.)
+            report["access"] = access()
+            # OA-I-09 (Plan 6.7): the state of the shared request gate after a
+            # 429 and why requests were held back, and the module check of a
+            # gateway (OA-UX2 part B) per binding; never a key or an ID.
+            report.update(_key_access_extras(runtime, key, driver, bindings))
         connection_reports.append(report)
     sources = []
     gateways: list[dict[str, Any]] = []
@@ -393,7 +494,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             {
                 **relationship,
                 "adapter": binding.adapter
-                if binding.adapter in ("pointt", "bacon", "k40_local")
+                if adapter_type(binding.adapter) is not None
                 else "unsupported",
                 "enabled": section(options, "bindings")[key]["enabled"],
                 "phase": state.source_phase(key).value,
@@ -403,6 +504,9 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
                 "starts": state.source_starts(key),
             }
         )
+        # R9 (plan 4.2): the state of a binding at gateway errors, when not "ok".
+        if (binding_state := binding_states.get(key, "ok")) != "ok":
+            sources[-1]["binding_state"] = binding_state
         value = state.source_data(key)
         if isinstance(value, BoschBuderusDataUpdateCoordinator):
             gateways.append(
@@ -868,6 +972,8 @@ def _gateway_diagnostics(
 ) -> dict[str, object]:
     resources = tuple(coordinator.resources.values())
     context = context_of(coordinator)
+    # I194: the reported heating circuit levels, the entity builder's basis.
+    levels = reported_levels(coordinator.resources)
     resource_types = Counter(
         _safe_token(item.metadata.resource_type) for item in resources
     )
@@ -1001,12 +1107,21 @@ def _gateway_diagnostics(
         "calculated_values": calculated_diagnostics(coordinator),
         # Local-only entities taken back from the cloud at setup: counts only.
         "local_only_healed": local_only_heal_diagnostics(coordinator),
+        # E16: checks of local entities without a possible source: counts only.
+        "local_only_cleanup": local_only_cleanup_diagnostics(coordinator),
         # Heating circuit settings and the iCom tariff: counts and types only.
         "circuit_controls": circuit_control_diagnostics(coordinator),
         # Silent mode window, low-noise operation, pool: counts only.
         "system_controls": system_controls_extra.diagnostics(coordinator.resources),
+        # L-10: whether the cooling needs a gateway update, and for which
+        # heating circuits (hc1 …); no values.
+        "cooling_gateway_update": cooling_gateway_update.diagnostics(
+            coordinator.discovery_diagnostics.paths
+        ),
         # The performance factors' history: counts and states, no values.
         "performance": performance_diagnostics(coordinator),
+        # I201: the swap of the brine temperatures' entity IDs, per pair.
+        "brine_entity_ids": brine_entity_id_diagnostics(coordinator),
         "startup_inventory": coordinator.startup_inventory_diagnostics(monotonic()),
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
         # X143: the controller signals the cloud lists: names, types and units,
@@ -1034,6 +1149,8 @@ def _gateway_diagnostics(
         # Schema 53 (X115): the last write transactions with their requests,
         # answers and read-backs; masked paths and fixed codes, no values.
         "write_traces": coordinator.write_traces.as_dict(),
+        # I194: the changes awaiting confirmation and how their waits ended.
+        "write_confirmations": coordinator.write_confirmations.diagnostics(),
         "start_counter_recovery": coordinator.start_counter_recovery_diagnostics(),
         "technical_metadata": [
             {"path": diagnostic_resource_path(resource.path), "value": value}
@@ -1100,6 +1217,7 @@ def _gateway_diagnostics(
                 group=coordinator.polling_group(resource),
                 context=context,
                 icom_tree=getattr(coordinator, "reads_gateway_tree", False) is True,
+                paths=levels,
             )
             for resource in sorted(
                 resources, key=lambda item: _path_template(item.path)
@@ -1415,11 +1533,14 @@ def _capability_diagnostics(
     group: PollGroup | None = None,
     context: ControlContext | None = None,
     icom_tree: bool = False,
+    paths: Collection[str] | None = None,
 ) -> dict[str, object]:
     """``group`` is the group the path is actually polled in, if known;
     ``context`` the gateway's write context (S11); ``icom_tree`` whether the
     gateway is an iCom gateway read in full through its local access (P94:
-    then with the display code of the current answer)."""
+    then with the display code of the current answer); ``paths`` the
+    reported heating circuit levels (``legacy_bus_controls.reported_levels``,
+    for the default of a control that depends on them)."""
     rrc_plant = context is not None and context.rrc_plant
     available: bool | None = None
     freshness: str | None = None
@@ -1475,7 +1596,7 @@ def _capability_diagnostics(
             if resource.metadata.metadata_issues
             else {}
         ),
-        "control": _control_diagnostics(resource, context),
+        "control": _control_diagnostics(resource, context, paths),
         **(
             {
                 "rrc_contract": {
@@ -1649,17 +1770,25 @@ def _start_counter_diagnostics(
 
 
 def _control_diagnostics(
-    resource: Resource, context: ControlContext | None = None
+    resource: Resource,
+    context: ControlContext | None = None,
+    paths: Collection[str] | None = None,
 ) -> dict[str, object]:
-    """Explain scalar control eligibility using the entity builders' checks."""
+    """Explain scalar control eligibility using the entity builders' checks.
+
+    ``paths``: the reported heating circuit levels
+    (``legacy_bus_controls.reported_levels``); with them the default follows
+    the entity builder also where it depends on other paths (I194)."""
     assessment = assess_control(resource, context)
+    policy = assessment.policy
     result: dict[str, object] = {
         "platform": assessment.platform,
         "eligible": assessment.eligible,
         "rejection_reason": assessment.rejection_reason,
-        "enabled_by_default": assessment.enabled_by_default,
+        "enabled_by_default": assessment.enabled_by_default
+        if policy is None or paths is None
+        else family_controls.enabled_by_default(policy, resource.path, paths),
     }
-    policy = assessment.policy
     metadata = resource.metadata
     if policy is not None:
         result.update(
@@ -1669,10 +1798,10 @@ def _control_diagnostics(
     if isinstance(policy, EnumWritePolicy):
         result.update(
             advertised_known_options=sorted(
-                policy.known_values.intersection(metadata.allowed_values)
+                policy.known.intersection(metadata.allowed_values)
             ),
             unrecognized_option_count=sum(
-                value not in policy.known_values for value in metadata.allowed_values
+                value not in policy.known for value in metadata.allowed_values
             ),
             requires_all_options=policy.options_rule == "exact",
             offered_option_count=len(assessment.options),
@@ -2039,19 +2168,22 @@ def _program_name_diagnostics(
 ) -> dict[str, object]:
     """TP-05: per program name whether it can be changed, or why not; no
     name, no coding values. P06.8: the circuit names as well (a control only
-    on a K30/K40 gateway)."""
+    on a K30/K40 gateway); L-20: so do the zone names."""
     names: dict[str, object] = {}
     icom = is_icom_gateway(coordinator.gateway)
     circuits = k30_k40_gateway(coordinator.gateway.device_type)
     for path, snapshot in sorted((coordinator.data or {}).items()):
         circuit = is_circuit_name_path(path)
-        if not is_name_path(path) and not circuit:
+        zone = is_zone_name_path(path)
+        if not is_name_path(path) and not circuit and not zone:
             continue
         issue = (
             "name_write_unproven_icom"
             if icom
             else "circuit_name_not_offered"
             if circuit and not circuits
+            else "zone_name_not_offered"
+            if zone and not circuits
             else config_issue(snapshot.resource)
             if snapshot.resource.metadata.writable
             else "not_writable"

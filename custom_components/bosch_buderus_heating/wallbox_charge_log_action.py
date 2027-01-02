@@ -15,8 +15,10 @@ answer holds only start, end, charging duration, energy and the average power
 calculated from them (``wallbox_history.charge_log_sessions``); card, user
 and authentication names, session identifiers and meter serial numbers are
 never part of it, of a log line or of the diagnostics. The cost is added only
-once its field name is known (``CHARGELOG_COST_FIELD``). The names of the
-fields that are not read are added to the diagnostics, as for the history.
+with its currency (R-22: ``cost.total`` and ``cost.currency``); the answer
+names the currency of the newest session that reports one, else the
+configured currency of the wallbox. The names of the fields that are not read
+are added to the diagnostics, as for the history.
 """
 
 from __future__ import annotations
@@ -165,8 +167,14 @@ async def _async_read_one(
         "sessions": sessions,
         "truncated": isinstance(values, list) and len(values) > MAX_SESSIONS,
     }
-    leaf = coordinator.leaf("conf/currency")
-    currency = leaf.value if leaf is not None else None
-    if sessions and "cost" in sessions[0] and isinstance(currency, str):
-        response["currency"] = currency
+    if sessions and "cost" in sessions[0]:
+        reported = [
+            item["currency"]
+            for item in sessions
+            if isinstance(item.get("currency"), str)
+        ]
+        leaf = coordinator.leaf("conf/currency")
+        currency = reported[-1] if reported else (leaf.value if leaf else None)
+        if isinstance(currency, str):
+            response["currency"] = currency
     return response

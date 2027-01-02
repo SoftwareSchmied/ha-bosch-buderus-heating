@@ -38,6 +38,11 @@ from .pointt import (
     ServiceUnavailable,
     redirect_candidates,
 )
+from .pointt.oidc_discovery import (
+    FIXED_ENDPOINTS,
+    SignInEndpoints,
+    async_discover_sign_in,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -53,15 +58,50 @@ _SUCCESS_ABORTS: Final = frozenset(
 )
 # Attempts of a first setup wait in the dialog until its entry exists.
 _MAX_PENDING: Final = 10
-# P13.2: the illustrated guide and its section on tablets and phones.
-GUIDE_URL: Final = (
-    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
-    "docs/setup.md#sign-in-with-singlekey-id"
-)
+# P13.2: the illustrated guide and its sections on tablets and phones and on
+# the network method (#195: Chrome may show only the scheme of the address).
+DOCS_SITE_URL: Final = "https://softwareschmied.github.io/ha-bosch-buderus-heating/"
+GUIDE_URL: Final = f"{DOCS_SITE_URL}get-started/sign-in/"
 PHONE_HELP_URL: Final = (
-    "https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/blob/main/"
-    "docs/setup.md#signing-in-with-a-tablet-or-phone-does-not-work"
+    f"{DOCS_SITE_URL}help/troubleshooting/"
+    "#signing-in-with-a-tablet-or-phone-does-not-work"
 )
+NETWORK_HELP_URL: Final = (
+    f"{DOCS_SITE_URL}help/troubleshooting/#network-method-firefox-and-chrome"
+)
+# The same sections of the German pages (below "de/", with the anchors of
+# their German headings).
+DOCS_SITE_URL_DE: Final = f"{DOCS_SITE_URL}de/"
+GUIDE_URL_DE: Final = f"{DOCS_SITE_URL_DE}get-started/sign-in/"
+PHONE_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/"
+    "#die-anmeldung-mit-tablet-oder-telefon-funktioniert-nicht"
+)
+NETWORK_HELP_URL_DE: Final = (
+    f"{DOCS_SITE_URL_DE}help/troubleshooting/#netzwerk-methode-firefox-und-chrome"
+)
+# The links of the sign-in dialog: English, German. The German dialog texts
+# lead to the German pages, every other language to the English ones, so the
+# link follows the language of the person, not the one of the server. A text
+# writes each link as the placeholder of the site and the path of its page:
+# Home Assistant drops a translated text whose placeholders differ from the
+# English ones (helpers/translation.py), so a separate German placeholder
+# would show the English dialog instead.
+DOCS_LINKS: Final = {
+    "guide": (GUIDE_URL, GUIDE_URL_DE),
+    "phone_help": (PHONE_HELP_URL, PHONE_HELP_URL_DE),
+    "network_help": (NETWORK_HELP_URL, NETWORK_HELP_URL_DE),
+}
+DOCS_URL_PLACEHOLDER: Final = "docs_url"
+
+
+def docs_link(url: str) -> str:
+    """A link of the documentation site as the dialog texts write it."""
+    if not url.startswith(DOCS_SITE_URL):
+        raise ValueError(url)
+    return "{" + DOCS_URL_PLACEHOLDER + "}" + url.removeprefix(DOCS_SITE_URL)
+
+
 # P13.2: the sketches of the sign-in steps, delivered by Home Assistant
 # itself (nothing is loaded from elsewhere); the dialog texts refer to them.
 SKETCH_URL: Final = "/bosch_buderus_heating/sign-in"
@@ -139,6 +179,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
     # The abort reason when the dialog lost the sign-in state.
     _AUTH_MISSING_REASON: ClassVar[str] = "invalid_flow"
     _oauth_flow: OAuthFlow | None = None
+    # L-49: the sign-in addresses of this flow, read once at its start.
+    _sign_in_endpoints: SignInEndpoints | None = None
     # A link was shown and no address from it has been submitted since.
     _auth_link_open: bool = False
     # True between an exchanged code and the end of the access check.
@@ -268,11 +310,25 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
         """Continue with the tokens of a completed sign-in."""
         raise NotImplementedError
 
+    async def _async_prepare_sign_in(self) -> None:
+        """Read the sign-in addresses once per flow (L-49); the fixed ones on
+        any failure. Never on a renewal."""
+        if self._sign_in_endpoints is None:
+            self._sign_in_endpoints = await async_discover_sign_in(
+                async_get_clientsession(self.hass)
+            )
+
+    def _endpoints(self) -> SignInEndpoints:
+        return self._sign_in_endpoints or FIXED_ENDPOINTS
+
+    def _new_oauth_flow(self, brand: Brand) -> OAuthFlow:
+        return OAuthFlow.create(brand, authorize_url=self._endpoints().authorize_url)
+
     def _start_authorization(self) -> ConfigFlowResult:
         brand = self._auth_brand()
         if brand is None:
             return self.async_abort(reason=self._AUTH_MISSING_REASON)
-        self._oauth_flow = OAuthFlow.create(brand)
+        self._oauth_flow = self._new_oauth_flow(brand)
         self._auth_new_link()
         return self._show_auth_form()
 
@@ -282,7 +338,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             return self.async_abort(reason=self._AUTH_MISSING_REASON)
         # A refused access after the exchange ends that attempt first.
         self._auth_outcome(error)
-        self._oauth_flow = OAuthFlow.create(brand)
+        self._oauth_flow = self._new_oauth_flow(brand)
         self._auth_new_link()
         return self._show_auth_form(error=error)
 
@@ -297,8 +353,7 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             description_placeholders={
                 "authorization_url": self._oauth_flow.authorization_url,
                 "redirect_scheme": urlparse(self._oauth_flow.brand.redirect_uri).scheme,
-                "guide_url": GUIDE_URL,
-                "phone_help_url": PHONE_HELP_URL,
+                DOCS_URL_PLACEHOLDER: DOCS_SITE_URL,
             },
             errors={"base": error} if error else None,
         )
@@ -357,7 +412,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             step = CODE_EXCHANGED
             try:
                 tokens = await OAuthClient(
-                    async_get_clientsession(self.hass)
+                    async_get_clientsession(self.hass),
+                    token_url=self._endpoints().token_url,
                 ).exchange_code(brand, grant)
             except AuthenticationError, ValueError:
                 self._auth_note(step, "invalid_auth")

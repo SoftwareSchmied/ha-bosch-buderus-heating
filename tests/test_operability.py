@@ -149,7 +149,9 @@ def test_managed_source_reports_sign_in_and_stop(phase, current, expected) -> No
         source=SimpleNamespace(
             connection=SimpleNamespace(runtime=runtime, connection_id="cloud"),
             current=lambda: current,
-        )
+        ),
+        # K-4, INV-28: no view handed over (a hand-over is no stop).
+        _handing_over=False,
     )
     auth = ManagedPointTCoordinator._cloud_auth_required(fake)
     stopped = ManagedPointTCoordinator._cloud_source_stopped(fake)

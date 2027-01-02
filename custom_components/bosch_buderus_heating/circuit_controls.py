@@ -19,7 +19,9 @@ the climate entity). The cooling threshold exists only on a circuit whose
 summer/winter switching offers cooling. A cooling setpoint of 0 means "off"
 and is never a target. The values lie within the limits the
 gateway reports and on its step (1.0 for the thresholds and 0.5 for the
-temperatures without one), counted from the minimum.
+temperatures without one), counted from the minimum. S-07: a temperature
+setting reported without a unit (or with an empty one) counts as °C, like
+the app; a reported unit that is no temperature leaves no control.
 
 Every write reads the circuit's control type, the setting itself and the
 settings it depends on again right before its one request; a change since
@@ -42,7 +44,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Final
 
 from . import hc_controls_extra
@@ -308,6 +310,7 @@ SUMMER_WINTER_THRESHOLD_POLICY: Final = NumberWritePolicy(
     "C",
     1.0,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_circuit_check,
 )
 # The cooling setpoint and threshold (cooling only).
@@ -316,6 +319,7 @@ COOLING_SETPOINT_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_cooling_setpoint_check,
 )
 COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
@@ -323,6 +327,7 @@ COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
     "C",
     1.0,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_cooling_threshold_check,
 )
 # The heating and setback levels (0.9.0) with the level rules.
@@ -331,6 +336,7 @@ HEATING_LEVEL_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     write_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 # The away temperature: the advertised step, else 0.5.
@@ -339,6 +345,7 @@ AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 # The cooling level (cooling only).
@@ -347,6 +354,7 @@ COOLING_LEVEL_POLICY: Final = NumberWritePolicy(
     "C",
     0.5,
     strict_grid=True,
+    missing_unit_celsius=True,
     value_check=_level_check,
 )
 
@@ -534,14 +542,22 @@ def room_controller_check_complete(
     return True
 
 
-def unknown_level_count(paths: Iterable[str]) -> int:
+def unknown_level_count(
+    paths: Iterable[str], operated: Callable[[str], bool] | None = None
+) -> int:
     """How many temperature levels of the heating circuits have an unknown
-    name (they stay readings; the names are not reported)."""
+    name (they stay readings; the names are not reported).
+
+    ``operated``: whether a level of another name gets a control of its
+    own on this plant (I194: the levels of an EMS1 or CAN bus behind an iCom
+    gateway are numbers), so it is not counted as unknown."""
     count = 0
     for path in paths:
         match = _LEVEL_PATH.fullmatch(path)
         if match is None:
             continue
         known = COOLING_LEVELS if match.group(1) else HEATING_LEVELS
-        count += match.group(2) not in known
+        count += match.group(2) not in known and not (
+            operated is not None and operated(path)
+        )
     return count

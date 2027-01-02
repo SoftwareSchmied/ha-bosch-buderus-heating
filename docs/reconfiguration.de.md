@@ -18,13 +18,18 @@ Ein Eintrag im aktuellen Format (jeder neue Eintrag und jeder aus dem älteren
 Format umgestellte Eintrag) verwaltet seine Gateways, Abfragen und Suchen unter
 dem Zahnradsymbol (**Konfigurieren**):
 
-- **Verbindungen →** der Cloud-Zugang **→ Geräte suchen und auswählen** wählt
+- **Verbindungen →** das App-Konto **→ Geräte suchen und auswählen** wählt
   die Gateways und weiteren Cloud-Geräte aus, die über ihn genutzt werden.
   Abwählen beendet ihre Abfragen und behält ihre Entitäten.
 - **Verbindungen →** der Cloud-Zugang **→ Abfragehäufigkeit** wählt das
   Abfrageprofil; ein lokaler Zugang hat **Lokale Abfragehäufigkeit und Status**
   und, bei einem K40/MX400, **Schnell lesen (10 s)**, das sich ohne Neustart des
   Zugangs ändert (siehe [lokale Abfrage](local-polling.md#fast-reads-10-s)).
+- **Verbindungen →** die Open Web API hat ein eigenes Menü für ihre Gateways,
+  ihren Abfragetakt und ihren Schlüssel (siehe [den
+  Einstellungsdialog](dialogs.de.md#die-open-web-api-unter-verbindungen)).
+- *Cloud-Zugang einer Anlage ändern* stellt eine Anlage zwischen dem
+  App-Konto und der Open Web API um (siehe unten).
 - **Anlage neu durchsuchen** im Hauptmenü durchsucht jede Anlage noch einmal
   nach Teilen und Werten, ohne Neuladen (siehe unten).
 
@@ -81,6 +86,41 @@ nachdem die Cloud um eine Pause gebeten hat oder während das lokale Lesebudget
 pausiert), während bereits eine Suche läuft oder wenn kein Zugang bereit ist,
 sagt der Dialog das und startet nichts.
 
+Ein später eingebauter Heizkreis, Warmwasserkreis oder Solarkreis wird auch
+ohne diese Aktion gefunden: Die Listen dieser Kreise werden einmal pro Stunde
+gelesen, und ein neuer Eintrag in einer von ihnen plant dieselbe Suche von
+selbst, in denselben Grenzen. Zwischen zwei solchen Suchen liegen mindestens
+sechs Stunden; ein Kreis, der aus seiner Liste verschwindet, startet nichts.
+
+## Cloud-Zugang einer Anlage ändern
+
+Jede Anlage nutzt höchstens einen Cloud-Zugang: das App-Konto oder, bei einem
+K30/K30RF- oder K40/K40RF-Gateway, die Open Web API. Um eine Anlage auf die
+andere Art umzustellen, öffne **Konfigurieren → Verbindungen →** den Zugang,
+dann *Cloud-Zugang einer Anlage ändern*. Wähle die Anlage und die neue Art,
+melde dich an oder gib den Schlüssel ein, und lies die Seite *Was sich
+ändert*: welche Bedienelemente änderbar oder über diesen Zugang gesperrt
+werden oder ihre Quelle verlieren, wie oft die Werte vorher und nachher
+aktualisiert werden, welche Einstellungen Grenzen haben und welche Geräte beim
+App-Konto bleiben. Bestätige
+mit *Jetzt wechseln*; bedient der bisherige Zugang danach nichts mehr, kann
+die Bestätigung ihn auch entfernen. Es wechselt immer eine Anlage. Entitäten,
+Entitäts-IDs, Verlauf und Automationen bleiben. Zeigt der neue Zugang innerhalb
+einer Stunde keine Werte, sagt ein Hinweis das. Siehe
+[Zum App-Konto wechseln](open-web-api.de.md#zum-app-konto-wechseln).
+
+## Schlüssel der Open Web API ersetzen
+
+Nimmt das Entwicklerportal den gespeicherten Schlüssel nicht mehr an, zeigt der
+Eintrag unter den Integrationen, die Aufmerksamkeit erfordern, **Open Web API:
+neuer Schlüssel nötig**; gib dort einen neuen Schlüssel ein ([Schlüssel
+erneuern](open-web-api.de.md#schlüssel-erneuern)). Vor dem Ablauf ersetzt du
+ihn unter **Konfigurieren → Verbindungen →** die Open Web API
+*→ Schlüssel*; dasselbe Formular korrigiert die angegebene Gültigkeit. Die
+gewählten Anlagen, ihre Entitäten und ihr Verlauf bleiben. Widerrufe den alten
+Schlüssel danach im Portal ([Schlüssel
+widerrufen](open-web-api.de.md#schlüssel-widerrufen)).
+
 ## Abfrageprofile
 
 | Profil | Betriebswerte | Bedienung und Energie | Langsame Zähler |
@@ -97,7 +137,9 @@ während eine automatische Wiederholung einer nicht abgeschlossenen Einrichtung
 sie behält, wenn Konfiguration und Zugangsdaten unverändert sind. Eine
 bestehende Pause wegen eines Ratenlimits des Kontos übersteht beides. Genaue
 Pfade, Wartezeiten bei Wiederholungen und Grenzen stehen unter [Anfrageverhalten
-und Wiederherstellung](request-behavior.md).
+und Wiederherstellung](request-behavior.md). Die Tabelle gehört zum App-Konto;
+die Open Web API liest seltener ([Wie oft die Werte aktualisiert
+werden](open-web-api.de.md#wie-oft-die-werte-aktualisiert-werden)).
 
 Beide Profile verwenden Sammelanfragen, die Behandlung teilweise
 fehlgeschlagener Anfragen, Backoff, negatives Caching und einen Circuit Breaker.
@@ -120,8 +162,9 @@ Ungültige Zugangsdaten werden nicht als Ratenlimit behandelt. Home Assistant
 zeigt den Eintrag dann unter den Integrationen, die Aufmerksamkeit erfordern
 (englisch „Attention required“), mit einer Schaltfläche, die die Anmeldung neu
 startet (nicht das oben beschriebene Menü „Neu konfigurieren“). Dieselbe
-Anmeldung liegt unter **Konfigurieren → Verbindungen →** Cloud-Zugang
-**→ Erneut anmelden**.
+Anmeldung liegt unter **Konfigurieren → Verbindungen →** App-Konto
+**→ Erneut anmelden**. Bei der Open Web API zeigt der Eintrag stattdessen
+**Open Web API: neuer Schlüssel nötig** (siehe oben).
 
 Antwortet das Gateway eines lokalen Zugangs unter einer neuen Adresse (zum
 Beispiel nach einem Neustart des Routers), bietet ein Hinweis

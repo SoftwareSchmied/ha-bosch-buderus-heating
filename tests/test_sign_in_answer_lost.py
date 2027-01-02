@@ -43,7 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenManager,
 )
 from custom_components.bosch_buderus_heating.pointt import (
-    token_manager as token_module,
+    session_manager as token_module,
 )
 from custom_components.bosch_buderus_heating.pointt.const import (
     DEFAULT_CONNECT_TIMEOUT,
@@ -186,7 +186,7 @@ async def test_requests_that_were_not_sent_are_repeated_at_most_twice() -> None:
 # --- case (b): the request may have arrived, the answer did not ------------
 
 
-async def test_a_lost_answer_is_tried_once_more_with_the_same_token(caplog) -> None:
+async def test_a_lost_answer_is_tried_once_more_with_the_same_key(caplog) -> None:
     caplog.set_level(logging.WARNING)
     client = ScriptedClient(answer_lost(), NEW)
     sleeper = Sleeper()
@@ -262,7 +262,7 @@ async def test_invalid_grant_without_a_lost_answer_is_not_marked(before) -> None
     assert not attempts[-1].after_lost_answer
 
 
-async def test_a_lost_answer_of_an_older_token_is_not_held_against_a_new_one() -> None:
+async def test_a_lost_answer_of_an_older_key_is_not_held_against_a_new_one() -> None:
     client = ScriptedClient(answer_lost(), NEW, rejected())
     manager = make_manager(client)
 

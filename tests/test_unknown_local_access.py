@@ -38,11 +38,21 @@ from custom_components.bosch_buderus_heating.managed_entry import (
 from custom_components.bosch_buderus_heating.unknown_access import (
     UNKNOWN_ACCESS_ISSUE_PREFIX,
 )
+from tests.helpers.cloud_kind import open_web_api_row
 from tests.test_configuration import OWNER, add_local, proposed
 from tests.test_connection_runtime import build, entry_for, settle
 from tests.test_connection_status import LAN, Runtime
 from tests.test_connection_status import entry_with as status_entry
 from tests.test_managed_connections import choose_connection
+
+
+@pytest.fixture(autouse=True)
+def _one_kind_of_cloud(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The status text of one kind of cloud: the Open Web API switched dark
+    (OA-UX-21 adds the modes of the systems with a choice of clouds;
+    test_oa_ux2_flows)."""
+    open_web_api_row(monkeypatch, offered=False)
+
 
 MARKER = "later_access"
 SECRET = "synthetic-later-secret"
@@ -98,7 +108,7 @@ def test_an_unknown_marker_needs_the_storage_level_of_local_accesses():
         load_configuration(OWNER, data, options, minor_version=1)
 
 
-def test_an_unknown_marker_wins_over_a_token_stored_beside_it():
+def test_an_unknown_marker_wins_over_a_key_stored_beside_it():
     data, options = proposed()
     add_local(data, options)
     data["connections"]["local"][MARKER] = {}
@@ -125,7 +135,7 @@ def test_a_known_marker_is_checked_as_before(known):
         "x" * 58 + "_access",
     ],
 )
-def test_other_keys_are_no_marker_and_a_missing_token_stays_invalid(key):
+def test_other_keys_are_no_marker_and_a_missing_key_stays_invalid(key):
     data, options = stored()
     record = data["connections"]["local"]
     record[key] = record.pop(MARKER)

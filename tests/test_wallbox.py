@@ -129,10 +129,12 @@ def test_all_documented_wire_states_stay_distinct(raw, expected):
     assert parsed.values["state"] == expected
     # The raw token stays beside the state for the command rules.
     assert parsed.values["wb_state"] == raw
+    # S-38: a missing limiter reads as "none" (no limit).
+    assert parsed.values["limiter"] == "none"
     assert all(
         value is None
         for key, value in parsed.values.items()
-        if key not in ("state", "wb_state")
+        if key not in ("state", "wb_state", "limiter")
     )
 
 
@@ -564,8 +566,16 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
         ]
         # The nine readings, plus start, pause and the charging current: the
         # charging controls are enabled by default (X67); no single value
-        # answered here.
-        assert len(wallbox_entries) == 12
+        # answered here. S-38: the missing limiter reads as "none"; L-29,
+        # L-31, R-24: the solar surplus, the charge permission and the serial
+        # number are disabled by default.
+        assert len(wallbox_entries) == 16
+        disabled = sorted(
+            e.unique_id.rsplit(":", 1)[-1]
+            for e in wallbox_entries
+            if e.disabled_by is not None
+        )
+        assert disabled == ["charge_permission", "serial_number", "solar_surplus"]
         assert sorted(
             e.unique_id.rsplit(":", 1)[-1]
             for e in wallbox_entries
@@ -584,7 +594,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
         )
         diagnostics = await async_get_config_entry_diagnostics(hass, config)
         assert (
-            diagnostics["diagnostics_schema"] == 56
+            diagnostics["diagnostics_schema"] == 57
             and len(diagnostics["wallboxes"]) == 1
         )
         serialized = json.dumps(diagnostics)

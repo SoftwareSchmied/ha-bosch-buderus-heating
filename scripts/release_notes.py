@@ -17,8 +17,7 @@ _DIRECTION = re.compile(
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _VERSION_FAMILY = r"\d+\.\d+\.x"
 STAR_LINE = (
-    '<p align="center">⭐ If this release is useful to you, a star on GitHub '
-    "helps other owners find the integration. ⭐</p>"
+    '<p align="center">⭐ Like it? A star on GitHub helps others find it. ⭐</p>'
 )
 
 

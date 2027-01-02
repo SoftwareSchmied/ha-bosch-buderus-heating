@@ -29,7 +29,11 @@ from custom_components.bosch_buderus_heating.number import (
 from custom_components.bosch_buderus_heating.number import (
     build_number_descriptions,
 )
-from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.pointt import (
+    Resource,
+    ResourceMetadata,
+    WriteValidationError,
+)
 from custom_components.bosch_buderus_heating.select import (
     async_setup_entry as setup_selects,
 )
@@ -255,8 +259,8 @@ async def test_a_known_fuel_refuses_the_other_price_at_once(
 
 def test_a_plant_without_the_paths_gets_nothing():
     other = {
-        "/heatSources/hybrid/bivalentSetpoint": price(
-            "/heatSources/hybrid/bivalentSetpoint", 2.0, unit="C"
+        "/heatSources/hybrid/reminderLapsed": price(
+            "/heatSources/hybrid/reminderLapsed", 2.0
         ),
     }
     assert numbers(other) == {}
@@ -264,11 +268,11 @@ def test_a_plant_without_the_paths_gets_nothing():
     assert numbers({}) == {} and selects({}) == {}
 
 
-def test_the_bivalence_point_and_the_reminder_stay_read_only():
+def test_the_night_price_and_the_support_status_stay_read_only():
+    # R-03/R-04: the bivalence point and the reminder are settings now
+    # (``test_hybrid_settings.py``).
     for path in (
-        "/heatSources/hybrid/bivalentSetpoint",
         "/heatSources/hybrid/reminderDate",
-        "/heatSources/hybrid/reminderEnable",
         "/system/energyTariff/night/electricity/value",
         "/system/variableTariff/supportStatus",
     ):
@@ -482,9 +486,6 @@ def test_a_current_value_outside_the_options_keeps_the_control_like_the_others()
 @pytest.mark.parametrize(
     "meta",
     [
-        {"minimum": None},
-        {"maximum": None},
-        {"minimum": None, "maximum": None},
         {"minimum": 10.0, "maximum": 5.0},
         {"minimum": float("nan")},
         {"maximum": float("inf")},
@@ -495,9 +496,6 @@ def test_a_current_value_outside_the_options_keeps_the_control_like_the_others()
         {"step_size": 500.0},
     ],
     ids=[
-        "no_min",
-        "no_max",
-        "no_limits",
         "inverted",
         "nan",
         "inf",
@@ -510,6 +508,30 @@ def test_a_current_value_outside_the_options_keeps_the_control_like_the_others()
 )
 def test_missing_or_implausible_limits_or_steps_give_no_control(meta):
     assert ELECTRICITY not in numbers({ELECTRICITY: price(**meta)})
+
+
+@pytest.mark.parametrize(
+    ("meta", "low", "high"),
+    [
+        ({"minimum": None}, 0.0, 100.0),
+        ({"maximum": None}, 0.0, 1000.0),
+        ({"minimum": None, "maximum": None}, 0.0, 1000.0),
+        ({"minimum": 0.5, "maximum": None}, 0.5, 1000.0),
+    ],
+    ids=["no_min", "no_max", "no_limits", "min_only"],
+)
+def test_a_missing_limit_of_a_price_takes_the_documented_range(meta, low, high):
+    """S-01: offered like the app; a missing limit is the end of 0 to 1000."""
+    chosen = numbers({ELECTRICITY: price(**meta)})
+    assert chosen[ELECTRICITY].native_min_value == low
+    assert chosen[ELECTRICITY].native_max_value == high
+    resource = price(**meta)
+    assessment = assess_control(resource, GENERIC_CONTEXT)
+    assert assessment.eligible
+    assert (assessment.minimum, assessment.maximum) == (low, high)
+    validate_control_value(resource, high, GENERIC_CONTEXT)
+    with pytest.raises(WriteValidationError):
+        validate_control_value(resource, high + 0.01, GENERIC_CONTEXT)
 
 
 def test_the_limits_of_a_price_may_reach_the_documented_range():
@@ -778,7 +800,7 @@ def test_the_hybrid_blocks_use_the_current_diagnostics_schema():
         DIAGNOSTICS_SCHEMA_VERSION,
     )
 
-    assert DIAGNOSTICS_SCHEMA_VERSION == 56
+    assert DIAGNOSTICS_SCHEMA_VERSION == 57
 
 
 async def test_nothing_is_written_by_building_the_entities(

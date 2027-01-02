@@ -41,7 +41,10 @@ from custom_components.bosch_buderus_heating.recordings.measures import (
     entity_specs,
     measures,
 )
-from custom_components.bosch_buderus_heating.recordings.periods import Period
+from custom_components.bosch_buderus_heating.recordings.periods import (
+    STANDARD_PERIODS,
+    Period,
+)
 from custom_components.bosch_buderus_heating.recordings.sensor import unique_id
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
@@ -206,7 +209,7 @@ def test_twelve_new_default_entities() -> None:
     assert enabled == {
         (measure, period)
         for measure in ("total_heat", "total_electricity")
-        for period in Period
+        for period in STANDARD_PERIODS
     }
     assert len(enabled - {(m, Period.YESTERDAY) for m, _ in enabled}) == 8
 
@@ -285,7 +288,9 @@ async def test_the_extra_cloud_reads_of_the_new_defaults(
     factors already cause."""
     old = [key(m, Period.YESTERDAY) for m in ("total_heat", "total_electricity")]
     new = [
-        key(m, period) for m in ("total_heat", "total_electricity") for period in Period
+        key(m, period)
+        for m in ("total_heat", "total_electricity")
+        for period in STANDARD_PERIODS
     ]
     before = await _cloud_reads(hass, old)
     after = await _cloud_reads(hass, new)

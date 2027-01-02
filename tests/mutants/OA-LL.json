@@ -1,0 +1,1730 @@
+{
+  "package": "OA-LL",
+  "note": "Killer mutants of package OA-LL (budget runs of the coordinator of the Open Web API on the test clock, plan 8.1, gate G-W5). M-04-1, M-63-1, M-03-1, M-23-1, M-36-1 and M-62-2 repeat catalog mutants of OA-2a, OA-2b, OA-5a and OA-1b with the long runs as killers; M-OA-LL-1 breaks the O plan, M-OA-LL-9 and -10 the outage log, M-OA-LL-11 the paired readings of OL, M-OA-LL-13 the local read rate of OL (a refresh of every locally shown reading in each update pass, about 2 % more: killed by LOCAL_ABOVE of 1 %), M-OA-LL-14 the slower cloud rate of locally shown readings, M-OA-LL-18 the local poller of the paired readings (ten minutes without reads while the access stays ready), M-OA-LL-19 and -20 the event loop (150 ms of computation or of sleep in every cycle), M-OA-LL-24 and -25 the hint on the profile cloud_friendly (never shown, shown with a full bucket), M-OA-LL-29 the memory of the integration over a week (4 KB kept in each cycle); M-OA-LL-2 to -8, -12, -15 to -17, -21 to -23, -26 to -28 and -30 break the tools of the runs (killed by their self-tests). Applied only to a private copy, never to the repository; the long-run killers need BBH_MULTIDAY=1.",
+  "mutants": [
+    {
+      "id": "M-OA-LL-154",
+      "description": "ON-N4 (day run 01.01.): the identity paths no longer count as answered, so no hour of OA-P-02 is steady (245 reads asked, 240 counted)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        return path in self.answers or path in IDENTITY_PATHS\n",
+      "replace": "        return path in self.answers\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s08_the_local_interface_answers_its_paired_readings"
+      ]
+    },
+    {
+      "id": "M-04-1",
+      "description": "as M-04 (OA-2a): the gate books a bulk query by its size; the long runs find the book of the gate above the requests sent",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "            state.book.add(now, ticket.purpose)\n            state.mirror.take(now)\n        self._observe_budget",
+      "replace": "            state.book.add(now, ticket.purpose, ticket.size)\n            state.mirror.take(now, ticket.size)\n        self._observe_budget",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share",
+        "tests/test_open_web_api_long_runs.py::test_oa_p16_five_reloads_in_ten_minutes"
+      ]
+    },
+    {
+      "id": "M-63-1",
+      "description": "as M-63 (OA-2a): old slots of the book are never dropped; over a week the book grows past 24 h",
+      "file": "custom_components/bosch_buderus_heating/gcra.py",
+      "search": "for index in [index for index in self._slots if index <= current - BOOK_SLOTS]:",
+      "replace": "for index in []:",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes",
+        "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
+      ]
+    },
+    {
+      "id": "M-03-1",
+      "description": "as M-03 (OA-2b): the book of the gate is not saved; after a restart the gate has forgotten the requests of the last 24 h",
+      "file": "custom_components/bosch_buderus_heating/request_gate_store.py",
+      "search": "self._store.async_delay_save(self._write_data, SAVE_DELAY_SECONDS)",
+      "replace": "pass",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p05_a_week_with_restarts_and_writes"
+      ]
+    },
+    {
+      "id": "M-23-1",
+      "description": "as M-23 (OA-2a): the a of an answer of a known scope is ignored, the estimate of the gate follows only its own book (OA-P-04)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        else:\n            state.mirror.observe(now, budget.available)\n",
+      "replace": "        else:\n            pass\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p04_foreign_use_of_0_3_q_changes_nothing"
+      ]
+    },
+    {
+      "id": "M-36-1",
+      "description": "as M-36 (OA-5a): an explicit refresh is booked as a write; update_entity every minute fills the write budget",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        elif self.explicit:\n            purpose = Purpose.EXPLICIT\n",
+      "replace": "        elif self.explicit:\n            purpose = Purpose.WRITE\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p13_update_entity_every_minute_for_a_day"
+      ]
+    },
+    {
+      "id": "M-62-2",
+      "description": "as M-62 (OA-1b catalog M-62): the web catalog loads in the event loop instead of the import executor",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/_spec_catalog.py",
+      "search": "    return await hass.async_add_import_executor_job(load_web_catalog, profile)\n",
+      "replace": "    return load_web_catalog(profile)\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-1",
+      "description": "the O plan aims at 0.9 q instead of 0.6 q: the large plant is no longer stretched (OA-P-01/03)",
+      "file": "custom_components/bosch_buderus_heating/read_plan.py",
+      "search": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.6, O_RESERVE, local=False\n",
+      "replace": "            _MINUTES_15, _HOUR, _MINUTES_15, 0.9, O_RESERVE, local=False\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p01_p03_a_day_of_a_large_plant_in_o_stays_within_its_share"
+      ]
+    },
+    {
+      "id": "M-OA-LL-2",
+      "description": "tool: the sliding window also counts a request exactly 24 h after the first",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "bisect.bisect_left(ordered, moment + width, lo=index)",
+      "replace": "bisect.bisect_right(ordered, moment + width, lo=index)",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s01_the_window_of_24_h_slides_over_every_request"
+      ]
+    },
+    {
+      "id": "M-OA-LL-3",
+      "description": "tool: every failed answer counts as a 429",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "if entry.status == 429 and",
+      "replace": "if entry.status != 200 and",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-4",
+      "description": "tool: the age of a reading ignores the time from its last answer to the end of the run",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "points = [since, *sorted(moments), until]",
+      "replace": "points = [since, *sorted(moments), max(moments, default=until)]",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s02_429_and_the_age_of_each_reading"
+      ]
+    },
+    {
+      "id": "M-OA-LL-5",
+      "description": "tool: the book loses the purpose of the ticket",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "purpose = None if ticket is None else str(ticket.purpose)",
+      "replace": "purpose = None",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s03_the_book_keeps_the_purpose_of_each_ticket"
+      ]
+    },
+    {
+      "id": "M-OA-LL-6",
+      "description": "tool: a closed known gap stays an expected failure (not strict)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        if closed:\n            pytest.fail(",
+      "replace": "        if False:\n            pytest.fail(",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s05_a_known_gap_is_strict"
+      ]
+    },
+    {
+      "id": "M-OA-LL-7",
+      "description": "tool: the measure of a blockade finds no slow callback",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            if computed + held > limit and not _steps_of(handle, caller):\n",
+      "replace": "            if computed + held > limit * 100 and not _steps_of(handle, caller):\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-8",
+      "description": "tool: a callback that runs others inline is charged with their time as well",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            computed = max(0.0, used - nested_cpu)\n",
+      "replace": "            computed = max(0.0, used)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s06_a_callback_that_holds_the_loop_is_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-9",
+      "description": "the outage log reports every failure after its error at ERROR again (the reported branch skipped); killed by OA-F-38 (a second ERROR line in the outage)",
+      "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
+      "search": "        if self.reported:\n            self._logger.debug(",
+      "replace": "        if False:\n            self._logger.debug(",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_f38_a_day_of_outage_logs_one_error"
+      ]
+    },
+    {
+      "id": "M-OA-LL-10",
+      "description": "the outage log reports each failure of a short outage at ERROR instead of DEBUG",
+      "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
+      "search": "        self._logger.debug(\n            \"Error fetching %s data: %s. Logged as an error if it lasts %d minutes\",",
+      "replace": "        self._logger.error(\n            \"Error fetching %s data: %s. Logged as an error if it lasts %d minutes\",",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_f38_a_day_of_outage_logs_one_error"
+      ]
+    },
+    {
+      "id": "M-OA-LL-11",
+      "description": "OL never counts a paired reading as shown locally: the cloud keeps reading the paired readings at their own rate (OA-P-02, OA-P-23)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                            served.add(path)\n",
+      "replace": "                            pass\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p23_a_day_without_the_local_access_in_ol",
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-12",
+      "description": "tool: the local interface answers its readings past the decoder again, numbers as floats, which no local reading accepts as a measurement (ON-N5: every answer goes through the real decoder)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "                return answer(request, document, now, self.context.identity)\n",
+      "replace": "                from tests.test_local_polling import success\n\n                return success(\n                    request,\n                    now,\n                    value=float(document.get(\"value\", 0)),\n                    context=self.context.identity,\n                )\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s08_the_local_interface_answers_its_paired_readings"
+      ]
+    },
+    {
+      "id": "M-OA-LL-13",
+      "description": "OL asks a refresh of every locally shown reading in each update pass: the local access reads its paired readings more often than in L (OA-P-02 local, LOCAL_ABOVE 1 %)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n",
+      "replace": "                        if shown is not None and shown.source is SnapshotSource.LOCAL:\n                            served.add(path)\n                            selection.request_refresh(path)\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_ol_reads_locally_as_in_l"
+      ]
+    },
+    {
+      "id": "M-OA-LL-14",
+      "description": "a reading shown from the local access is never skipped at the slower cloud rate: the cloud reads it at the rate of its group while its local value is fresh (OA-P-02, unexplained cloud reads)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        due = self._local_served.get(path)\n        if due is None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "replace": "        due = self._local_served.get(path)\n        if due is None or due is not None:\n            return False\n        if self.read_plan.paired_reads is PairedReads.SKIP_WHILE_LOCAL:",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-15",
+      "description": "tool: a late local value of a healthy, ready local access explains an exit from the slower cloud rate again (RV-OA-LL round 4 K-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        return self.failing or self.condition != \"ready\"\n",
+      "replace": "        return self.stale or self.failing or self.condition != \"ready\"\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s09_a_reading_leaves_the_slower_rate_only_for_a_reason"
+      ]
+    },
+    {
+      "id": "M-OA-LL-16",
+      "description": "tool: a long run moves the clock with the old bridge (every timer due in a step fires at its end)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    harness.bridge.ordered = True\n",
+      "replace": "    harness.bridge.ordered = False\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
+      ]
+    },
+    {
+      "id": "M-OA-LL-17",
+      "description": "tool: the bridge of a run with its own simulator waits only for the simulator, not for a run of the recordings or the local scheduler (RV-OA-T1d W-3)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        busy=(simulator.busy, harness.recordings_busy, harness.local_busy),\n",
+      "replace": "        busy=(simulator.busy,),\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s10_a_long_run_moves_the_clock_in_order"
+      ]
+    },
+    {
+      "id": "M-OA-LL-18",
+      "description": "the local poller stops for ten minutes every two hours while its access stays ready: the paired readings of OL age, the cloud reads them at the rate of their group without a reason (OA-P-02 day, RV-OA-LL round 5 KL-3)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/service.py",
+      "search": "        \"\"\"One pass of the scheduler; returns how long to wait at most.\"\"\"\n        now = self._clock()\n",
+      "replace": "        \"\"\"One pass of the scheduler; returns how long to wait at most.\"\"\"\n        now = self._clock()\n        if 3600 <= now % 7200 < 4200:\n            return 4200 - now % 7200\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p02_a_day_in_ol_stays_within_a_quarter_of_q"
+      ]
+    },
+    {
+      "id": "M-OA-LL-19",
+      "description": "every cycle of the coordinator computes 150 ms in the event loop before its readings: a blockade even on a loaded machine (OA-P-20, normalized or twice; RV-OA-LL round 5 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "replace": "        end = time.thread_time() + 0.15\n        while time.thread_time() < end:\n            pass\n        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-20",
+      "description": "every cycle of the coordinator sleeps 150 ms in the event loop (three waits of 50 ms: TL-20 fails a single one over 0.1 s): the wall criterion of OA-P-20 finds it whatever the load (RV-OA-LL round 5 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "replace": "        for _ in range(3):\n            time.sleep(0.05)\n        data = await super()._async_update_data()\n        self._hold_unoffered()\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p20_no_callback_blocks_the_loop"
+      ]
+    },
+    {
+      "id": "M-OA-LL-21",
+      "description": "tool: the ordered bridge steps on while the loop still has work ready: a background task (the new start of a source) ends with the turns of later steps (RV-OA-LL round 5 K-1)",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "        ready = getattr(loop, \"_ready\", None)\n        if ready is None:\n            return\n",
+      "replace": "        ready = getattr(loop, \"_ready\", None)\n        if ready is not None:\n            return\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s12_the_ordered_bridge_lets_ready_work_end_before_a_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-22",
+      "description": "tool: a slow callback is not measured against the load (the slowdown of the reference work stays 1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "                slowdown = max(1.0, runs[len(runs) // 2] / base)\n",
+      "replace": "                slowdown = 1.0\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    },
+    {
+      "id": "M-OA-LL-23",
+      "description": "tool: a callback that held the loop twice is no blockade unless it did so a third time",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 1\n",
+      "replace": "        entry for entry in entries if entry.normalized > limit or seen[entry.name] > 2\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    },
+    {
+      "id": "M-OA-LL-24",
+      "description": "the status line never names the profile cloud_friendly, whatever share of the daily requests other programs use (OA-P-19 under 0.8 q and after a burst)",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        >= FOREIGN_SHARE * budget.quota\n        for budget in budgets\n",
+      "replace": "        >= FOREIGN_SHARE * budget.quota + budget.quota\n        for budget in budgets\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8]",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-25",
+      "description": "the status line names the profile cloud_friendly for every access with a budget, also with a full bucket (OA-P-19 under 0.6 q)",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "    if profile != \"cloud_friendly\" and any(\n",
+      "replace": "    if profile != \"cloud_friendly\" and budgets or any(\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.6]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-26",
+      "description": "tool: frozen_heap freezes nothing, so a collection in a measure of the loop scans every object of the process again (RV-OA-LL round 7 W-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    gc.collect()\n    gc.freeze()\n",
+      "replace": "    gc.collect()\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
+      ]
+    },
+    {
+      "id": "M-OA-LL-27",
+      "description": "tool: the collections of the garbage collector are not counted (RV-OA-LL round 8 W-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            slow.collections += 1\n",
+      "replace": "            slow.collections += 0\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
+      ]
+    },
+    {
+      "id": "M-OA-LL-28",
+      "description": "tool: the twice rule counts every hit of a callback, also one below half the limit normalized (RV-OA-LL round 6 KL-3)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    entries = [entry for entry in slow if entry.normalized > limit / 2]\n",
+      "replace": "    entries = list(slow)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s11_a_slow_callback_is_measured_against_the_load"
+      ]
+    },
+    {
+      "id": "M-OA-LL-29",
+      "description": "every cycle of the coordinator keeps 4 KB it never drops (a book without trimming): the memory of the integration grows over the week (OA-P-21, RV-OA-LL round 7 W-2)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    async def _async_update_data(self) -> Any:\n        if self._look_now():\n",
+      "replace": "    async def _async_update_data(self) -> Any:\n        globals().setdefault(\"_KEPT\", []).append(bytearray(4096))\n        if self._look_now():\n",
+      "killers": [
+        "tests/test_open_web_api_long_runs.py::test_oa_p21_a_week_holds_its_memory"
+      ]
+    },
+    {
+      "id": "M-OA-LL-30",
+      "description": "tool: the collections of the garbage collector are taken off the own time of the callback they ran in, so a callback that allocates many objects hides its blockade (RV-OA-LL round 8 W-1)",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "            computed = max(0.0, used - nested_cpu)\n",
+      "replace": "            computed = max(0.0, used - nested_cpu - collected)\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s13_collections_count_and_a_frozen_heap_is_not_scanned"
+      ]
+    },
+    {
+      "id": "M-OA-LL-31",
+      "description": "a request the gate held back ends the whole cycle again (break): in critical the fault list, spaced by an hour and read first, holds back the main readings, which then come every 60 to 75 minutes and expire (OA-P-19, RV-OA-LL round 9)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                if self.read_cycle.goes_on():\n",
+      "replace": "                if self.read_cycle.explicit:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s14_a_purpose_held_back_leaves_the_requests_of_the_others",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-32",
+      "description": "a purpose held back in the cycle is asked again for each of its requests (more deferrals counted by the gate, OA-P-19)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if self._held is not None and purpose in self._held:\n",
+      "replace": "        if self._held is not None and purpose in ():\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s14_a_purpose_held_back_leaves_the_requests_of_the_others",
+        "tests/test_read_cycle.py::test_oa_ll_s15_a_purpose_held_back_is_not_asked_again_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-33",
+      "description": "every reason of the gate counts as one of its purpose alone: a pause or a cap of the book no longer ends the cycle, the cycle asks the gate for each of its other purposes (OA-P-19)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        if getattr(error, \"reason\", None) in PURPOSE_REASONS:\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_ll_s15_a_purpose_held_back_is_not_asked_again_in_its_cycle",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s14_a_purpose_held_back_leaves_the_requests_of_the_others"
+      ]
+    },
+    {
+      "id": "M-OA-LL-34",
+      "description": "the purposes held back are not forgotten at the start of the next cycle: a purpose held back once is never asked again (OA-P-19)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        self._held = set()\n        self._unread = set()\n",
+      "replace": "        self._unread = set()\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_ll_s15_a_purpose_held_back_is_not_asked_again_in_its_cycle",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-35",
+      "description": "a group that starts over keeps what it got: a later read of another of its paths brings the old paths back, so in critical the paths of the settings group read with the main readings wait for its last path, read with the settings an hour later, and expire (OA-P-19)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            self._budget_progress.pop(group, None)\n            self._spread_progress.pop(group, None)\n            return interrupted\n",
+      "replace": "            return interrupted\n",
+      "killers": [
+        "tests/test_cloud_polling_plan.py::test_oa_p19_a_group_that_starts_over_forgets_what_it_got",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-36",
+      "description": "the queries of a cycle keep the order of its paths: readings of an hour deferred before them push settings of the main interval out of the request of the main readings into one of the settings, spaced by an hour in critical, and they expire (OA-P-19)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            key=lambda path: interval.get(path, 0.0),\n",
+      "replace": "            key=lambda path: 0.0,\n",
+      "killers": [
+        "tests/test_open_web_api_writes.py::test_oa_p19_the_main_interval_forms_the_first_queries",
+        "tests/test_open_web_api_long_runs.py::test_oa_p19_heavy_foreign_use_for_three_days[0.8-after-0.88]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-37",
+      "description": "a refusal of a path of the app's description the source had not read yet is forgotten: the path is read again in every interval and after each new start of the source, and its stored description stands for a discovery again, showing the app's old values as a fresh reading (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._refused().update(paths)\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-38",
+      "description": "any failure of a path not read yet counts as a refusal: a server error keeps the value handed over and the path waits like a reading the cloud does not have (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and snapshot.last_error_category in _REFUSALS\n",
+      "replace": "                and snapshot.last_error_category is not None\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-39",
+      "description": "a refusal of a path the Open Web API described itself is hidden as well: a 404 of its own path keeps an old value (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and self.inventory.origin(gateway_id, path) is None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-40",
+      "description": "a refusal of a path the source read before is hidden as well: a 404 of a known reading keeps its old value instead of the failure (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    old.last_error_category == \"startup_inventory\"\n",
+      "replace": "                    True\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-41",
+      "description": "the stored descriptions of refused paths stand for a discovery again: the app's old values are shown as a fresh reading and the new plan reads the path again with 404 (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and offers(path)\n        }\n        discovered = {",
+      "replace": "            if offers(path)\n        }\n        discovered = {",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-42",
+      "description": "a path a discovery found again keeps the pause of its refusal and is read only when the pause ends (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._negative_until.pop(path, None)\n        if taken_back and self.inventory is not None:\n",
+      "replace": "        if taken_back and self.inventory is not None:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found"
+      ]
+    },
+    {
+      "id": "M-OA-LL-43",
+      "description": "a new start of the source shortens a longer pause of a refused path to the pause of a 404 (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if self._negative_until.get(path, 0.0) <= now:\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-44",
+      "description": "a refused path of the app's description counts as a part the discovery of the Open Web API misses: every change from the app starts a search series and warns of the missing parts (OA-ON-2-S03)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and path not in self._named_later\n",
+      "replace": "            if path not in self._named_later\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s17_a_refused_path_comes_back_only_when_found",
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-45",
+      "description": "the cycles of the Open Web API ask only the paths of its PUT list: the counters are never read and show the app's last values as a fresh reading (P12); the exception of OA-ON-4-S15 for every stored path without a document let it pass (RV-OA-LL round 10 W-1); since RV-OA-LL round 14 the discovery refuses the counters without a document itself, so OA-ON-4-S15 no longer sees it, OA-ON-1-S02 finds the reading path not offered",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                catalog.allows(\"GET\", path) and in_bulk_query(path)\n",
+      "replace": "                catalog.allows(\"PUT\", path) and in_bulk_query(path)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s15_a_change_from_the_app_to_the_open_web_api_keeps_counters",
+        "tests/test_oa_on1_sources.py::test_oa_on_1_s02_the_fault_sources_are_asked_only_where_offered"
+      ]
+    },
+    {
+      "id": "M-OA-LL-46",
+      "description": "a newly built source does not hold the refused paths before its first cycle: after the first complete discovery it asks all of them again, a further series of 404 and more counted requests (OA-ON-2-S03, RV-OA-LL round 10 W-2)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._hold_refused()\n        data = await super()._async_update_data()\n",
+      "replace": "        data = await super()._async_update_data()\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s19_a_new_source_holds_refused_paths_before_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-47",
+      "description": "the app's stored description of a path outside the positive list stands for a find of the Open Web API again: its entities show the app's last value as a fresh reading and a control the old value with every change refused (P12, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and offers(path)\n",
+      "replace": "            if path not in refused\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable"
+      ]
+    },
+    {
+      "id": "M-OA-LL-48",
+      "description": "the positive list filters the finds of a discovery as well: a path the discovery finds is not taken in (RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        discovered = {**stored, **self._opted_in_shown(stored), **result.found}\n",
+      "replace": "        discovered = {\n            **stored,\n            **self._opted_in_shown(stored),\n            **self.view_capabilities.gateway.offered(result.found),\n        }\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s18_an_app_description_outside_the_positive_list_is_no_find"
+      ]
+    },
+    {
+      "id": "M-OA-LL-49",
+      "description": "a known device gets the fallback model after a change to the Open Web API, which does not offer /system/info: the model the app read is lost (P11, RV-OA-LL round 10 point 3)",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        or not offers(coordinator, path)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s17_values_outside_the_positive_list_stay_unavailable"
+      ]
+    },
+    {
+      "id": "M-OA-LL-50",
+      "description": "a start of the Open Web API from the stored inventory (reload, new start) takes every path the app described: refused paths and paths outside its positive list without an entity become resources and derived rows the live view never makes appear (the calculated supply overshoot; P12, RV-OA-LL round 10 point 3, round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        super().start_from_inventory(\n            self._hold_for_names(\n                {\n                    path: resource\n                    for path, resource in resources.items()\n                    if path in registered or (offers(path) and path not in refused)\n                }\n            ),\n            **options,\n        )\n",
+      "replace": "        super().start_from_inventory(self._hold_for_names(resources), **options)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-51",
+      "description": "a start of the Open Web API from the stored inventory takes the refused paths without an entity again: a path the Open Web API refused is a resource after a reload although no entity shows it (OA-ON-2-S03, RV-OA-LL round 10 point 3, round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path in registered or offers(path)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-52",
+      "description": "a start of the Open Web API from the stored inventory takes every path of the app's description that is not refused: paths outside the positive list without an entity become resources (P12, RV-OA-LL round 10 point 3, round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path in registered or path not in refused\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-53",
+      "description": "calculated sensors come from inputs the cloud source withholds: after a reload or a new start of OL the calculated supply overshoot of the refused supply temperature appears, a row the live view never makes (P10a, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    withholds = getattr(coordinator, \"withholds\", None)\n    if withholds is None or not found:\n",
+      "replace": "    withholds = None\n    if withholds is None or not found:\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-54",
+      "description": "an input a calculation reads from the local access no longer counts once its cloud path is withheld: the local setpoint of a refused cloud path gives no overshoot (0f Nr. 26, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "SUPPLY_SETPOINT in resources or read(coordinator, SUPPLY_SETPOINT) is not None",
+      "replace": "SUPPLY_SETPOINT in resources",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-55",
+      "description": "a calculated sensor of a withheld input loses its object although the entity registry has it: after a reload it has no entity object (P10, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "            if not delivered and not _registered(coordinator, entity):\n",
+      "replace": "            if not delivered:\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object"
+      ]
+    },
+    {
+      "id": "M-OA-LL-56",
+      "description": "a calculated sensor left out for a withheld input is marked as added: once the refusal ends (the question of the next day answers) it never comes without a new start (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "                continue  # asked again with the next update\n",
+      "replace": "                seen.add(key)\n                continue\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object"
+      ]
+    },
+    {
+      "id": "M-OA-LL-57",
+      "description": "the filter of withheld inputs applies to every source: the app and the local access lose the calculated sensors of inputs without a current reading (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "getattr(coordinator, \"withholds\", None)",
+      "replace": "getattr(coordinator, \"withholds\", lambda _path: True)",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-58",
+      "description": "a start of the Open Web API from the stored inventory leaves out the refused paths with an entity: the supply temperature has no entity object after a reload or a new start (P10, decision 1c, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if path in registered or (offers(path) and path not in refused)\n",
+      "replace": "                if path not in refused and (offers(path) or path in registered)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s18_a_start_from_the_inventory_takes_only_offered_paths"
+      ]
+    },
+    {
+      "id": "M-OA-LL-59",
+      "description": "a refusal is not kept in the inventory: after a new start of Home Assistant every refused path is asked again and the calculated supply overshoot comes back (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self.inventory.note_refused(self.gateway.gateway_id, paths)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-60",
+      "description": "the refusals kept in the inventory are not taken over after a new start of Home Assistant (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            refused.update(self.inventory.refused(self.gateway.gateway_id))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s20_a_refusal_holds_over_a_new_start_of_home_assistant",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-61",
+      "description": "a refusal never ends: a refused path is never asked again, a document the Open Web API gives later is never read (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                or now - at < REFUSAL_RETRY\n",
+      "replace": "                or True\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-62",
+      "description": "a refusal ends at once: every refused path is asked again in the next cycle (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "REFUSAL_RETRY: Final = timedelta(hours=24)",
+      "replace": "REFUSAL_RETRY: Final = timedelta(0)",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-63",
+      "description": "a path refused again after its question of the day keeps its old time: it is asked again in every cycle (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self.inventory.note_refused(gateway_id, again)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-64",
+      "description": "refusals in a cycle without any answer (a disturbance) are kept for a day (RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if answered:\n            self._refuse(candidates)\n",
+      "replace": "        if True:\n            self._refuse(candidates)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s21_refusals_without_any_answer_wait_for_a_cycle_with_answers"
+      ]
+    },
+    {
+      "id": "M-OA-LL-65",
+      "description": "the hold of the refused paths pauses a path asked again before its answer: another pause comes between the question of the day and its reading (0f Nr. 33, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path in (self._refused() & set(self.resources)) - asked:\n",
+      "replace": "        for path in self._refused() & set(self.resources):\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s22_a_refused_path_is_asked_again_once_a_day",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s19_refused_paths_hold_over_a_new_start_and_come_back_once_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-66",
+      "description": "a local reading makes a resource the cloud source withholds an input: after a reload or a new start of OL the calculated supply overshoot of the refused supply temperature the local access reads appears, a row the live view never makes (P10a, RV-OA-LL round 12)",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    return reading is not None and reading.origin == CLOUD\n",
+      "replace": "    return reading is not None\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input"
+      ]
+    },
+    {
+      "id": "M-OA-LL-67",
+      "description": "a path the Open Web API never answered in this source is refused only by the old rule (a doubtful path read now): a paired reading the discovery leaves as found by its stored description is not refused by the 404 of its own reading (0f Nr. 31, 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    or (read_now and path not in self._cloud_answered)\n",
+      "replace": "                    or (read_now and path in self._doubtful)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-68",
+      "description": "any available snapshot read in the cycle counts as an answer of the Open Web API, also a stored description standing for a find or a local reading: a cycle without cloud answers refuses, and the paired reading counts as answered (0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                if snapshot.source not in _NO_CLOUD_ANSWER:\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-69",
+      "description": "the real finds of the running discovery do not count as answered paths: a path the discovery found is refused by a later 404 as never answered (RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._cloud_answered.update(resources)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s25_a_path_found_by_its_stored_description_is_refused_by_its_first_404"
+      ]
+    },
+    {
+      "id": "M-OA-LL-70",
+      "description": "the finds of the running discovery are no answer of the Open Web API in their cycle: a refusal in a discovery cycle with finds waits as doubtful (0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._found_now = self._found_now or bool(resources)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-71",
+      "description": "the finds of a discovery count as an answer also in every later cycle: a cycle without any answer refuses (a disturbance, 0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        answered, self._found_now = self._found_now, False\n",
+      "replace": "        answered = self._found_now\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-72",
+      "description": "a local reading counts as an answer of the Open Web API: a cycle with only local readings refuses (a disturbance, 0f Nr. 33, RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "_NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY, SnapshotSource.LOCAL})\n",
+      "replace": "_NO_CLOUD_ANSWER: Final = frozenset({SnapshotSource.DISCOVERY})\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s26_a_refusal_needs_an_answer_of_the_open_web_api_in_its_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-73",
+      "description": "a path the Open Web API answered in a cycle is not kept as answered: its later 404 refuses it as a path never read instead of failing as a known reading (RV-OA-LL round 13)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    self._cloud_answered.add(path)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s16_a_refused_app_description_is_not_read_again"
+      ]
+    },
+    {
+      "id": "M-OA-LL-74",
+      "description": "the finds of a cycle that ended with an error count as an answer of the next cycle: a cycle without any answer refuses a path never answered (H-1, 0f Nr. 33, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._found_now = False\n        self._hold_refused()\n",
+      "replace": "        self._hold_refused()\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s27_finds_of_a_failed_cycle_are_no_answer_of_the_next"
+      ]
+    },
+    {
+      "id": "M-OA-LL-75",
+      "description": "the source ignores the refusals the discovery got: the stored description of a refused path stands for a find and shows the app's old value as available until the first refusal of its own reading (H-2, P12, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._note_discovery_refusals(result)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery"
+      ]
+    },
+    {
+      "id": "M-OA-LL-76",
+      "description": "a refusal of the discovery counts also in a run that found nothing: a disturbance refuses for a day (0f Nr. 33, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.found:\n            self._refuse(refusals)\n",
+      "replace": "        if True:\n            self._refuse(refusals)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
+      ]
+    },
+    {
+      "id": "M-OA-LL-77",
+      "description": "a refusal of the discovery refuses also a path the Open Web API answered before in this source (a known reading, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and path not in self._cloud_answered\n                and inventory.origin(gateway_id, path) is None\n",
+      "replace": "                and inventory.origin(gateway_id, path) is None\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
+      ]
+    },
+    {
+      "id": "M-OA-LL-78",
+      "description": "a refusal of the discovery refuses also a path the Open Web API described itself (RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                and inventory.origin(gateway_id, path) is None\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered"
+      ]
+    },
+    {
+      "id": "M-OA-LL-79",
+      "description": "the discovery reports no refused leaf: the source cannot judge its 404 (H-2, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                result.leaf_answers.append(answered)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery"
+      ]
+    },
+    {
+      "id": "M-OA-LL-80",
+      "description": "a server error of a leaf counts as a refusal of the discovery (RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "    return item.status in (403, 404, 406)\n",
+      "replace": "    return item.status is not None and item.status >= 400\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s30_the_discovery_reports_the_leaves_it_got_a_refusal_for"
+      ]
+    },
+    {
+      "id": "M-OA-LL-81",
+      "description": "a refused path pushes the local value aside: the entity of a paired reading the source refused shows nothing although the local access has a current reading (0f Nr. 26, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "        if supplement is not None or path in (self.data or {}):\n            return supplement\n        return self.local_gaps().get(path)\n",
+      "replace": "        if supplement is not None or path in (self.data or {}) or self.refuses(path):\n            return supplement\n        return self.local_gaps().get(path)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s29_the_entity_of_a_refused_path_shows_the_local_value",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s20_a_paired_reading_is_refused_by_the_404_of_the_discovery"
+      ]
+    },
+    {
+      "id": "M-OA-LL-82",
+      "description": "a refusal of the discovery leaves the value carried over from the app's view: the app's old value of a refused path is shown up to the limit of the hand-over and stays with a source replaced before it (K-4, P12, RV-OA-LL round 14)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self._carried.keys().isdisjoint(paths):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s28_the_discovery_refuses_a_path_it_never_answered",
+        "tests/test_oa_on2_handover_limits.py::test_oa_on_2_s19_carried_values_go_once_the_new_source_read_them",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s23_a_carried_value_ends_with_the_first_refusal"
+      ]
+    },
+    {
+      "id": "M-OA-LL-83",
+      "description": "a query of the discovery is not judged for a wave: a 404 wave of described paths in a run that found other paths refuses them for a day (X150, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        judged, _kind = without_waves(answered, _held(answered, held))\n",
+      "replace": "        judged = answered\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-LL-84",
+      "description": "the leaves of a run are not judged together for a wave: after a power cut each query holds fewer than three described paths, so a wave over the whole run refuses them for a day (X150, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "    queries = [every] if _wave(every, held) is not None else result.leaf_answers\n",
+      "replace": "    queries = result.leaf_answers\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s32_a_wave_of_404_after_the_first_run_refuses_no_known_path"
+      ]
+    },
+    {
+      "id": "M-OA-LL-85",
+      "description": "the paths of a wave in the discovery do not wait as doubtful: they are judged by no later cycle with answers (0f Nr. 33, RV-OA-LL round 15 W-1)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._doubt(app_paths(waved))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s31_a_wave_of_404_in_the_discovery_refuses_nothing",
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s33_a_wave_over_the_queries_of_a_run_refuses_nothing"
+      ]
+    },
+    {
+      "id": "M-OA-LL-86",
+      "description": "TOR-Z2 (INV-36): the probe of the fault sources after the discovery asks without a purpose (unclassified, held back in the levels low and critical)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                with request_purpose(Purpose.POLL_SETTINGS):  # INV-36: /notifications\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-87",
+      "description": "TOR-Z2 (INV-36): the later read of the fault sources asks without a purpose (unclassified)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(Purpose.POLL_SETTINGS):\n            await super()._async_read_fault_candidates(snapshots)\n",
+      "replace": "        if True:\n            await super()._async_read_fault_candidates(snapshots)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88",
+      "description": "TOR-Z2 (INV-36, P93): the search for a setpoint after a change of the mode asks without a purpose (unclassified)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        with request_purpose(SETPOINT_SEARCH):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-1",
+      "description": "TOR-Z3 (INV-36, P93, 0f Nr. 42): the search for a setpoint after a change of the mode asks again as the new check after a refusal (probe_recovery, its own spacing of 30 minutes in critical) instead of as a reading of the settings",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "SETPOINT_SEARCH: Final = Purpose.POLL_SETTINGS\n",
+      "replace": "SETPOINT_SEARCH: Final = Purpose.PROBE_RECOVERY\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-2",
+      "description": "TOR-Z4 (W-1 of RV-Z3): a side reading without a mark (the setpoint search, the read of the fault sources) sets the slot of the marked readings again (marked_reading, as last_reading), so it takes the slot of the cycle; in critical the next cycle waits up to an hour",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                if ticket.reading is not None:\n                    state.marked_reading[purpose] = now\n                    state.reading_marks[purpose] = ticket.reading\n",
+      "replace": "                state.marked_reading[purpose] = now\n                state.reading_marks[purpose] = ticket.reading\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle",
+        "tests/test_request_gate.py::test_oa_tor_z4_side_readings_cost_at_most_one_request_an_hour",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z4_a_side_reading_takes_not_the_slot_of_the_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-3",
+      "description": "TOR-Z5 (RV-Z4 F-1): the gateway pause stamps the last 429 directly again, without the fall of an old step, so a gateway 429 after a quiet day revives the step of the access pause (600 s instead of 300 s)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        state.pause_until = max(state.pause_until or until, until)\n        self._rate_limited(now)\n",
+      "replace": "        state.pause_until = max(state.pause_until or until, until)\n        self._last_rate_limit = now\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[gateway]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-4",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the gate counts every 429 for the step of the access pause, a burst 429 too (it pauses nothing)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        elif facts.pause == \"burst\":\n            if ticket is not None and ticket.sends == 1:\n",
+      "replace": "        elif facts.pause == \"burst\":\n            self._rate_limited(now)\n            if ticket is not None and ticket.sends == 1:\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-5",
+      "description": "TOR-Z5 (RV-Z4 F-1b): the reference model counts every 429 for the step of the access pause, a burst-429 too",
+      "file": "tests/models/budget_model.py",
+      "search": "            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n            self._rate_limited(now)\n",
+      "replace": "            self._rate_limited(now)\n            if reading is not None and reading.broken_rules() == {\"burst\"}:\n                return  # burst-429: the client repeats once, no pause\n",
+      "killers": [
+        "tests/models/test_budget_model.py::test_only_a_429_that_pauses_counts_for_the_step[burst]"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-6",
+      "description": "TOR-Z5 (RV-Z4 F-2): the model check keeps its own time after a burst wait of the gate, so gate and reference decide a reading at the edge of the window at different times",
+      "file": "tests/models/budget_machine.py",
+      "search": "        self.now = self.now if decision.at is None else decision.at\n",
+      "replace": "",
+      "killers": [
+        "tests/test_request_gate_budget.py::test_gate_budget_one_time_after_a_burst_wait"
+      ]
+    },
+    {
+      "id": "M-OA-LL-88-7",
+      "description": "TOR-Z5 F-3: the gate checks a request before its burst wait (as before), so a request without a mark asked just before the end of its reading window goes out after it as a new reading without its spacing",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n                # Something may have changed while the request waited in line\n                # or for the burst bucket: the check, the burst tokens and the\n                # stamp of the reading have the time it goes out (TOR-Z5\n                # F-3: a request checked before a burst wait went out after\n                # its reading window as a new reading without its spacing).\n                self._check(state, ticket)\n",
+      "replace": "                self._check(state, ticket)\n                tokens = 0\n                if not ticket.platform:\n                    tokens = await self._wait_for_burst(state, ticket.size)\n",
+      "killers": [
+        "tests/test_request_gate.py::test_oa_tor_z5_a_request_is_checked_after_its_burst_wait",
+        "tests/test_request_gate_budget.py::test_gate_budget_checks_a_request_after_its_burst_wait"
+      ]
+    },
+    {
+      "id": "M-OA-LL-89",
+      "description": "TOR-Z2 (INV-36, P93): a setpoint search the gate held back counts as a failed reading (request_failed) and asks no more",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                    except RequestDeferred:\n                        continue  # held back, not sent: the next wait asks again\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t1_a_held_back_setpoint_search_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-90",
+      "description": "TOR-Z2 (INV-36): a probe of the fault sources the gate held back logs the warning of a failed discovery of the fault sources",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                if not isinstance(err, RequestDeferred):  # held back: no failure\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-91",
+      "description": "TOR-Z2 (INV-36, X55): fault sources whose probe the gate held back no longer wait for a later read",
+      "file": "custom_components/bosch_buderus_heating/cloud_results.py",
+      "search": "    if isinstance(error, RequestDeferred):\n        return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t2_a_held_back_fault_probe_warns_not_and_reads_later",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t3_held_back_by_the_spacing_of_critical_is_no_failure",
+        "tests/test_open_web_api_read_cycle.py::test_tor_z2_t4_held_back_by_the_level_exhausted_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-92",
+      "description": "RV-OA-LL round 17 W-1 (0f Nr. 27, 31; X150): a path the discovery left in doubt (a wave) shows the stored description as a find, not the value carried over from the app's view, and beyond one validity from the beginning of the doubt",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        for path in (self._doubtful.keys() - self._cloud_answered) & data.keys():\n",
+      "replace": "        for path in ():\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-93",
+      "description": "RV-OA-LL round 16 (0f Nr. 31): the doubt about a path belongs to one source: the next source of the binding takes the stored description for a find",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._doubtful = self.hass.data.setdefault(DOUBTFUL, {}).setdefault(\n            gateway.gateway_id, {}\n        )\n",
+      "replace": "        self._doubtful = {}\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-94",
+      "description": "RV-OA-LL round 16 (spin guard): a publication whose next change is the one the expiry timer looks at wakes the timer (every local reading woke it)",
+      "file": "custom_components/bosch_buderus_heating/local_polling/service.py",
+      "search": "        if self._next_change + RENEW_MARGIN < self._expiry_at:\n",
+      "replace": "        if self._next_change < self._expiry_at:\n",
+      "killers": [
+        "tests/test_local_access_robustness.py::test_a_publication_without_an_earlier_change_lets_the_timer_sleep"
+      ]
+    },
+    {
+      "id": "M-OA-LL-95",
+      "description": "RV-OA-LL round 17 W-1 (K-4 chain): the second source of the binding does not take over the values the first still carried over: after a cloud change in a wave the entities of the app's view have a gap until the own readings answer",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if chained:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s35_the_next_source_takes_the_carried_values_on"
+      ]
+    },
+    {
+      "id": "M-OA-LL-96",
+      "description": "RV-OA-LL round 17 W-1 (X150): a path in doubt holds no value: after a cloud change in a wave its entity is unavailable until its own reading answers",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if _shows_value(held.resource) and not self._expired(held, now):\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-97",
+      "description": "RV-OA-LL round 17 W-1 (0f Nr. 27): a path in doubt holds its value beyond its validity: the app's value of a reading the Open Web API refuses stays until the refusal of its own reading",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if _shows_value(held.resource) and not self._expired(held, now):\n",
+      "replace": "        if _shows_value(held.resource):\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-98",
+      "description": "RV-OA-LL round 17 W-1 (X150): a read in vain of a path in doubt ends the value carried over from the app's view: a gap at the start of the source in a wave",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if path not in self._doubtful or not _shows_value(carried.resource):\n",
+      "replace": "        if True:\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-99",
+      "description": "RV-OA-LL round 17 W-1: a value of the energy collections (a list of values) is no value to hold in a wave: the counters have a gap after a cloud change in a wave",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    return holds_value(resource) or bool(resource.has_values and resource.values)\n",
+      "replace": "    return holds_value(resource)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s34_a_path_in_doubt_holds_its_value_one_validity",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s22_a_wave_at_the_cloud_change_leaves_no_new_gap"
+      ]
+    },
+    {
+      "id": "M-OA-LL-100",
+      "description": "RV-OA-LL round 17 W-1: a value held in doubt counts as an answer of its own reading and ends the doubt: the app's value shows beyond one validity",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                    self._cloud_answered.add(path)\n                    # The doubt ends with an answer of its own reading (not\n                    # with a value held in it, _held_in_doubt).\n                    self._doubtful.pop(path, None)\n",
+      "replace": "                    self._cloud_answered.add(path)\n                self._doubtful.pop(path, None)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s21_a_paired_reading_in_a_wave_holds_the_app_value_one_validity"
+      ]
+    },
+    {
+      "id": "M-OA-LL-101",
+      "description": "OA-ON-3 finding R12(a) (0f Nr. 32, 33): the overshoot of the heat sources does not name the supply temperature it is made from: a registered one loses its object after a reload once the sensor of the path is deleted",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    MADE_FROM = (_SUPPLY, _CIRCUIT_SUPPLY)\n",
+      "replace": "    MADE_FROM = (_CIRCUIT_SUPPLY,)\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input",
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-102",
+      "description": "RV-OA-LL round 17 hint H: a change from the app's view keeps the doubt of an earlier source of the Open Web API: its old beginning ends the hold of a new wave at once",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                self._doubtful.clear()\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_ll_s35_the_next_source_takes_the_carried_values_on"
+      ]
+    },
+    {
+      "id": "M-OA-LL-103",
+      "description": "RV-OA-LL round 18 F-1 (0f Nr. 27, K-4): a hand-over passes no confirmation of the faults on: the fault entities of the next source are unavailable until its first read of the faults",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "            if confirmed is not None:\n                handed[self._store.key] = confirmed\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source",
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-104",
+      "description": "RV-OA-LL round 18 F-1: the next source does not hold the confirmation a hand-over passed on",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "            self._confirmed_at, self._hold = confirmed, True\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source",
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-105",
+      "description": "RV-OA-LL round 18 F-1: a held state of the faults does not count as a supported source: the event of the notifications is unavailable until the first read of the faults",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        return bool(self._supported_active_paths()) or self.held\n",
+      "replace": "        return bool(self._supported_active_paths())\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-106",
+      "description": "RV-OA-LL round 18 F-2 (X150): a wave in the first discovery leaves nothing open: its folders and parts stay hidden until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if self.completed_at() is None or not any(\n            item.startswith(WAVE_RUNS_PREFIX) for item in done\n        ):\n            return ()\n",
+      "replace": "        if True:\n            return ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-107",
+      "description": "RV-OA-LL round 19 W-1 (E-U5, 0f Nr. 42): the continuation after a wave asks with the purpose of a recovery probe: in critical it takes the slot of the probe of the pause (one request per half hour) instead of waiting",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "            self._gateway_id, list(paths), purpose=Purpose.DISCOVERY, subset=subset\n",
+      "replace": "            self._gateway_id,\n            list(paths),\n            purpose=Purpose.PROBE_RECOVERY\n            if self.completed_at() is not None\n            else Purpose.DISCOVERY,\n            subset=subset,\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s42_in_critical_the_continuation_waits_for_the_probe_slot",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-108",
+      "description": "RV-OA-LL round 18 F-2: a wave that does not end leaves its parts open in every run (no bound)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        waves = _Waves(self._held(), runs < MAX_WAVE_RUNS)\n",
+      "replace": "        waves = _Waves(self._held(), True)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-109",
+      "description": "RV-OA-LL round 18 F-2: a folder of IDs refused in a wave counts as empty: the circuits and heat sources behind it stay hidden until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "                if waved.intersection(paths):\n                    opened.add(name)  # no IDs taken from a wave\n                    continue\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-110",
+      "description": "RV-OA-LL round 18 F-2: a part with a leaf refused in a wave is marked as done",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if parts:\n            done[:] = [item for item in done if item not in parts]\n",
+      "replace": "        if False:\n            done[:] = [item for item in done if item not in parts]\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-111",
+      "description": "RV-OA-LL round 18 F-2: a run of the search of missing parts marks the discovery complete anew (its week starts again)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if continuing:\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded"
+      ]
+    },
+    {
+      "id": "M-OA-LL-112",
+      "description": "RV-OA-LL round 18 F-2: the source does not expect the paths a wave left open: no search of missing parts asks them",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            **{path: Resource(path=path) for path in opened},\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-113",
+      "description": "RV-OA-LL round 18 F-2: a run of the search of missing parts does not count the plan again: the plan stays without the heat source it found",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._note_discovery_refusals(result)\n        offers = self.view_capabilities.gateway.offers\n",
+      "replace": "        self._note_discovery_refusals(result)\n        if options.get(\"rediscovery\"):\n            return dict(result.found)\n        offers = self.view_capabilities.gateway.offers\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-114",
+      "description": "RV-OA-LL round 18 F-2: a run without a find counts the plan again: a new start of the source after every new start while parts are open",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.state == \"complete\" and result.found:\n",
+      "replace": "        if result.state == \"complete\":\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-115",
+      "description": "RV-OA-LL round 18 F-2: the discovery of the Open Web API gets no described paths: it sees no wave and its refusals hide the paths until the weekly discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            held=lambda: inventory.resources(gateway_id),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week",
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway"
+      ]
+    },
+    {
+      "id": "M-OA-LL-116",
+      "description": "RV-OA-LL round 18 (one source): the paths the dew point is made from are not read: a registered dew point loses its object after a reload once the sensors of its paths are deleted",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "        *DEW_POINT_MADE_FROM,\n",
+      "replace": "",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-117",
+      "description": "RV-OA-LL round 18 (one source): the solar state names no path it is made from",
+      "file": "custom_components/bosch_buderus_heating/derived_air_solar.py",
+      "search": "    MADE_FROM = (SOLAR_CIRCUIT,)\n",
+      "replace": "    MADE_FROM = ()\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-118",
+      "description": "RV-OA-LL round 18 (one source): the run time per start names no path it is made from",
+      "file": "custom_components/bosch_buderus_heating/derived_sensors.py",
+      "search": "    MADE_FROM = (_HEAT_SOURCE, _HEAT_SOURCE_STARTS)\n",
+      "replace": "    MADE_FROM = ()\n",
+      "killers": [
+        "tests/test_derived_values.py::test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names"
+      ]
+    },
+    {
+      "id": "M-OA-LL-119",
+      "description": "RV-OA-LL round 18 F-2 (REFUSAL_RETRY): a search of missing parts asks the paths the source refused again (three more series of 404 within the hour)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        refused = self._refused() if continuing else ()\n",
+      "replace": "        refused = ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-120",
+      "description": "RV-OA-LL round 18 F-2: the first run leaves the refused paths out as well: a find no longer takes a refusal back",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        refused = self._refused() if continuing else ()\n",
+      "replace": "        refused = self._refused()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-121",
+      "description": "RV-OA-LL round 18 F-2: the open paths name refused leaves: the source expects them and searches them again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        ids, refused = self.ids(), self._refused()\n",
+      "replace": "        ids, refused = self.ids(), ()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-123",
+      "description": "RV-OA-LL round 18 F-2: the discovery does not know the refused paths: its search of missing parts asks them again",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            refused=lambda: inventory.refused(gateway_id).keys(),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_wiring.py::test_oa_5a_s18_the_connection_builds_the_discovery_of_a_gateway",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s16_a_new_source_holds_refused_paths_from_its_first_cycle"
+      ]
+    },
+    {
+      "id": "M-OA-LL-124",
+      "description": "RV-OA-LL round 18 F-2: a single query without data in a run that answered keeps its part open: every change of a plant with such a part searches it again and warns of missing parts",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        if _wave(every, self.held) is None:\n            return set()\n",
+      "replace": "        if not any(_wave(answered, self.held) for answered in answers):\n            return set()\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s39_a_query_without_data_in_an_answering_run_leaves_nothing_open"
+      ]
+    },
+    {
+      "id": "M-OA-LL-125",
+      "description": "RV-OA-LL round 19 (a): a 404 of the list of the faults in a wave is an explicit answer: it ends the held state of the faults (the fault entities are unavailable for a moment at a cloud change in a wave)",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer",
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-126",
+      "description": "RV-OA-LL round 19 (a): the cycle gives the faults no described paths: it sees no wave and the 404 of the list of the faults ends the held state",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        self.faults.record_results(cycle_results, held=self.resources)\n",
+      "replace": "        self.faults.record_results(cycle_results)\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s25_the_fault_entities_keep_their_state_at_a_new_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-127",
+      "description": "RV-OA-LL round 19 H-4 (M-RV19-5): a hand-over passes also a state an explicit answer ended: the next source holds it up to its validity",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "                self._confirmed_at if self._has_valid_state or self.held else None\n",
+      "replace": "                self._confirmed_at\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source"
+      ]
+    },
+    {
+      "id": "M-OA-LL-128",
+      "description": "RV-OA-LL round 19 (c): the warning of the search counts the parts a wave left open as previously known (they were never read)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if opened:\n            recovery.plan(\n",
+      "replace": "        if False:\n            recovery.plan(\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_on_4_s24_a_wave_in_the_first_discovery_hides_no_path_for_a_week"
+      ]
+    },
+    {
+      "id": "M-OA-LL-129",
+      "description": "RV-OA-LL round 19 W-1: a continuation is run like a first run: it marks the discovery complete anew, notes a search and asks the refused paths again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "            await self._run(done, result, continuing=finished is not None)\n",
+      "replace": "            await self._run(done, result, continuing=False)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s36_a_wave_in_the_first_run_leaves_its_parts_open_bounded",
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s38_a_search_of_missing_parts_leaves_refused_paths_out"
+      ]
+    },
+    {
+      "id": "M-OA-LL-130",
+      "description": "RV-OA-LL round 19 (a): only a state already held counts for the wave of the faults: a state confirmed by the last read ends with the 404 of the list of the faults in a wave",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "        if self.held:\n            results = without_waves(results, held)[0]\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer"
+      ]
+    },
+    {
+      "id": "M-OA-LL-131",
+      "description": "RV-OA-LL round 19 (test_p86_icom_handover_outage): the confirmation a hand-over passed stays for every later source of the gateway, also one after a new start: it shows a state from before the start (and announces its faults) before the cloud answered",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        confirmed = self._hass.data.get(_HANDED, {}).pop(self._store.key, None)\n",
+      "replace": "        confirmed = self._hass.data.get(_HANDED, {}).get(self._store.key)\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source",
+        "tests/test_p86_icom_handover_outage.py::test_a_restart_in_the_hand_over_announces_a_fault_once"
+      ]
+    },
+    {
+      "id": "M-OA-LL-132",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-1): a hand-over leaves the confirmation of an earlier hand-over that was never loaded in place: after an explicit answer ended the state, the next source still holds it",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "            handed.pop(self._store.key, None)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s43_a_confirmation_never_loaded_ends_with_the_state"
+      ]
+    },
+    {
+      "id": "M-OA-LL-133",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-2): a hand-over passes only a state its own read confirmed: a source that holds a state taken over passes nothing on (the chain of K-4 breaks)",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "                self._confirmed_at if self._has_valid_state or self.held else None\n",
+      "replace": "                self._confirmed_at if self._has_valid_state else None\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s44_a_held_state_goes_on_along_a_chain_of_sources"
+      ]
+    },
+    {
+      "id": "M-OA-LL-134",
+      "description": "RV-OA-LL round 20 A-1 (M-RV20-3): the wave rule of the faults applies also without a state to hold: a 404 of the list of the faults of a source without a state is no explicit answer any more",
+      "file": "custom_components/bosch_buderus_heating/faults.py",
+      "search": "        if self._has_valid_state or self.held:\n            results = without_waves(results, held)[0]\n",
+      "replace": "        if True:\n            results = without_waves(results, held)[0]\n",
+      "killers": [
+        "tests/test_faults.py::test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer"
+      ]
+    },
+    {
+      "id": "M-OA-LL-135",
+      "description": "RV-OA-LL round 20 W-2 (OA-P-21): a new start of Home Assistant in a run leaves the old request gates in the harness; each keeps its book and the copies of its store alive over the week",
+      "file": "tests/helpers/oa_ll_runs.py",
+      "search": "    harness.retire_gates()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s46_a_new_start_keeps_no_old_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-136",
+      "description": "RV-OA-LL round 20 W-2 (INV-36): the requests without a purpose of the gates of earlier runs of Home Assistant are lost at a new start; the check of P6 no longer sees them",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        return self._retired_unclassified + sum(\n",
+      "replace": "        return 0 * self._retired_unclassified + sum(\n",
+      "killers": [
+        "tests/test_open_web_api_long_run_tools.py::test_oa_ll_s46_a_new_start_keeps_no_old_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-137",
+      "description": "RV-OA-LL round 20 H-R20-1: a search the request gate held back counts as an attempt (it uses a step of the schedule; after a day in level critical or low the search gives up)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except RequestDeferred:\n            recovery.hold(now_monotonic)  # not sent: no attempt (H-R20-1)\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step",
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-138",
+      "description": "RV-OA-LL round 20 H-R20-1: a search the request gate held back counts as a search without an answer (after MAX_RECOVERY_POSTPONEMENTS, about two hours, the search gives up)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            recovery.hold(now_monotonic)  # not sent: no attempt (H-R20-1)\n",
+      "replace": "            recovery.postpone(now_monotonic)\n",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step",
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-139",
+      "description": "RV-OA-LL round 20 H-R20-1: the schedule of the search runs on while the gate holds it back: after the release every step is due at once",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        if self.state == \"pending\":\n            self._started += due - last\n",
+      "replace": "",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-140",
+      "description": "RV-OA-LL round 20 H-R20-1: a held search asks the gate again in every cycle instead of after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        due = max(last, now) + MIN_RECOVERY_GAP_SECONDS\n",
+      "replace": "        due = max(last, now)\n",
+      "killers": [
+        "tests/test_discovery_recovery.py::test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step"
+      ]
+    },
+    {
+      "id": "M-OA-LL-141",
+      "description": "RV-OA-LL round 20 H-R20-1: a search drops what its run found before the gate held it back (level low: the core parts stay missing until the next discovery)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if result.state == \"deferred\" and not (\n            options.get(\"rediscovery\") and result.found\n        ):\n",
+      "replace": "        if result.state == \"deferred\":\n",
+      "killers": [
+        "tests/test_oa_on4_acceptance.py::test_oa_ll_s47_a_search_the_gate_holds_back_waits_for_it_a_day"
+      ]
+    },
+    {
+      "id": "M-OA-LL-142",
+      "description": "RV-OA-LL round 21 A-1: a request the gate holds back ends the leaves before the parts refused in a wave are opened again (the core parts of a run in level low count as done)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/discovery.py",
+      "search": "        finally:\n            # Also when the gate holds the rest back (RV-OA-LL round 21 A-1).\n            self._open_after_wave(done, pending, result, waves)\n",
+      "replace": "        except RequestDeferred:\n            raise\n        self._open_after_wave(done, pending, result, waves)\n",
+      "killers": [
+        "tests/test_open_web_api_discovery.py::test_oa_ll_s49_a_wave_and_a_held_back_rest_leave_the_core_parts_open"
+      ]
+    },
+    {
+      "id": "M-OA-LL-143",
+      "description": "RV-OA-LL round 21 point 8 (1): a discovery the gate holds back fails like an error (cycle_failure, failed cycle, an attempt)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except RequestDeferred as err:\n            raise DiscoveryHeld(\"A request gate held the discovery back\") from err\n",
+      "replace": "",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it",
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate",
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
+    },
+    {
+      "id": "M-OA-LL-144",
+      "description": "RV-OA-LL round 21 point 8 (2): a firmware discovery the gate holds back counts as an attempt",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        self.attempts -= 1\n        self.due, self.result = now + gap, \"deferred\"\n",
+      "replace": "        self.due, self.result = now + gap, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-145",
+      "description": "RV-OA-LL round 21 point 8 (2): a held firmware discovery asks the gate in every cycle instead of after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        self.due, self.result = now + gap, \"deferred\"\n",
+      "replace": "        self.due, self.result = now, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-146",
+      "description": "RV-OA-LL round 21 point 8 (3): after a hold the firmware discovery starts anew instead of going on with the run it began",
+      "file": "custom_components/bosch_buderus_heating/firmware_watch.py",
+      "search": "        return self.result is None\n",
+      "replace": "        return True\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-147",
+      "description": "RV-OA-LL round 21 point 8 (1): a held firmware discovery counts as a failed cycle",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        except DiscoveryHeld:\n            watch.hold(",
+      "replace": "        except DiscoveryHeld:\n            self._discovery_cycle_failed = True\n            watch.hold(",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s50_a_firmware_discovery_the_gate_holds_back_waits_for_it"
+      ]
+    },
+    {
+      "id": "M-OA-LL-148",
+      "description": "RV-OA-LL round 21 point 8 (2): the discovery after an inventory start counts a hold as an attempt",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        self.attempts -= 1\n        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "replace": "        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-149",
+      "description": "RV-OA-LL round 21 point 8 (2): after a hold the discovery after an inventory start waits for the step of the schedule (up to a day), not the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/discovery_inventory.py",
+      "search": "        self.due, self.result = now + MIN_RECOVERY_GAP_SECONDS, \"deferred\"\n",
+      "replace": "        self.failed(now)\n        self.result = \"deferred\"\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s51_the_discovery_after_an_inventory_start_follows_the_gate"
+      ]
+    },
+    {
+      "id": "M-OA-LL-150",
+      "description": "RV-OA-LL round 21 point 8 (2): a rescan the gate holds back is dropped instead of asking again after the minimum gap",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            self._rescan_due = monotonic() + MIN_RECOVERY_GAP_SECONDS\n",
+      "replace": "            self._rescan_due = None\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
+    },
+    {
+      "id": "M-OA-LL-151",
+      "description": "RV-OA-LL round 21 point 8 (3): after a hold the rescan starts anew instead of going on with the run it began",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        fresh = self.rescan_result != \"deferred\"  # goes on after a hold\n",
+      "replace": "        fresh = True\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s52_a_rescan_the_gate_holds_back_is_deferred"
+      ]
+    },
+    {
+      "id": "M-OA-LL-152",
+      "description": "RV-OA-LL round 21 point 8 (coordinator decision): a program search the gate holds back counts as a failed search (the waits grow up to a day)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                self._program_search_failures += not held\n",
+      "replace": "                self._program_search_failures += 1\n",
+      "killers": [
+        "tests/test_rrc_program_management.py::test_oa_ll_s53_a_program_search_the_gate_holds_back_is_no_failure"
+      ]
+    },
+    {
+      "id": "M-OA-LL-153",
+      "description": "RV-OA-LL round 21 A-N22-1: a discovery the gate holds back takes the place of the reads of its cycle (every 5 minutes a cycle without reads)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "                        with suppress(DiscoveryHeld):\n                            snapshots, discovery_cycle = await discover(), True\n",
+      "replace": "                        discovery_cycle = True\n                        try:\n                            snapshots = await discover()\n                        except DiscoveryHeld:\n                            snapshots = dict(self.data or {})\n",
+      "killers": [
+        "tests/test_firmware_watch.py::test_oa_ll_s54_a_held_discovery_leaves_its_cycle_to_the_reads"
+      ]
+    }
+  ]
+}

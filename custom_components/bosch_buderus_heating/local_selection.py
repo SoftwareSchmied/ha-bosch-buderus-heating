@@ -50,6 +50,7 @@ from .observations import (
     missing_sensor_marker,
     pair_for_path,
 )
+from .read_plan import PairedReads
 
 if TYPE_CHECKING:
     from .configuration import ConfigurationSnapshot
@@ -95,6 +96,10 @@ def _in_scope(path: str, scope: str) -> bool:
 
 class LocalSelection:
     """Per-target view: local preferred for eligible readings, cloud otherwise."""
+
+    # How the cloud of the target reads its copy of a paired reading (set by
+    # the coordinator from its read plan, Plan 3.9).
+    paired_reads: PairedReads = PairedReads.SLOWER
 
     def __init__(self, runtime: ConnectionRuntime, target_id: str) -> None:
         self._runtime = runtime
@@ -219,6 +224,42 @@ class LocalSelection:
     def has_local_access(self) -> bool:
         """An enabled local binding exists for this target."""
         return bool(self._local_bindings())
+
+    def offered_paths(self) -> frozenset[str] | None:
+        """B2 (plan 3.9, OA-5a-N4): the paired readings the local access of
+        this target gives by its inventory, not by what it shows now: every
+        reading its source reads in time, by the interval it measured between
+        its last two answers (at most its period and the grace before late,
+        so the value stays shown between two reads; it stays known during an
+        outage), less those the gateway answers as missing; a stand-in
+        counts for its cloud path (X41). A reading read less often is shown
+        from the cloud part of the time and read there (RV-OA-5a-N4 W-1: the
+        plan would count too few). None while no local source of the target
+        has published its inventory."""
+        from .local_polling.inventory import NOT_FOUND_PROBLEMS, late_after
+
+        known: set[str] = set()
+        published = False
+        for binding_id in self._local_bindings():
+            state = self._runtime.local_state(binding_id)
+            if state is None or not state.resources:
+                continue  # nothing known yet (before the first schedule)
+            published = True
+            known.update(
+                view.request.path
+                for view in state.resources
+                if view.problem not in NOT_FOUND_PROBLEMS
+                and view.actual_interval_seconds is not None
+                and view.target_interval_seconds is not None
+                and view.actual_interval_seconds
+                <= late_after(view.target_interval_seconds)
+            )
+        if not published:
+            return None
+        known.update(
+            cloud for cloud, local in LOCAL_STAND_INS.items() if local in known
+        )
+        return frozenset(path for path in known if eligible_path(path))
 
     def local_only(self, path: str, cloud: ResourceSnapshot) -> ResourceSnapshot | None:
         """The current local reading alone, independent of the option.
@@ -631,6 +672,10 @@ class LocalSelection:
         return self._cached("enabled", self._compute_enabled)
 
     def _compute_enabled(self) -> bool:
+        # Plan 3.9: a cloud that skips its copy of a paired reading while the
+        # local one is valid shows the local one, whatever the option says.
+        if self.paired_reads is PairedReads.SKIP_WHILE_LOCAL:
+            return True
         return local_values_enabled(self._runtime.snapshot, self._target_id)
 
     def uses_local(
@@ -1384,8 +1429,7 @@ def paired_cloud_interval(
     """
     if not _paired_reading(path):
         return None  # most readings: before the imports, asked every period
-    from .const import PollingProfile
-    from .coordinator import POLL_INTERVALS, POLL_INTERVALS_CLOUD_FRIENDLY
+    from .read_plan import app_read_plan
     from .resource_catalog import PollGroup
 
     options = options if options is not None else snapshot.to_options()
@@ -1408,12 +1452,7 @@ def paired_cloud_interval(
         known, interval = scheduled(key, path) if scheduled else (False, None)
         if not known:
             profile = connection_options[binding.connection_id].get("polling_profile")
-            table = (
-                POLL_INTERVALS_CLOUD_FRIENDLY
-                if profile == PollingProfile.CLOUD_FRIENDLY
-                else POLL_INTERVALS
-            )
-            interval = table[PollGroup.FAST]
+            interval = app_read_plan(profile).intervals[PollGroup.FAST]
         if interval is not None:
             intervals.append(int(interval.total_seconds()))
     return min(intervals, default=None)

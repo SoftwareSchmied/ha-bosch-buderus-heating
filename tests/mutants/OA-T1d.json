@@ -1,0 +1,861 @@
+{
+  "package": "OA-T1d",
+  "note": "Mutants of OA-T1d (harness follow-up before G-W5: RV-W5 W-2, RV-OA-11a W-1 and round 2, RV-OA-MOD4 K-2, RV-OA-5a-N3 K-d and round 2, task 11 of the coordinator). M-OA-T1d-1 and 2 the stand-ins of real entities after a reload or a new start (settle, P10), 3 and 4 P1 with a hand-over (8C-c) and with the slow local scan, 5 to 9 the waits of a write in test time (the harness, the bridge, the product's wait the harness replaces), 10 the store of the local pauses per harness, 11 to 14 the recordings on the test clock and date (hourly run, date, start after the time change, a step waits for a run in flight), 15 the typed heat demand of the stub, 16 and 17 a premature outage line (P7 and the product), 18 the matrix with the source on, 19 the counters the simulator takes from the app plant, 20 the downgrade in the old code job of CI, 21 to 23 the local scheduler on the test clock (a step waits for a loop not parked and for a read, the wait on the test clock; OA-T1d-N0); 24 to 32 and 102 of RV-OA-T1d (OA-T1d-N1): a read waiting on the test clock, the kinds of the findings with the source on, the value that loses its source, the gaps of the hand-over, the states between two steps, the wait for the readings after a reload; 33 and 34 the bridge that fires each timer at its test time (ordered); 35 and 36 a loop of the local scheduler woken by the clock or its event is at work at once; 37 a coordinator refreshes on the whole second of the test time; 38 a local single entity may lose its source when the local access goes; 39 and 40 a row the local access of the end mode feeds (its path read) keeps its value when the last cloud goes (OA-T1d-N2, N3); 41 and 42 the kinds of a lost value cover their entity only; 43 a pair with the local source stays with the local access of the end mode, 44 a repeated wake at once waits on the test clock (OA-T1d-N4); 45 a loop parked for wakes at once in clock states in a row fails the test, 46 a real wait starts that count anew, 47 the count of wakes at once starts anew once the clock moved (OA-T1d-N5); 48 a clock state without parking starts the count of the spin guard anew, 49 a loop that asks for too little time in its last waits fails the test, 50 a parked wake at once ends within its step, 51 and 52 the units of the local test plant, 53 settle with each timer at its test time, 54 P10a with the rows calculated from paths read later (OA-T1d-N6); 55 the resolver mock of the test plugin keeps the Home Assistant of each test, 56 recordings.sensor keeps the first harness of a worker (OA-T1d-N7). Applied only to a private copy, never to the repository; a pattern that is not found exactly once aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-T1d-1",
+      "description": "settle ends while stand-ins of entities that were real before are still there (RV-OA-11a W-1)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if not placeholders and not stood_in:\n",
+      "replace": "                if not placeholders:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-2",
+      "description": "P10 takes a stand-in without a source of a real entity as back",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if placeholders := _placeholders(register) + _stood_in(register, reference):\n",
+      "replace": "        if placeholders := _placeholders(register):\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_stand_in_of_a_real_entity_is_not_back_after_a_restart"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-3",
+      "description": "P1 counts a local single entity handed over with its entity ID (8C-c) as gone",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    moved = handed_over(e.before, e.after)\n",
+      "replace": "    moved: dict[Any, Any] = {}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_local_single_entity_handed_over_keeps_its_row"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-4",
+      "description": "P1 counts a local single entity of a path first read while the change ran as new",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if _local_path(key[1]) not in e.scanned\n",
+      "replace": "            if True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_local_single_entity_of_the_slow_scan_is_no_new_row"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-5",
+      "description": "ModeHarness.write takes a wait in real time for a refused call",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        except RealWaitError:\n            # A wait in real time is a fault of the test set-up, not a\n            # refused call (RV-OA-5a-N3 K-d).\n            raise\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_write_waits_in_test_time_and_home_assistant_follows"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-6",
+      "description": "Home Assistant time does not follow the clock after a write (the gap grows per change)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        # (SteadyClock.sleep): Home Assistant's time follows (RV-OA-5a-N3 K-d).\n        await self.bridge.follow()\n",
+      "replace": "        # (SteadyClock.sleep): Home Assistant's time follows (RV-OA-5a-N3 K-d).\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_write_waits_in_test_time_and_home_assistant_follows"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-7",
+      "description": "LoopBridge.follow fires the time change but does not add the moved time",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "        self.elapsed += moved\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_write_waits_in_test_time_and_home_assistant_follows"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-8",
+      "description": "the harness leaves the read-back wait of the write ways in real time",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(_attribute(writes, \"_read_back_wait\", self.clock.sleep))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_write_waits_in_test_time_and_home_assistant_follows"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-9",
+      "description": "the write ways wait for their read-backs with asyncio.sleep directly again (around the wait the harness replaces)",
+      "file": "custom_components/bosch_buderus_heating/writes.py",
+      "search": "        await (_read_back_wait if self._sleep is None else self._sleep)(delay)\n",
+      "replace": "        await (asyncio.sleep if self._sleep is None else self._sleep)(delay)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_write_waits_in_test_time_and_home_assistant_follows"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-10",
+      "description": "the manager of the local pauses ignores the path of its store",
+      "file": "custom_components/bosch_buderus_heating/local_budget.py",
+      "search": "            Path(hass.config.path(\".storage\", BUDGET_KEY)) if path is None else path\n",
+      "replace": "            Path(hass.config.path(\".storage\", BUDGET_KEY))\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_an_outage_reaches_the_entry_and_ends_with_the_return[local]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-11",
+      "description": "the hourly run of the recordings is planned on the real date (Home Assistant tracker)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(\n                _attribute(\n                    recordings_manager,\n                    \"async_track_time_change\",\n                    clocked_time_change(self.clock),\n                )\n            )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date",
+        "tests/test_mode_harness.py::test_oa_t1d_s38_the_hourly_run_of_the_recordings_starts_at_its_minute"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-12",
+      "description": "the recordings manager runs on the real date",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        manager = _RECORDINGS_MANAGER(*args, **{**kwargs, \"now\": self.clock.now})\n",
+      "replace": "        manager = _RECORDINGS_MANAGER(*args, **kwargs)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-13",
+      "description": "the hourly run starts inside the step, before its time change",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            hass.loop.call_soon(action, clock.now())\n",
+      "replace": "            action(clock.now())\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-14",
+      "description": "a step does not wait for a run of the recordings in flight",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        return running > self.clocked.waiting\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_step_waits_for_a_recordings_run_in_flight",
+        "tests/test_mode_harness.py::test_oa_t1d_s11_the_recordings_run_on_the_test_clock_and_date"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-15",
+      "description": "the stub loses the list of texts of the heat demand of the scenario (ON-N5: a number would be refused by the real decoder, so the capture's list stands in)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)\n",
+      "replace": "    typed = None or CAPTURED_TEXTS.get(template)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_heat_demand_answers_as_a_list_of_texts"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-16",
+      "description": "P7 lets an outage line pass whenever it is logged (no earliest time)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            if earliest is None or (logged is not None and logged >= earliest):\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_t1d_s13_an_outage_line_before_its_time_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-17",
+      "description": "an outage logs its error line at the third failure, before outage_error_after",
+      "file": "custom_components/bosch_buderus_heating/refresh_outage.py",
+      "search": "        if self.failures >= self._min_failures and lasted >= self._error_after:\n",
+      "replace": "        if self.failures >= self._min_failures and lasted >= 0:\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_5a_n3_s09_an_outage_may_log_its_error_line_once[none]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-18",
+      "description": "the matrix with the source on runs with the source dark",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                    managed_open_web_api, \"source_offered\", lambda: self.source_on\n",
+      "replace": "                    managed_open_web_api, \"source_offered\", lambda: False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T02-OA-T-02-L-OL]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-19",
+      "description": "the simulator keeps its own counters of a list (working times, energy totals)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if _same_parts(document.get(\"values\"), resource.values):\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s09_after_the_change_to_the_app_every_value_is_back"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-20",
+      "description": "the old code job of CI no longer runs the downgrade",
+      "file": ".github/workflows/ci.yml",
+      "search": "          tests/test_open_web_api_downgrade.py\n",
+      "replace": "",
+      "killers": [
+        "tests/test_workflow_gates.py::test_the_old_code_job_runs_the_downgrade_and_the_legacy_copy"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-21",
+      "description": "a step no longer waits for a loop of the local scheduler that is not parked on the test clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if sum(asleep() for asleep in self.parked.get(service, ())) < len(loops):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-22",
+      "description": "a step no longer waits for a local read in flight",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                not task.done() and task not in self.clocked.sleepers\n",
+      "replace": "                False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-23",
+      "description": "the local scheduler waits on the loop's real time again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        timer = clock.call_later(delay, wake)\n",
+      "replace": "        timer = asyncio.get_running_loop().call_later(delay, wake)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-24",
+      "description": "a local read that waits on the test clock counts as at work",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "not task.done() and task not in self.clocked.sleepers",
+      "replace": "not task.done()",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-26",
+      "description": "P1 no longer sees a value turning into a stand-in without a source (RV-OA-T1d W-4)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        for entity_id in shown & sourceless(e.after)\n",
+      "replace": "        for entity_id in shown & frozenset()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-27",
+      "description": "the entities of a removed cloud may not lose their source",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        _CLOUDS & set(e.start)\n        and not _CLOUDS & set(e.mode)\n",
+      "replace": "        False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-28",
+      "description": "the app's own controls may lose their source also while the app stays",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        \"A\" in e.start\n        and \"A\" not in e.mode\n",
+      "replace": "        True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-29",
+      "description": "the probe gap of the placeholders after the hand-over covers every placeholder (RV-OA-T1d W-1; the gap itself OA-11b settled)",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "    pattern=r\"^no object: sensor\\.heating_(heating_circuit_[2-4]|hot_water_2)_\",\n",
+      "replace": "    pattern=r\"^no object: \",\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-30",
+      "description": "the probe gap of the local single entities at add_app holds for any mode after it (the gap itself OA-11b settled)",
+      "file": "tests/models/test_ha_chaos.py",
+      "search": "    steps=frozenset({\"add_app\"}),\n    ends=frozenset({\"AL\"}),\n    pattern=r\"^gone: .*:local_only:\",\n",
+      "replace": "    steps=frozenset({\"add_app\"}),\n    pattern=r\"^gone: .*:local_only:\",\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_t1d_s19_the_gaps_of_the_hand_over_cover_only_their_findings"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-31",
+      "description": "the run of the states between two steps runs the last step too (RV-OA-T1d W-5)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if between_only and last:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on[T04-OA-T-04-L-O]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-32",
+      "description": "a state between two steps is judged without the mode before the change",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                evidence.start = start\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_state_between_two_steps_keeps_p1_to_p8_with_the_source_on[T08-OA-T-08-AL-O]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-33",
+      "description": "the ordered bridge jumps to the end of a step and fires every due timer there",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "            self._to(max(due, self.elapsed))\n",
+      "replace": "            self._to(end)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s20_the_bridge_fires_each_timer_at_its_test_time"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-34",
+      "description": "a loop timer set late in a run counts its delay from the start of the bridge",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "        return self.elapsed + when - now\n",
+      "replace": "        return when - now\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s20_the_bridge_fires_each_timer_at_its_test_time"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-35",
+      "description": "a loop of the local scheduler the test clock woke counts as parked until it runs again (the step may end in between)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            return not due.done() and not event.is_set()\n",
+      "replace": "            return not event.is_set()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-36",
+      "description": "a loop of the local scheduler its event woke counts as parked until it runs again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            return not due.done() and not event.is_set()\n",
+      "replace": "            return not due.done()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-37",
+      "description": "the ordered bridge counts a coordinator's refresh from the real time again (0 to 1 s off per interval)",
+      "file": "tests/helpers/fake_clock.py",
+      "search": "            return math.floor(self.elapsed) + when - math.floor(now)\n",
+      "replace": "            return self.elapsed + when - now\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s22_a_coordinator_refreshes_on_the_whole_second_of_the_test_time"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-38",
+      "description": "a local single entity that loses its source when the local access goes is a finding again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if \"L\" in e.start and \"L\" not in e.mode and _local_single(e, entity_id):\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-39",
+      "description": "every entity, also one the local access of the end mode feeds, may lose its source once the last cloud goes",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not _fed_locally(e, entity_id)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-40",
+      "description": "a local single entity counts as fed by the local access also when it did not read the path",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if path is not None and path in e.read_locally:\n",
+      "replace": "        if path is not None:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-43",
+      "description": "a pair with the local source counts as fed by the local access only by a local read path again",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if unique_id.endswith(\":source_local\") and \"L\" in e.mode:\n            return True\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s18_a_value_that_loses_its_source_is_a_finding"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-44",
+      "description": "a wake at once of the local scheduler that repeats while the test clock stands still only yields again (the bridge is held for good)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            if count < AT_ONCE_REPEATS:\n",
+      "replace": "            if True:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-45",
+      "description": "a loop of the local scheduler that is parked for a wake at once in clock states in a row no longer fails the test (it would spin in operation)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if streak >= AT_ONCE_SPIN_STEPS:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-46",
+      "description": "a real wait of the local scheduler no longer starts the count of wakes at once anew (a loop that rests after each parking counts as spinning)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            repeats.pop(event, None)\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-47",
+      "description": "the count of wakes at once ignores that the test clock moved (a wake at once after the clock moved is parked; M-RV5-1 of RV-OA-T1d round 5)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            count = count + 1 if at == now else 1\n",
+      "replace": "            count = count + 1\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_the_local_scheduler_waits_on_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-48",
+      "description": "a clock state in which a loop only wakes at once a few times, without parking, no longer starts the count of the spin guard anew (M-RV6-1 of RV-OA-T1d round 6)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                streak = 0  # the clock state before ended without parking\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s24_a_loop_that_keeps_waking_at_once_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-49",
+      "description": "a loop of the local scheduler that asks for too little time in its last waits (0 s and 0.011 s by turns) no longer fails the test",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if len(recent) == WAKE_WINDOW and total[0] * MAX_WAKES_PER_SECOND < WAKE_WINDOW:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s25_a_loop_that_wakes_too_often_fails_the_test"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-50",
+      "description": "with ordered=False a parked wake at once of the local scheduler ends only at the end of the next step again (the spin guard counts single wakes at freshness boundaries)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if ahead is None or ahead >= part - 1e-9:\n",
+      "replace": "                if True:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s26_a_parked_wake_at_once_ends_within_its_step"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-51",
+      "description": "the local test plant answers every path in \"C\" again (task 5 of RV-OA-T1d round 6)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    if path.startswith(\"/recordings/\"):\n        return \"C\"\n",
+      "replace": "    if True:\n        return \"C\"\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s27_the_local_test_plant_answers_with_the_unit_of_its_path"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-52",
+      "description": "the units of the redacted capture are no longer used (only the kind of the path)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        return captured\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s27_the_local_test_plant_answers_with_the_unit_of_its_path"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-53",
+      "description": "settle runs on the old bridge again: the readings of the local plant view are back only after 255 to 295 s",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.bridge.ordered = True\n        try:\n            waited = await self._settle_steps(",
+      "replace": "        self.bridge.ordered = ordered\n        try:\n            waited = await self._settle_steps(",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-54",
+      "description": "P10a no longer excuses the rows calculated from paths first read after the reload (DERIVED_LOCAL_ROWS)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and any(_names(path, read) for path in paths for read in reads)\n",
+      "replace": "        and False\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-55",
+      "description": "the calls of the resolver mock of the test plugin are kept after a test again (each keeps the Home Assistant of its test until the worker ends)",
+      "file": "tests/conftest.py",
+      "search": "        resolver.reset_mock()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s29_a_test_leaves_no_home_assistant_behind"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-56",
+      "description": "recordings.sensor is no longer imported before the harness patches the recordings manager (the module keeps the first harness of a worker)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    sensor as recordings_sensor,  # noqa: F401\n",
+      "replace": "    manager as recordings_sensor,  # noqa: F401\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s30_no_module_keeps_a_method_of_a_harness_that_ended"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-57",
+      "description": "a register check no longer lets the local scan go on before the reload (read_later of the old bridge stays full; KL-R7-2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if last and register_only:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-58",
+      "description": "a register check runs its hour in steps of a minute again (the coarse window of TL-20 is gone)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        window_step = REGISTER_WINDOW_STEP if register_only else WINDOW_STEP\n",
+      "replace": "        window_step = WINDOW_STEP\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-59",
+      "description": "the documents of the local test plant lose unitOfMeasure again (the local plant view shows the app's sensors it serves in L without unit and classes, T05/T15 P3)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        document[\"unitOfMeasure\"] = unit\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit",
+        "tests/test_mode_harness.py::test_every_change_of_the_table_keeps_p1_to_p11[T05-OA-T-05-AL-L]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-60",
+      "description": "the documents of the local test plant lose their type again",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        \"type\": kind,\n        \"writeable\": 0,\n",
+      "replace": "        \"writeable\": 0,\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-61",
+      "description": "the counts of starts are no longer rows of the slow local reads",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "SLOW_LOCAL_ROWS: Final = (\":heatSources:actualHeatDemand:values\", \":numberOfStarts\")\n",
+      "replace": "SLOW_LOCAL_ROWS: Final = (\":heatSources:actualHeatDemand:values\",)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s32_the_documents_of_the_test_plant_carry_type_and_unit"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-62",
+      "description": "the first complete discovery no longer asks for a new plan (the twin of S19 waits for it in vain)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self._rebuild_reason = REBUILD_DISCOVERY\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_look"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-63",
+      "description": "the look also comes in the first cycle after an outage of the cloud, before the plan of the discovery",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if not self.last_update_success:\n            # K-5: not in an outage",
+      "replace": "        if False:\n            # K-5: not in an outage",
+      "killers": [
+        "tests/test_open_web_api_paired_plan.py::test_oa_t1d_s33_the_plan_of_the_discovery_comes_after_an_outage_no_look"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-64",
+      "description": "the caches of one entry of Home Assistant are no longer emptied after a test",
+      "file": "tests/conftest.py",
+      "search": "        cache.cache_clear()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s34_no_cache_of_home_assistant_keeps_a_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-65",
+      "description": "the caches of one entry are looked for with the wrong size, so none is found",
+      "file": "tests/conftest.py",
+      "search": "value.cache_parameters()[\"maxsize\"] == 1",
+      "replace": "value.cache_parameters()[\"maxsize\"] == 2",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s34_no_cache_of_home_assistant_keeps_a_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-66",
+      "description": "the entries of a stopped Home Assistant stay in the weak registries",
+      "file": "tests/conftest.py",
+      "search": "                registry.pop(key, None)\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s35_a_weak_registry_drops_the_entries_of_a_stopped_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-67",
+      "description": "the entries of a Home Assistant that still runs also leave the weak registries",
+      "file": "tests/conftest.py",
+      "search": "hass.state is CoreState.stopped:",
+      "replace": "hass.state is not None:",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s35_a_weak_registry_drops_the_entries_of_a_stopped_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-68",
+      "description": "the hour of a register check runs in steps of a minute although the change chose the coarse step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                window = await self._window(hour=last or hour_between, step=window_step)\n",
+      "replace": "                window = await self._window(hour=last or hour_between, step=WINDOW_STEP)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s31_a_register_check_runs_its_hour_coarse_and_scans_ahead"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-69",
+      "description": "the harness no longer puts Home Assistant's time on the test clock",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            stack.enter_context(coupled_time(lambda: self.bridge))\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-70",
+      "description": "the point-in-time timers of Home Assistant count their delay from the real time.time again (ON-2: an expiry fired late)",
+      "file": "tests/helpers/coupled_time.py",
+      "search": "        stack.enter_context(patch.object(ha_event, \"time\", SimpleNamespace(time=stamp)))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-71",
+      "description": "the coordinator stamps its cloud readings with the real time again",
+      "file": "tests/helpers/coupled_time.py",
+      "search": "        stack.enter_context(patch.object(coordinator, \"datetime\", Coupled))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_t1d_s37_home_assistants_time_and_timers_follow_the_test_clock"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-72",
+      "description": "the calls of the translation mock keep the Home Assistant of their test",
+      "file": "tests/conftest.py",
+      "search": "    strings.reset_mock()\n",
+      "replace": "    pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-73",
+      "description": "the thinned calls of the translation mock lose the file path the eviction needs",
+      "file": "tests/conftest.py",
+      "search": "SimpleNamespace(file_path=integration.file_path)",
+      "replace": "SimpleNamespace(file_path=None)",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-74",
+      "description": "the calls of the mock of the source address keep the Home Assistant of their test",
+      "file": "tests/conftest.py",
+      "search": "        source_ip.reset_mock()\n",
+      "replace": "        pass\n",
+      "killers": [
+        "tests/test_worker_memory.py::test_oa_t1d_s36_the_cleanup_of_the_plugin_mocks_takes_hold"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-102",
+      "description": "settle no longer counts the wait for the readings after a reload or new start (RV-OA-T1d KL-3)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                    self.waited_for_real += RESTART_STEP\n",
+      "replace": "                    self.waited_for_real += 0\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_a_reload_adds_no_entity_of_the_slow_local_reads",
+        "tests/test_mode_harness.py::test_settle_waits_for_the_readings_without_the_read_order_after_a_start"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-103",
+      "description": "ON-N4: P10a no longer excuses a row calculated from a reading a reload or new start read first (made_from_reads)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not made_from_reads(register, key, e.read_later)\n",
+      "replace": "            and True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-104",
+      "description": "ON-N4: the register no longer keeps the readings of an entity (entity_use.entity_paths)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        if inputs := entity_paths(entity):\n",
+      "replace": "        if inputs := frozenset():\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-105",
+      "description": "ON-N4: the chaos model drops the readings an entity is calculated from when it judges a step",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            for key, paths in register.made_from.items()\n",
+      "replace": "            for key, paths in {}.items()\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[2]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-106",
+      "description": "ON-N4: P1 no longer excuses a row calculated from a path the chaos model read first in its step (gap_reads)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not made_from_reads(e.after, key, e.scanned | e.gap_reads)\n",
+      "replace": "            and not made_from_reads(e.after, key, e.scanned)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[8]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-107",
+      "description": "ON-N4: a pattern of DERIVED_LOCAL_ROWS no longer names a path (the heat pump type of the defrost rows)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return path == read if isinstance(path, str) else path.fullmatch(read) is not None\n",
+      "replace": "    return path == read\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-109",
+      "description": "ON-N4: a part of a reading without an object no longer names the path of its group (_part_path: the rows of a collection read first after a new start)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        else (_row_path(register, key), _part_path(register, key))\n",
+      "replace": "        else (_row_path(register, key), None)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_mod_04_keeps_p1_to_p11_through_random_steps[12]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-110",
+      "description": "MOD04-TEMPO: P8 no longer folds the channel it searches (a key or token in other case passes)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        folded = text.casefold()\n",
+      "replace": "        folded = text\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_p8_finds_a_marker_in_any_case"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-111",
+      "description": "ON-N4: a row with an object also names the path of its group (_part_path): a row under a node read first is no new row",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if _object_path(register, key) is not None:\n        return None\n",
+      "replace": "    if False:\n        return None\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s02_a_calculated_row_of_a_slow_local_read_is_one_of_its_scan",
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-112",
+      "description": "ON-N4 (product, K-4): the new source no longer builds the local single entities the view that handed over built (room device 5, solar yield: stand-ins without a source in an outage)",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "                for path, definition in coordinator.carried_local_only.items():\n",
+      "replace": "                for path, definition in {}.items():\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-113",
+      "description": "ON-N4 (product, K-4): the hand-over no longer carries the local single entities of the view",
+      "file": "custom_components/bosch_buderus_heating/managed_pointt.py",
+      "search": "            self.carried_local_only = previous.local_only_forms\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_on_n4_s04_a_view_handed_over_carries_its_local_single_entities",
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-114",
+      "description": "ON-N4 (product, K-4): a view no longer notes the forms of the local single entities it built",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "            forms[path] = definition\n",
+      "replace": "            pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities",
+        "tests/models/test_ha_chaos.py::test_on_n4_s05_an_outage_after_a_new_start_keeps_the_local_single_entities[restart]"
+      ]
+    },
+    {
+      "id": "M-OA-T1d-115",
+      "description": "ON-N4 (product, K-4): a view no longer keeps the forms it noted, so the next source gets none",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "                {**coordinator.local_only_forms, **forms}\n",
+      "replace": "                {}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n4_s03_a_new_source_keeps_the_local_single_entities"
+      ]
+    }
+  ]
+}

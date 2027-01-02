@@ -149,6 +149,98 @@ sensors that exist already keep their name, entity ID and state of
 activation. The diagnostics give the kind of the current reading
 (`humidity_reading`), never the value.
 
+## Names, symbols and radio devices of the zones
+
+These controls exist on K30/K40 gateways only, never on a room controller,
+each only where the gateway reports the value as writable; all are
+configuration entities, disabled by default. Each change reads the value
+fresh first, is sent exactly once and read back; nothing is repeated.
+Expected, untested on a real installation.
+
+### Zone name
+
+A writable zone name (`/zones/zoneN/name`) is a text entity **Zone name**.
+It is read and written in the coding the gateway reports with it
+(`valueConfig`). Without such a coding, a name that is evidently UTF-16 text
+in Base64 (as the apps code it) is read and written that way, with at most 49
+characters; a name in plain text without a coding gets no control. Too long
+names and characters the coding cannot hold are refused; an empty name is not
+sent.
+
+### Zone symbol
+
+A writable symbol of a zone (`/zones/zoneN/icon`) with its advertised values
+is a selection **Zone symbol** over exactly these values, shown as the
+gateway names them. Its reading gets the suffix "(state)".
+
+### Zone of a radio device
+
+The zone a radio device belongs to (`/devices/deviceN/zoneId`) is a
+selection **Zone assignment**. Its options are the listed zones
+(`/zones/list`), named "N: name" or "N". A zone outside the limits the
+gateway reports is refused, and so is a change when the app changed the
+zone meanwhile; nothing is sent then. After the confirmed write the heating
+circuit of the device (`assignedHC`) is read again. The name of a radio
+device stays read-only, as the gateway reports it.
+
+### Registered radio devices
+
+The inclusion list (`/devices/inclusionWhitelist`) has one entry per kind of
+radio room device (for example `IUFH_24V`). Each entry gets two diagnostic
+sensors, disabled by default: **Single-room devices registered** and
+**Single-room devices maximum**, named after the device kinds of the entry
+and its heating circuit where one is assigned (for example "IUFH_24V, HC1"),
+or after its heating circuit alone when it names no kinds. An entry keeps its
+sensors when it is assigned to a heating circuit later; the circuit tells
+two entries apart only when they take the same device kinds. The device
+patterns are never shown.
+
+### Actions for zones and radio devices
+
+Three actions act on the device of a K30/K40 gateway that lists its zones,
+only through the cloud access and only with **Confirm** switched on (without
+it nothing is read or sent):
+
+- `bosch_buderus_heating.create_room_zone`: a new zone with a name and,
+  optionally, one of the symbols the gateway advertises for its zones (a
+  symbol is refused when the gateway advertises none). The name is coded
+  like the zone names of the gateway; a coding the gateway reports but that
+  is not known refuses the zone, and nothing is sent. The answer names the
+  new zone number.
+- `bosch_buderus_heating.delete_room_zone`: deletes a listed zone (its whole
+  number, 1 to 99; a number with a fraction such as 2.7 is refused before
+  anything is read or sent) with its settings and time program, for good.
+- `bosch_buderus_heating.remove_room_device`: removes a listed radio device
+  (`deviceN` or its number N, as in its entity IDs) from the single-room
+  control; pairing it again needs the app.
+
+Each action reads its list fresh (`/zones/list` or `/devices`), refuses a
+zone or device that is not listed, sends exactly one request (`POST /zones`,
+`DELETE /zones/zoneN`, `DELETE /devices/deviceN`) and reads the list back
+until it shows the change. Nothing is sent again, also not after a request
+without an answer: only the reading decides. An outcome that stays open
+blocks the same action until a reading shows it or a few minutes have passed;
+a new zone that shows by the next call answers that call with its number,
+and nothing is sent again. A call for another name or symbol is refused
+while an earlier creation is open, and also when that zone shows only then;
+nothing is sent. A name a listed zone already has is refused too (also a zone
+that showed only after the block ended or after a restart), and nothing is
+sent; the name of that zone is read fresh first, so a zone renamed in the app
+does not block its old name.
+A refusal of the gateway (HTTP 4xx) is reported and not read back. After a
+change the plant is searched again, so a new zone gets its entities; this also
+holds when a call is refused because of a zone that shows only now.
+
+```yaml
+action: bosch_buderus_heating.create_room_zone
+data:
+  device_id: <device of the gateway>
+  name: Office
+  confirm: true
+```
+
+Pairing new radio devices stays in the app: it needs the device key.
+
 ## Discovery on large zone controllers
 
 A zone controller with many zones and radio devices used up the discovery
@@ -195,8 +287,12 @@ The following contracts use the existing PointT gateway resource endpoint.
 
 The examples are synthetic. They are not defaults or instructions to apply
 these temperatures. Only offered `off`, `manual` and `auto` options are
-enabled, including valid subsets. Unknown options cannot be written. An
-unknown or no longer advertised current mode temporarily blocks the control.
+enabled, including valid subsets; a zone that lists no options at all offers
+these three. Unknown options cannot be written. A mode is read in any letter
+case (such as `Manual`) and written in the spelling the zone offers. A
+current mode the zone no longer offers is shown and keeps the control usable;
+choosing it sends nothing (*expected, untested*). Any other current value
+temporarily blocks the control.
 
 The manual value is stored for manual operation. Changing it does not switch
 the zone to manual, change heating/cooling selection or alter another zone.
@@ -436,6 +532,107 @@ solchen Wert meldet, wird **deaktiviert** angelegt; bereits vorhandene
 Sensoren behalten Namen, Entitäts-ID und Aktivierungszustand. Die Diagnose
 nennt die Art der aktuellen Lesung (`humidity_reading`), nie den Wert.
 
+### Namen, Symbole und Funkgeräte der Zonen
+
+Diese Bedienelemente gibt es nur an K30/K40-Gateways, nie an einem
+Raumregler, jeweils nur, wo das Gateway den Wert als schreibbar meldet; alle
+sind Konfigurationsentitäten und standardmäßig deaktiviert. Jede Änderung
+liest den Wert zuerst frisch, wird genau einmal gesendet und zurückgelesen;
+nichts wird wiederholt. Erwartet, an keiner echten Anlage getestet.
+
+#### Zonenname
+
+Ein schreibbarer Zonenname (`/zones/zoneN/name`) ist eine Text-Entität
+**Zonenname**. Er wird in der Codierung gelesen und geschrieben, die das
+Gateway mit ihm meldet (`valueConfig`). Ohne eine solche Codierung wird ein
+Name, der erkennbar UTF-16-Text in Base64 ist (wie die Apps ihn codieren),
+so gelesen und geschrieben, mit höchstens 49 Zeichen; ein Name als
+Klartext ohne Codierung bekommt kein Bedienelement. Zu lange Namen und
+Zeichen, die die Codierung nicht fassen kann, werden abgelehnt; ein leerer
+Name wird nicht gesendet.
+
+#### Zonensymbol
+
+Ein schreibbares Symbol einer Zone (`/zones/zoneN/icon`) mit seinen
+angebotenen Werten ist eine Auswahl **Zonensymbol** über genau diese Werte,
+so angezeigt, wie das Gateway sie nennt. Sein Lesewert bekommt den Zusatz
+„(Status)“.
+
+#### Zone eines Funkgeräts
+
+Die Zone, zu der ein Funkgerät gehört (`/devices/deviceN/zoneId`), ist eine
+Auswahl **Zonenzuordnung**. Ihre Optionen sind die aufgeführten Zonen
+(`/zones/list`), benannt als „N: Name“ oder „N“. Eine Zone außerhalb der
+Grenzen, die das Gateway meldet, wird abgelehnt, ebenso eine Änderung, wenn
+die App die Zone inzwischen geändert hat; dann wird nichts gesendet. Nach
+dem bestätigten Schreiben wird der Heizkreis des Geräts (`assignedHC`)
+erneut gelesen. Der Name eines Funkgeräts bleibt nur lesbar, wie das Gateway
+ihn meldet.
+
+#### Angemeldete Funkgeräte
+
+Die Anmeldeliste (`/devices/inclusionWhitelist`) hat einen Eintrag je Art
+von Funk-Raumgerät (zum Beispiel `IUFH_24V`). Jeder Eintrag bekommt zwei
+Diagnosesensoren, standardmäßig deaktiviert: **Einzelraumgeräte angemeldet**
+und **Einzelraumgeräte maximal**, benannt nach den Gerätearten des Eintrags
+und seinem Heizkreis, wo ihm einer zugeordnet ist (zum Beispiel „IUFH_24V,
+HC1“), oder nur nach seinem Heizkreis, wenn er keine Arten nennt. Ein
+Eintrag behält seine Sensoren, wenn er später einem Heizkreis zugeordnet
+wird; der Heizkreis unterscheidet zwei Einträge nur, wenn sie dieselben
+Gerätearten haben. Die Gerätemuster werden nie angezeigt.
+
+#### Aktionen für Zonen und Funkgeräte
+
+Drei Aktionen wirken auf das Gerät eines K30/K40-Gateways, das seine Zonen
+aufführt, nur über den Cloud-Zugang und nur mit eingeschaltetem
+**Bestätigen** (ohne das wird nichts gelesen oder gesendet):
+
+- `bosch_buderus_heating.create_room_zone`: eine neue Zone mit einem Namen und
+  optional einem der Symbole, die das Gateway für seine Zonen anbietet (ein
+  Symbol wird abgelehnt, wenn das Gateway keine anbietet). Der Name wird wie
+  die Zonennamen des Gateways codiert; eine Codierung, die das Gateway meldet,
+  die aber nicht bekannt ist, lehnt die Zone ab, und nichts wird gesendet. Die
+  Antwort nennt die Nummer der neuen Zone.
+- `bosch_buderus_heating.delete_room_zone`: löscht eine aufgeführte Zone (ihre
+  ganze Nummer, 1 bis 99; eine Nummer mit Nachkommastellen wie 2,7 wird
+  abgelehnt, bevor etwas gelesen oder gesendet wird) mit ihren Einstellungen
+  und ihrem Zeitprogramm, endgültig.
+- `bosch_buderus_heating.remove_room_device`: entfernt ein aufgeführtes
+  Funkgerät (`deviceN` oder seine Nummer N, wie in seinen Entitäts-IDs) aus
+  der Einzelraumregelung; erneutes Anlernen geht nur in der App.
+
+Jede Aktion liest ihre Liste frisch (`/zones/list` oder `/devices`), lehnt
+eine nicht aufgeführte Zone oder ein nicht aufgeführtes Gerät ab, sendet
+genau eine Anfrage (`POST /zones`, `DELETE /zones/zoneN`,
+`DELETE /devices/deviceN`) und liest die Liste zurück, bis sie die Änderung
+zeigt. Es wird nichts erneut gesendet, auch nicht nach einer Anfrage ohne
+Antwort: nur das Lesen entscheidet. Ein offener Ausgang sperrt dieselbe
+Aktion, bis ein Lesewert ihn zeigt oder einige Minuten vergangen sind; eine
+neue Zone, die sich bis zum nächsten Aufruf zeigt, beantwortet diesen Aufruf
+mit ihrer Nummer, und nichts wird erneut gesendet. Ein Aufruf mit einem
+anderen Namen oder Symbol wird abgelehnt, solange eine frühere Anlage offen
+ist, und auch dann, wenn sich deren Zone erst dabei zeigt; nichts wird
+gesendet. Ein Name, den eine aufgeführte Zone schon hat, wird ebenfalls
+abgelehnt (auch bei einer Zone, die sich erst nach Ende der Sperre oder nach
+einem Neustart zeigt), und nichts wird gesendet; der Name dieser Zone wird
+vorher frisch gelesen, sodass eine in der App umbenannte Zone ihren alten
+Namen nicht sperrt. Eine
+Ablehnung des Gateways (HTTP 4xx) wird gemeldet und nicht zurückgelesen.
+Nach einer Änderung wird die Anlage erneut durchsucht, sodass eine neue Zone
+ihre Entitäten bekommt; das gilt auch, wenn ein Aufruf wegen einer Zone
+abgelehnt wird, die sich erst jetzt zeigt.
+
+```yaml
+action: bosch_buderus_heating.create_room_zone
+data:
+  device_id: <Gerät des Gateways>
+  name: Büro
+  confirm: true
+```
+
+Neue Funkgeräte anlernen bleibt in der App: Dazu braucht es den
+Geräteschlüssel.
+
 ### Discovery auf großen Zonenreglern
 
 Ein Zonenregler mit vielen Zonen und Funkgeräten verbrauchte das
@@ -489,9 +686,14 @@ Ressourcen-Endpunkt des PointT-Gateways.
 
 Die Beispiele sind synthetisch. Sie sind keine Vorgaben und keine
 Aufforderung, diese Temperaturen einzustellen. Nur angebotene Optionen
-`off`, `manual` und `auto` werden freigegeben, auch gültige Teilmengen.
-Unbekannte Optionen lassen sich nicht schreiben. Eine unbekannte oder nicht
-mehr angebotene aktuelle Betriebsart sperrt das Bedienelement vorübergehend.
+`off`, `manual` und `auto` werden freigegeben, auch gültige Teilmengen;
+eine Zone, die gar keine Optionen auflistet, bietet diese drei an.
+Unbekannte Optionen lassen sich nicht schreiben. Eine Betriebsart wird in
+jeder Groß- und Kleinschreibung gelesen (etwa `Manual`) und in der
+Schreibweise geschrieben, die die Zone anbietet. Eine aktuelle Betriebsart,
+die die Zone nicht mehr anbietet, wird gezeigt, und das Bedienelement bleibt
+nutzbar; ihre Wahl sendet nichts (*erwartet, ungetestet*). Jeder andere
+aktuelle Wert sperrt das Bedienelement vorübergehend.
 
 Der manuelle Wert wird für den manuellen Betrieb gespeichert. Ihn zu ändern
 schaltet die Zone nicht auf manuell, ändert nicht die Wahl zwischen Heizen

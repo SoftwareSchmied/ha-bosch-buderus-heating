@@ -66,8 +66,8 @@ nach Art des Gateways gelesen:
 | 7–12 | Störung (`blocking`) | Störung auf Anzeigeebene 8 |
 | 13–16 | Warnung | Störung auf Anzeigeebene 8 |
 | 17–20 | Wartungsmeldung | 18 und 20 Wartung; 17 und 19 eine Störung auf Anzeigeebene 8 |
-| 21 und höher | Störung (`generic_error`) | Störung auf Anzeigeebene 8 |
-| fehlt, keine Zahl, 0 oder kleiner | Warnung, markiert mit `class_unknown` | unbekannt (zählt als Problem) |
+| 21 und höher | allgemeine Meldung (`generic_error`), eine Warnung | Störung auf Anzeigeebene 8 |
+| fehlt, keine Zahl, 0 oder kleiner | Warnung, markiert mit `class_unknown` | Störung auf Anzeigeebene 8, sonst Information |
 
 Bei jedem Gateway außer einem Raumregler ändert die Anzeigeebene die Klasse
 nicht: Die echte Störung 6249 einer K40 kam mit Klasse 12 und Anzeigeebene 4 und
@@ -78,6 +78,16 @@ wird in **Aktive Meldungen** aufgeführt und löst ein Ereignis mit der Schwere
 (Code …)“, und sie behält den Link zur Codesuche. Meldungen, die eine frühere
 Version gespeichert hat, übernehmen ihre neue Klasse mit der ersten
 vollständigen Abfrage, ohne neues Ereignis.
+
+Eine allgemeine Meldung (Klasse 21 und höher oder der Name `GENERIC_ERROR`)
+ist wie in der App eine Warnung: Sie wird in **Aktive Meldungen** aufgeführt,
+löst ein Ereignis mit der Schwere `warning` aus und schaltet Anlagenstörung
+nicht ein. Ihre Zusammenfassung lautet „Allgemeine Meldung (Code …)“. Bei
+einem Klimagerät bleiben die Klassen 19 und 20 eine Störung (das WLAN-Modul,
+siehe unten); 21 und höher ist auch dort eine allgemeine Meldung. Eine
+allgemeine Meldung, die eine frühere Version als Störung gespeichert hat,
+übernimmt die Warnung mit der ersten vollständigen Abfrage, ohne neues
+Ereignis.
 
 ### Aktuelle Einträge und Verlaufseinträge
 
@@ -142,9 +152,11 @@ führen sie weiterhin auf (die Diagnose zählt sie als
 `below_user_display_level`), und Anlagenmeldungen meldet sie, aber sie schaltet
 Anlagenstörung nicht ein, zählt nicht als aktive Störung und erscheint nicht in
 der Glocken-Benachrichtigung. Eine Meldung ohne Anzeigeebene oder mit einer
-anderen zählt weiterhin als Problem. Klasse 12 folgt dieser Regel wie jede
+anderen Ebene als 0, 2, 4 oder 8 ist ebenfalls Information, auch mit Klasse
+18 oder 20. Eine Meldung ohne brauchbare Klasse ist auf Ebene 8 eine Störung
+und auf jeder anderen Ebene Information. Klasse 12 folgt dieser Regel wie jede
 andere Zahl; benannte Klassen behalten ihre Bedeutung, und 18 oder 20 bleiben
-auf jeder Ebene Wartung. Welche Ebenen ein TC100.2 oder ein CT200 sendet, muss
+auf den Ebenen 0, 2, 4 und 8 Wartung. Welche Ebenen ein TC100.2 oder ein CT200 sendet, muss
 an einem echten Regler noch bestätigt werden.
 
 ## Wo finde ich Störungen?
@@ -256,8 +268,11 @@ gehören:
   Gas), 5060 (Notbetrieb mit dem elektrischen Zuheizer), 5062, 5063, 5065, 5068,
   5070 (dauerhafte Sicherheitsabschaltung) und 5071.
 - Einzelraumregelung bei K30-, K40- und iCom-Gateways: 1300–1304, 1311–1314,
-  1321–1324, 1331–1334, 1341–1344 und 1351–1354. Das sind immer Warnungen; Codes
-  zwischen den Gruppen behalten ihre Klasse und bekommen keine Zusammenfassung.
+  1321–1324, 1331–1334, 1341–1344 und 1351–1354. Das sind immer Warnungen. Bei
+  K30- und K40-Gateways sind, wie in der App, auch die Codes zwischen den
+  Gruppen (1305–1310 und so weiter bis 1350) Warnungen, mit der
+  Zusammenfassung „Einzelraumregelung: Meldung (Code …)“; bei iCom-Gateways
+  behalten sie ihre Klasse und bekommen keine Zusammenfassung.
 - Raumregler (RRC 2.0), außer mit dem Anzeigecode A84: 1180, 2983, 5103, 5135,
   5152, 5165, 5453, 5480, 5481, 5485, 5489 und 5514; alle außer 5489 ergänzen
   „ggf. Fachbetrieb hinzuziehen“.
@@ -270,10 +285,15 @@ gehören:
   Art von Warmwasserbereiter es ist; ein Code mit verschiedenen Bedeutungen bei
   verschiedenen Arten (zum Beispiel E1 oder A1) bekommt deshalb keine
   Zusammenfassung.
+- Klimageräte mit eigenem PointT-Gateway: ein Kältemittelleck (Anzeigecode
+  EHC1 oder EHC2, immer **kritisch**) und die Klassen 19 und 20, eine Störung
+  des WLAN-Moduls (die AUX-Taste am Innengerät länger als 10 Sekunden
+  drücken; bleibt die Störung, den Fachbetrieb verständigen); ein
+  Kältemittelleck hat Vorrang (erwartet, nicht getestet).
 
 Die Stufe folgt weiterhin der Klasse (siehe
-[Meldungsklassen](#meldungsklassen)), außer bei 5061 und den Gruppen der
-Einzelraumregelung. Schlage sie in der offiziellen
+[Meldungsklassen](#meldungsklassen)), außer bei 5061, den Gruppen der
+Einzelraumregelung und einem Kältemittelleck eines Klimageräts. Schlage sie in der offiziellen
 [Bosch-Fehlercode-Suche](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/)
 nach, die mögliche Ursachen und Abhilfen nennt, oder im Kapitel zur
 Störungsbehebung der Installations- und Serviceanleitung deines Geräts, das die

@@ -132,7 +132,7 @@ def test_no_update_shows_the_installed_version_as_current() -> None:
         # interpreted.
         ("UNKNOWN", None, "unknown"),
         ("SCHEDULED_LATER", None, "scheduled_later"),
-        ("not a token!", None, "other"),
+        pytest.param("not a token!", None, "other", id="free_text-None-other"),
     ],
 )
 def test_update_states(state: str, offered_version: str | None, token: str) -> None:
@@ -353,6 +353,7 @@ class FakeCoordinator:
                 return_value=None if isinstance(answer, Exception) else answer,
             )
         )
+        self.app_client = self.client
         self.gateway = Gateway(GATEWAY_ID)
         self.update_interval: timedelta | None = timedelta(minutes=1)
         self.read_only_view = False

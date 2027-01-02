@@ -31,6 +31,8 @@ FW_FEED_IN: Final[Firmware] = (5, 0, 0)
 FW_ECO: Final[Firmware] = (5, 1, 0)
 FW_AUTHENTICATE: Final[Firmware] = (5, 1, 0)
 FW_GRID_FRIENDLY: Final[Firmware] = (5, 1, 0)
+# L-28: the energy manager status as a single value.
+FW_ENERGY_MANAGER: Final[Firmware] = (4, 0, 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +73,11 @@ LEAVES: Final[dict[str, LeafSpec]] = {
         # the info fields stay the fallback.
         LeafSpec("info/paragraph14a", "flag", FW_GRID_FRIENDLY),
         LeafSpec("info/relaisAvailable", "flag", FW_GRID_FRIENDLY),
+        # R-23: the authentication requirement and the RFID lock.
+        LeafSpec("conf/auth", "on_off"),
+        LeafSpec("conf/rfid/secure", "on_off"),
+        # L-28: read only while the telemetry object carries no emStatus.
+        LeafSpec("telemetry/emStatus", "text", FW_ENERGY_MANAGER),
     )
 }
 

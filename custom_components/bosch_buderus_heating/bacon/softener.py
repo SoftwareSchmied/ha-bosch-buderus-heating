@@ -1,10 +1,17 @@
-"""Read-only readings of the water softeners of the additional cloud (P18.2).
+"""Readings and controls of the water softeners of the additional cloud (P18.2).
 
 Field names and their kinds follow the device's own declarations: an entity
 exists only for a field the device declares in its metadata, and a value is
 shown only when it is a finite number (or the expected text or flag) within
 the declared limits and with a unit that fits. Nothing is converted between
-scales and no unit is guessed. No field of these devices is ever written.
+scales and no unit is guessed.
+
+R-26: four fields are written, each alone and only where the device declares
+it writable (``ro`` false): holiday mode, the salt alert threshold, the days
+until a single regeneration (both within the declared limits) and a forced
+regeneration (``regenerationEnabled`` true). R-27: ``regenerationEnabled``
+tells whether a regeneration is running; while one runs, holiday mode and a
+new forced regeneration are refused, as in the vendor's app.
 
 Expected, untested on a real device.
 """
@@ -18,6 +25,7 @@ from typing import Any, Final, Literal
 
 from ..numbers import finite
 from .metadata import metadata as metadata
+from .metadata import writable
 from .models import Device
 
 # One family; the documented appliance types, never a user title.
@@ -52,7 +60,16 @@ PHASES: Final = (
 )
 
 type Kind = Literal[
-    "percent", "volume", "flow", "days", "phase", "timestamp", "plain", "raw", "flag"
+    "percent",
+    "volume",
+    "flow",
+    "days",
+    "phase",
+    "timestamp",
+    "plain",
+    "raw",
+    "flag",
+    "running",
 ]
 type Section = Literal["sensor", "state"]
 
@@ -78,11 +95,13 @@ SENSORS: Final = {
     "salt_alarm_level": Field("state", "lowSaltAlarmLevel", "percent"),
     "regeneration_time_of_day": Field("state", "regenerationTimeOfDay", "plain"),
     "single_regeneration_days": Field("state", "daysUntilSingleRegeneration", "days"),
-    # U-43: the meaning is not established; shown as it is, disabled.
+    # R-27: the value as sent, disabled; see regeneration_running.
     "regeneration_enabled": Field("state", "regenerationEnabled", "raw"),
 }
 BINARY_SENSORS: Final = {
     "holiday": Field("state", "holidayEnabled", "flag"),
+    # R-27: a regeneration is running.
+    "regeneration_enabled": Field("state", "regenerationEnabled", "running"),
     # Derived from the salt level and the alert threshold, see low_salt.
     "low_salt": Field("sensor", "saltLevel", "percent"),
 }
@@ -217,12 +236,135 @@ def reading(device: Device, key: str) -> tuple[Any, str | None] | None:
 
 
 def flag(device: Device, key: str) -> bool | None:
-    """A reported on/off state, only as a real boolean."""
+    """A reported on/off state, only as a real boolean (a running
+    regeneration also from the other spellings, see running)."""
     field = BINARY_SENSORS[key]
     if family(device) is None or not declared(device, field):
         return None
     value = _value(device, field)
+    if field.kind == "running":
+        return running(value)
     return value if type(value) is bool else None
+
+
+# R-27: the texts of a running and of no running regeneration.
+_RUNNING_TEXT: Final = {"true": True, "false": False}
+
+
+def running(value: object) -> bool | None:
+    """true, "true" or 1 is a running regeneration, false, "false" or 0 none;
+    anything else is unknown."""
+    if isinstance(value, str):
+        return _RUNNING_TEXT.get(value.strip().casefold())
+    if type(value) is bool:
+        return value
+    if type(value) is int and value in (0, 1):
+        return value == 1
+    return None
+
+
+def regeneration_running(device: Device) -> bool | None:
+    return flag(device, "regeneration_enabled")
+
+
+# R-26: the controls, each one field.
+HOLIDAY: Final = "holidayEnabled"
+FORCED_REGENERATION: Final = "regenerationEnabled"
+NUMBERS: Final = {
+    "salt_alarm_threshold": "lowSaltAlarmLevel",
+    "scheduled_regeneration": "daysUntilSingleRegeneration",
+}
+# The units each number accepts (compared without case); none means the
+# number's own unit.
+_NUMBER_UNITS: Final = {
+    "lowSaltAlarmLevel": ("%",),
+    "daysUntilSingleRegeneration": ("d", "day", "days"),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class IntegerRange:
+    minimum: int
+    maximum: int
+    step: int
+
+    def accepts(self, value: object) -> bool:
+        return (
+            type(value) is int
+            and self.minimum <= value <= self.maximum
+            and (value - self.minimum) % self.step == 0
+        )
+
+
+def _whole(value: object) -> int | None:
+    """A whole number, also as a float without a fraction; never a bool."""
+    if type(value) is int:
+        return value
+    if isinstance(value, float) and finite(value) and value.is_integer():
+        return int(value)
+    return None
+
+
+def number_range(device: Device, field: str) -> IntegerRange | None:
+    """The declared limits of a number control: whole numbers, at least 0,
+    a percentage at most 100; without both limits there is no control."""
+    meta = metadata(device, "state", field)
+    if meta is None or field not in _NUMBER_UNITS:
+        return None
+    unit = unit_of(meta)
+    if unit is not None and unit.casefold() not in _NUMBER_UNITS[field]:
+        return None
+    minimum, maximum = _whole(meta.get("min")), _whole(meta.get("max"))
+    step = _whole(meta.get("step", 1))
+    ceiling = 100 if field == "lowSaltAlarmLevel" else 10_000
+    if (
+        minimum is None
+        or maximum is None
+        or step is None
+        or not 0 <= minimum < maximum <= ceiling
+        or not 1 <= step <= maximum - minimum
+    ):
+        return None
+    return IntegerRange(minimum, maximum - (maximum - minimum) % step, step)
+
+
+def number_value(device: Device, field: str) -> int | None:
+    """The reported value of a number control within its limits."""
+    limits = number_range(device, field)
+    value = _whole(device.state.reported.get(field) if device.state else None)
+    if limits is None or value is None:
+        return None
+    return value if limits.minimum <= value <= limits.maximum else None
+
+
+def control_available(device: Device, field: str) -> bool:
+    """The field is declared writable and its current value is known."""
+    if family(device) is None or device.state is None:
+        return False
+    if not writable(metadata(device, "state", field)):
+        return False
+    if field == HOLIDAY:
+        return type(device.state.reported.get(field)) is bool
+    if field == FORCED_REGENERATION:
+        return regeneration_running(device) is not None
+    if field in NUMBERS.values():
+        return number_value(device, field) is not None
+    return False
+
+
+def command_valid(device: Device, desired: dict[str, Any], expected_model: str) -> bool:
+    """One field from fresh state, within the declared rules."""
+    if device.model != expected_model or len(desired) != 1:
+        return False
+    field, value = next(iter(desired.items()))
+    if not control_available(device, field):
+        return False
+    if field == HOLIDAY:
+        return type(value) is bool and regeneration_running(device) is False
+    if field == FORCED_REGENERATION:
+        return value is True and regeneration_running(device) is False
+    limits = number_range(device, field)
+    return limits is not None and limits.accepts(value)
 
 
 def _float32(value: float) -> int:

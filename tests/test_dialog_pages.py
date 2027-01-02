@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.options_navigation import (
     RESULT_REASONS,
     NavigatingOptionsFlow,
 )
+from tests.helpers.cloud_kind import app_account
 from tests.helpers.options_menu import connection_choice
 from tests.test_local_enrollment import journal as journal
 from tests.test_local_flow import submit, supported
@@ -47,6 +48,9 @@ def test_every_outcome_has_a_page_in_every_language(path: Path) -> None:
         assert page["title"].strip() and page["description"].strip(), reason
         assert set(page) == {"title", "description"}, reason
     for code in TEST_CODES:
+        key = f"options.step.connection_test_{code}.description"
+        if path.stem not in ("strings", "en", "de") and key in pending:
+            continue
         page = steps[f"connection_test_{code}"]
         assert page["title"].strip() and page["description"].strip(), code
     # No menu carries a built note any more.
@@ -143,8 +147,9 @@ async def test_a_local_access_is_added_from_the_connections_menu(
     options = result["menu_options"]
     assert isinstance(options, list)
     assert options[-3:] == ["local_setup", "icom_setup", "back"]
-    # Each access has its label as the placeholder of its translated entry.
-    for step in options[:-3]:
+    # Each access has its label as the placeholder of its translated entry
+    # (with a choice of clouds the menu also offers the cloud change, OA-ON).
+    for step in (item for item in options[:-3] if item != "cloud_change"):
         assert step.startswith("connection_open_")
         assert result["description_placeholders"][step]
     manager = hass.config_entries.options
@@ -249,6 +254,7 @@ async def test_intermediate_forms_say_next(hass) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     assert result["step_id"] == "cloud" and result["last_step"] is False
     hass.config_entries.flow.async_abort(result["flow_id"])
 
@@ -276,6 +282,12 @@ def test_variants_of_intermediate_forms_say_next() -> None:
     others.add("rrc_copy_confirm")
     # The confirmation of a room controller special day ends the dialog.
     others.add("rrc_special_day_confirm")
+    # R-11, L-18: the confirmation of an installer setting sends the change.
+    others.update(
+        {"rrc_installer_confirm_ems_interface", "rrc_installer_confirm_heating_type"}
+    )
+    # OA-UX2: menus that only share the name of a form (no button to name).
+    others.update({"cloud_change_confirm", "connection_add_cloud_kind"})
     variants = {
         step
         for step in strings["options"]["step"]

@@ -51,7 +51,10 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
+from .entity_scheme import LOCAL_ONLY_PART
 from .icom_supplements import listed as supplement_listed
 from .local_api.catalog import request_for_path
 from .local_api.errors import LocalResourceError
@@ -64,11 +67,10 @@ from .local_only import (
     definition_for,
     for_reading,
     identifier_name,
-    named_spec,
     state_class,
     unit_and_class,
 )
-from .local_only_sensor import NUMBER_TYPES, local_only_suffix
+from .local_only_sensor import NUMBER_TYPES, extended_definition, local_only_suffix
 from .observations import (
     Observation,
     ValueStatus,
@@ -82,11 +84,9 @@ from .pointt.parsers import parse_resource
 from .pointt.redaction import diagnostic_resource_path
 from .resource_catalog import (
     cloud_named_reading,
-    entity_enabled_by_default,
     is_private_resource,
     is_refused_container_leaf,
     private_free_text,
-    resource_name,
 )
 
 if TYPE_CHECKING:
@@ -201,12 +201,21 @@ def _part_names(resource: Resource) -> set[str] | None:
 
 
 def template_compatible(local: Resource, template: Resource) -> bool:
-    """A cloud resource can serve as the template of a local one."""
+    """A cloud resource can serve as the template of a local one.
+
+    Plan 3.16 (ON-2 P8): a local document without a type or a unit of its
+    own takes those of the stored cloud description (with them its device
+    class and state class), so the statistics of a reading the local plant
+    view serves alone go on; a type or unit of its own must match."""
     ours, theirs = local.metadata, template.metadata
+    unit = _unit(local)
     if (
         template.path != local.path
-        or theirs.resource_type != ours.resource_type
-        or _unit(template) != _unit(local)
+        or (
+            ours.resource_type is not None
+            and theirs.resource_type != ours.resource_type
+        )
+        or (unit is not None and _unit(template) != unit)
     ):
         return False
     # A stored description without values (1A) has no shape to compare; the
@@ -277,6 +286,30 @@ class LocalSensor:
         return self.definition.options if self.definition.kind in ENUM_KINDS else None
 
 
+def registered_paths(
+    hass: HomeAssistant, entry_id: str, gateway_id: str
+) -> frozenset[str]:
+    """AENDERUNGEN 0f no. 4 (OA-11c): the paths the switched-on registered
+    entities of one gateway read, as far as their unique ID names them
+    (``<gw>:<path>`` with an optional last part such as a control or a
+    derived value, ``<gw>:local_only:<path>``). After a start the local
+    reads of these paths go first (read order of the local plant view),
+    before their entities exist again."""
+    prefix = gateway_id + ":"
+    single = prefix + LOCAL_ONLY_PART
+    paths: set[str] = set()
+    for entity in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        unique_id = entity.unique_id
+        if entity.disabled_by is not None or not unique_id.startswith(prefix):
+            continue
+        rest = unique_id.removeprefix(
+            single if unique_id.startswith(single) else prefix
+        )
+        path = "/" + rest.replace(":", "/")
+        paths.update((path, path.rsplit("/", 1)[0]))
+    return frozenset(paths)
+
+
 def local_reading(observation: LocalObservation) -> Observation:
     """A local reading as interpreted for a local-only sensor."""
     reading = from_local_observation(
@@ -287,24 +320,6 @@ def local_reading(observation: LocalObservation) -> Observation:
         # measurement; states and on/off forms use its name.
         return replace(reading, status=ValueStatus.STATE_MARKER, value=None)
     return reading
-
-
-def _extended(
-    path: str, kind: str, options: tuple[str, ...] = ()
-) -> LocalOnlyDefinition:
-    """A documented reading without a reviewed P45 entry; G2: named after the
-    specification where its meaning is documented."""
-    if (named := named_spec(path)) is not None:
-        return named
-    return LocalOnlyDefinition(
-        re.compile(re.escape(path)),
-        "spec",
-        kind,
-        entity_enabled_by_default(path),
-        (resource_name(path, language="de"), resource_name(path, language="en")),
-        None,
-        options,
-    )
 
 
 def local_sensor(
@@ -331,7 +346,7 @@ def local_sensor(
     # C7: every reading becomes an entity (unreviewed ones disabled); an
     # unknown unit or a current marker shows no value but keeps the entity.
     resolved = for_reading(
-        catalog or _extended(path, GENERIC),
+        catalog or extended_definition(path, GENERIC),
         observation,
         registered=registered(path) if registered is not None else None,
     )

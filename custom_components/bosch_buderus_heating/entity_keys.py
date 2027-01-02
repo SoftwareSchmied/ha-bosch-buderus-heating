@@ -13,3 +13,26 @@ def semantic_key(path: str, subkey: str | None) -> str:
     a value within it (``/a/b``, ``x`` → ``a:b:x``)."""
     normalized = path.strip("/").replace("/", ":")
     return f"{normalized}:{subkey}" if subkey else normalized
+
+
+# P22/P94: the readings whose sensors keep a legacy unique ID
+# (``<gateway>:gateway:<key>``): (path, key of the value) -> key.
+LEGACY_KEYS: dict[tuple[str, str | None], str] = {
+    ("/system/sensors/temperatures/outdoor_t1", None): "outdoor_temperature",
+    ("/heatSources/actualSupplyTemperature", None): "supply_temperature",
+    ("/heatSources/returnTemperature", None): "return_temperature",
+    ("/dhwCircuits/dhw1/actualTemp", None): "hot_water_temperature",
+    ("/heatSources/actualModulation", None): "modulation",
+    ("/heatSources/systemPressure", None): "system_pressure",
+    ("/heatingCircuits/hc1/overallStatus", None): "heating_status",
+    ("/dhwCircuits/dhw1/overallStatus", None): "hot_water_status",
+    ("/heatSources/emon/totalConsumption", "total_electricity"): "total_electricity",
+    ("/heatSources/emon/totalConsumption", "outputProduced"): "total_heat_produced",
+    ("/heatSources/emon/chConsumption", "total_electricity"): "heating_electricity",
+    ("/heatSources/emon/chConsumption", "outputProduced"): "heating_heat_produced",
+    ("/heatSources/emon/dhwConsumption", "total_electricity"): "hot_water_electricity",
+    ("/heatSources/emon/dhwConsumption", "outputProduced"): "hot_water_heat_produced",
+    ("/heatSources/emon/totalConsumption", "environmental_energy"): (
+        "environmental_energy"
+    ),
+}

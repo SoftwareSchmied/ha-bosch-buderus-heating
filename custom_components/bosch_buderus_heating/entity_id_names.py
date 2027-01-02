@@ -46,8 +46,12 @@ optimisation, for the cloud readings of a K30/K40 heat pump named in
 0.9.5 (G1, ``resource_catalog.CLOUD_NAMED_READINGS``), for the
 local-only readings named after 0.9.4 (``local_only.named_after_094``), for
 the cloud readings of the same documented paths named otherwise in 0.9.3 or
-0.9.4 in the language of Home Assistant (``local_only.named_spec``) and for
-the selection of the operation mode of the auxiliary heater.
+0.9.4 in the language of Home Assistant (``local_only.named_spec``), for
+the selection of the operation mode of the auxiliary heater, (I194) for
+the sensors and number controls of the temperature levels of a heating
+circuit on an EMS1 or CAN bus and (I201) for the two brine temperatures,
+whose names were swapped: their entity IDs swap once, only where both are
+as Home Assistant gave them (``brine_entity_ids``).
 """
 
 from __future__ import annotations
@@ -76,8 +80,10 @@ from homeassistant.helpers.recorder import DATA_INSTANCE
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .brine_entity_ids import BRINE_KEY
 from .const import DOMAIN
 from .given_entity_ids import given_entity_id, given_number
+from .legacy_bus_controls import HC_LEVEL_NAMES
 from .local_only import cloud_named_alike_before, named_after_094, named_spec
 from .log_helpers import log_failure
 from .resource_catalog import CLOUD_NAMED_READINGS, GAP_READINGS, ICOM_NAMED_READINGS
@@ -161,6 +167,22 @@ NAMED_AFTER_094: Final = (
     # same names as the gateway's counters before, one of them with "_2").
     "/heatSources/hs*/emon/chConsumption/*",
     "/heatSources/hs*/emon/dhwConsumption/*",
+    # The tap water temperature and flow of a hot water circuit, named after
+    # 0.9.5 ("Output temperature" and "Volume flow" before).
+    "/dhwCircuits/*/outTemp",
+    "/dhwCircuits/*/volumeFlow",
+    # The hot water programs of a CAN system, named with their program after
+    # 0.9.5 (only the program, such as "A", before).
+    "/dhwCircuits/*/dhwTimePrograms/*",
+    # I194: the temperature levels of a heating circuit on an EMS1 or CAN bus,
+    # named after 0.9.6-beta.1 ("High", "Low", "Frost", "Day" ... before).
+    *(f"/heatingCircuits/*/temperatureLevels/{level}" for level in HC_LEVEL_NAMES),
+    # TB-1 (I201): named as the apps after 0.9.6-beta.1 ("Passive cooling
+    # inlet temperature", "Total system runtime", "Summer/winter mode"
+    # before); only the name changes, the entity ID stays.
+    "/heatSources/passiveCooling/inflowTemp",
+    "/heatSources/workingTime/totalSystem",
+    "/heatingCircuits/*/currentSuWiMode",
 )
 _NAMED_READINGS: Final = re.compile(
     r"^.+?:(?:"
@@ -180,6 +202,8 @@ _NAMED_READINGS: Final = re.compile(
     )
     + r")(?::source_[^:]+)?$"
 )
+# I201: the brine temperatures (cloud, local-only, each source of a pair).
+_BRINE_READINGS: Final = re.compile(r"^.+?:(?:" + BRINE_KEY.pattern + r")$")
 # The binary sensor of the tariff optimisation, renamed after 0.9.4.
 _NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
 # The selection of the operation mode of the auxiliary heater, named after
@@ -187,6 +211,13 @@ _NAMED_BINARY_SENSORS: Final = re.compile(r"^.+?:application:tbso:enable$")
 # heater" before).
 _NAMED_SELECTS: Final = re.compile(
     r"^.+?:heatSources:additionalHeater:operationMode:control$"
+)
+# I194: the number controls of the temperature levels of a heating circuit on
+# an EMS1 or CAN bus, named after 0.9.6-beta.1 like their readings.
+_NAMED_NUMBERS: Final = re.compile(
+    r"^.+?:heatingCircuits:[^:]+:temperatureLevels:(?:"
+    + "|".join(HC_LEVEL_NAMES)
+    + r"):control$"
 )
 # A cloud sensor: "<gateway>:<path with colons>", for a paired reading also
 # with its local and cloud sensors (":source_<source>").
@@ -203,8 +234,11 @@ def _named_reading(item: er.RegistryEntry | None, language: object = None) -> bo
         return _NAMED_BINARY_SENSORS.fullmatch(item.unique_id) is not None
     if item.domain == "select":
         return _NAMED_SELECTS.fullmatch(item.unique_id) is not None
+    if item.domain == "number":
+        return _NAMED_NUMBERS.fullmatch(item.unique_id) is not None
     return item.domain == "sensor" and (
         _NAMED_READINGS.fullmatch(item.unique_id) is not None
+        or _BRINE_READINGS.fullmatch(item.unique_id) is not None
         or _local_only_named(item.unique_id)
         or _cloud_named_spec(item.unique_id, language)
     )

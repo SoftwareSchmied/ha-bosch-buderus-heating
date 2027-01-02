@@ -14,10 +14,6 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.bosch_buderus_heating.coordinator import (
-    CIRCUIT_FAILURE_THRESHOLD,
-    CIRCUIT_OPEN_INTERVAL,
-)
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     HOURLY_RECOVERY_SECONDS,
     MAX_AGE,
@@ -26,6 +22,7 @@ from custom_components.bosch_buderus_heating.discovery_inventory import (
     DiscoveryRecovery,
 )
 from custom_components.bosch_buderus_heating.pointt import RequestTimeout
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from tests.test_discovery_recovery import (
     GATEWAY,
     MODULATION,
@@ -127,13 +124,13 @@ async def test_hourly_search_ends_when_the_inventory_no_longer_expects_it(
 async def _open_breaker(coordinator, cloud: Cloud, clock: Clock) -> None:
     """The gateway does not answer until the circuit breaker opens."""
     cloud.bulk_error = RequestTimeout()
-    for _ in range(CIRCUIT_FAILURE_THRESHOLD):
+    for _ in range(APP_READ_PLAN.circuit_failures):
         clock.now += 60
         await coordinator.async_refresh()
     assert not coordinator.last_update_success
     assert coordinator._circuit_outage_since is not None
     cloud.bulk_error = None
-    clock.now += CIRCUIT_OPEN_INTERVAL.total_seconds() + 1
+    clock.now += APP_READ_PLAN.circuit_open.total_seconds() + 1
 
 
 async def test_outage_of_the_gateway_restarts_the_short_search(

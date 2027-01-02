@@ -494,6 +494,132 @@ dann übernimmt die Cloud dieselben Entitäten, und ihre Störungsliste setzt di
 lokale fort. Eine Störung, die sich in der kurzen Zeit zwischen dem Start der
 Cloud und ihrer ersten Antwort ändert, wird einmal gemeldet, von der Cloud.
 
+## Der Cloud-Zugang einer Anlage
+
+Eine Anlage nutzt höchstens einen Cloud-Zugang: das App-Konto (SingleKey ID)
+oder die Open Web API, einen eigenen Schlüssel für K30/K30RF- und
+K40/K40RF-Gateways
+([Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder)).
+Zusammen mit dem lokalen Zugang ergibt das fünf Wege. Welcher zu einer Anlage
+passt: [Welcher Zugang passt zu mir?](access-guide.de.md).
+
+### Die fünf Wege
+
+| Weg | Werte | Änderungen | Gateways |
+| --- | --- | --- | --- |
+| **App-Konto und lokaler Zugang** | gepaarte Messwerte nach den Regeln oben; alles andere über das App-Konto | über das App-Konto (iCom: siehe [Schreiben](#schreiben)) | K40/K40RF, iCom |
+| **Open Web API und lokaler Zugang** | vom lokalen Zugang nach den Regeln oben; die Open Web API liest ihre Einstellungen und springt für gepaarte Messwerte ein, solange der lokale Zugang ausfällt, höchstens einmal je Hauptintervall | die bis zu 10 Einstellungen der Open Web API; alles andere ist gesperrt über diesen Zugang oder ohne Quelle | K40/K40RF |
+| **App-Konto** | über das App-Konto | über das App-Konto | jedes Gateway und Gerät |
+| **Open Web API** | über die Open Web API im Rahmen der Anfragen des Tages des Gateways, Hauptwerte etwa alle 15 Minuten | die bis zu 10 Einstellungen der Open Web API | K30/K30RF, K40/K40RF |
+| **Nur lokaler Zugang** | vom lokalen Zugang | iCom: über den lokalen Zugang; K40/K40RF: keine | K40/K40RF, iCom |
+
+Unter der Open Web API werden lokale Einzel-Entitäten, deren Pfad auch die Open
+Web API liefert, weiter von ihr gespeist; die übrigen haben dann keine Quelle
+und behalten ihre Entität und ihren Verlauf. Zeitprogramme und Urlaube haben
+unter der Open Web API keine Quelle.
+
+### Cloud-Zugang einer Anlage ändern
+
+Unter **Konfigurieren → Verbindungen →** der Zugang zieht *Cloud-Zugang einer
+Anlage ändern* eine Anlage zwischen dem App-Konto und der Open Web API um:
+Anlage und neue Art wählen, anmelden oder den Schlüssel eingeben, die Seite
+*Was sich ändert* lesen, bestätigen. Die Regel „ein Cloud-Zugang je Anlage“
+gilt vorher und nachher; andere Anlagen des Eintrags behalten ihren Zugang.
+
+- **App-Konto und lokaler Zugang → Open Web API und lokaler Zugang:** Die
+  Einstellungen der Open Web API bleiben änderbar, jetzt über sie; die übrigen
+  Bedienelemente des App-Kontos bleiben lesbar, sind aber gesperrt über diesen
+  Zugang, oder haben keine Quelle. Das Thermostat ändert seinen Sollwert nur in
+  der Betriebsart manuell; die Solltemperatur des Warmwasserbereiters ist nicht
+  änderbar. Zähler des App-Kontos enden, die lokalen laufen weiter. Die
+  Bindungen des App-Kontos für diese Anlage werden entfernt, mit dem Schalter
+  *alte Anmeldung entfernen* auch die Anmeldung selbst, wenn sie nichts
+  anderes bedient.
+- **Open Web API und lokaler Zugang → App-Konto und lokaler Zugang:** Alle
+  Bedienelemente, Programme und Urlaube des App-Kontos kommen zurück. Eine
+  gespeicherte Anmeldung des App-Kontos braucht einen Klick; sonst meldest du
+  dich im selben Dialog an, bevor etwas gespeichert wird.
+- **App-Konto → Open Web API** (auch K30): Messwerte kommen über die Open Web
+  API, Aufzeichnungen einmal am Tag; die Entitäten, ihre IDs und die Gerätedaten
+  bleiben. Die Seite *Was sich ändert* zeigt, wie oft die Werte danach
+  aktualisiert werden.
+- **Open Web API → App-Konto** (auch K30): Das App-Konto durchsucht die Anlage
+  neu; alle seine Bedienelemente kommen mit den Beschreibungen der App zurück.
+- Ein K30 kann nur zwischen App-Konto und Open Web API wechseln; es hat keinen
+  lokalen Zugang. Hin und zurück, auch am selben Tag mit einem Neustart
+  dazwischen, bleiben Entitäten, Statistik und die Anfragen des Tages wie
+  vorher.
+- Ein Wechsel wartet, bis eine laufende Änderung einer Einstellung fertig ist,
+  und geschieht nie doppelt. Eine Pause des alten Zugangs (zum Beispiel nach
+  verbrauchten Anfragen des Tages) bleibt bei diesem Zugang; der neue Zugang
+  startet sofort.
+- Ein Eintrag kann beide Cloud-Zugänge haben: das App-Konto für Raumregler,
+  Klimageräte oder Wallboxen und die Open Web API für ein K30/K40. Ihre Pausen
+  sind getrennt, und ein Gateway, das über den anderen Zugang läuft, wird in der
+  Auswahl nur genannt.
+
+### Einer lokalen Anlage einen Cloud-Zugang hinzufügen
+
+Eine nur mit lokalem Zugang eingerichtete Anlage kann einen Cloud-Zugang
+bekommen ([Die Cloud später hinzufügen](#die-cloud-später-hinzufügen)):
+
+- **mit dem App-Konto:** Die Bedienelemente des App-Kontos kommen hinzu; lokale
+  Einzel-Entitäten gehen an Entitäten des App-Kontos über, wo die Zuordnung
+  eindeutig ist;
+- **mit der Open Web API** (K40): Die bis zu 10 Einstellungen werden änderbar,
+  die Werte bleiben lokal, Zeitprogramme und Urlaube haben weiter keine Quelle;
+  die Anlage wird über die gemeldeten Module zugeordnet.
+
+Wird der lokale Zugang danach entfernt, bleibt **App-Konto** oder **Open Web
+API** allein; lokale Einzel-Entitäten folgen den Regeln des nächsten
+Abschnitts.
+
+### Lokalen Zugang hinzufügen oder entfernen
+
+- **Den lokalen Zugang entfernen** (App-Konto und lokal → App-Konto; Open Web
+  API und lokal → Open Web API): Messwerte kommen vom Cloud-Zugang. Lokale
+  Einzel-Entitäten bleiben: Mit einem Pfad des verbleibenden Cloud-Zugangs
+  werden sie von ihm gespeist, sonst behalten sie Entität und Verlauf ohne Wert.
+  Entitäten ohne Quelle, die die Integration deaktiviert hat und die niemand
+  angefasst hat, lassen sich in einer Reparatur per Knopf entfernen.
+- **Open Web API und lokal → Open Web API:** Die bisher lokal gelesenen Werte
+  kommen jetzt über die Open Web API im Rahmen ihrer Anfragen des Tages; der
+  Abfragetakt wechselt auf etwa alle 15 Minuten.
+- **Open Web API → Open Web API und lokaler Zugang:** Lokale Werte kommen
+  hinzu; die Open Web API liest danach nur ihre Einstellungen und, solange der
+  lokale Zugang ausfällt, die gepaarten Messwerte, braucht also weniger
+  Anfragen.
+- **Den Cloud-Zugang entfernen** (→ nur lokaler Zugang): Die Bedienelemente des
+  Cloud-Zugangs haben keine Quelle, die Werte bleiben lokal
+  ([Den Cloud-Zugang entfernen](#den-cloud-zugang-entfernen)). Ausschalten
+  behält die Anmeldung oder den Schlüssel; Entfernen löscht sie.
+- **App-Konto → App-Konto und lokaler Zugang** und zurück verhalten sich wie
+  bisher.
+
+### Wechsel in zwei Schritten
+
+Manche Wechsel sind zwei Schritte: **App-Konto und lokaler Zugang → Open Web
+API** zum Beispiel ist zuerst ein Wechsel des Cloud-Zugangs, dann das Entfernen
+des lokalen Zugangs; **Open Web API und lokaler Zugang → App-Konto**, **App-Konto
+→ Open Web API und lokaler Zugang** und **Open Web API → App-Konto und lokaler
+Zugang** gehen genauso. Jeder Schritt wird für sich geprüft, und die Anlage ist
+dazwischen vollständig.
+
+### Was nach einem Wechsel bleibt
+
+- Die Entitäts-IDs, ihr Verlauf und Automationen bleiben; kein Gerät und keine
+  Entität in Benutzung wird entfernt.
+- Ein Wert, der lesbar, über den aktiven Zugang aber nicht änderbar ist, ist
+  gesperrt über diesen Zugang; eine Funktion ohne Quelle ist nicht verfügbar.
+  Ein Dienstaufruf an ein solches Bedienelement scheitert mit einer Meldung, nie
+  still.
+- Keine Entität mit Wert wird während des Wechsels nicht verfügbar; Zähler
+  laufen nie rückwärts.
+- Nach **App-Konto → Open Web API → App-Konto** sind die Beschreibungen der App
+  dieselben wie vorher; die Open Web API überschreibt keine davon.
+- Aufzeichnungen: Die gröbere Quelle füllt nur Lücken; feinere, schon
+  gespeicherte Werte bleiben.
+
 ## Entscheidungstabelle
 
 | Cloud-Messwert | Lokaler Messwert | Option | Angezeigt |

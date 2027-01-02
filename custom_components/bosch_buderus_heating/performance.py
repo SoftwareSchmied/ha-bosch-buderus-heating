@@ -18,7 +18,8 @@
   (``tc3``/``tc1``). TC0 is the return of the heating circuit
   only while the circuit pump moves at least as much water as the primary
   pump; the attribute ``return_is_circuit_return`` says so.
-* Brine spread: brine inlet minus brine outlet, while the brine pump runs.
+* Brine spread: brine inlet minus brine outlet, while the brine pump runs;
+  positive while the heat pump takes heat from the ground.
 * The counters since commissioning, per mode.
 
 Every value lists its inputs with their origin (``derived_from``). The local
@@ -130,12 +131,14 @@ PRIMARY_FLOW: Final = (
 )
 CIRCUIT_FLOW: Final = ("/signals/SRC.HC1.FlowCtrl.PumpVolumeFlow",)
 
-BRINE_OUTLET: Final = re.compile(
+BRINE_INLET: Final = re.compile(
     r"(/heatSources/hs\d+)/brineCircuit/collectorInflowTemp"
 )
-# Into the collector = out of the heat pump (outlet), and the other way.
-INLET: Final = "/brineCircuit/collectorOutflowTemp"
-OUTLET: Final = "/brineCircuit/collectorInflowTemp"
+# As the apps name them (#201): the brine that flows in from the collector
+# is the inlet of the heat pump (the warmer one while it heats), the brine
+# that flows out to the collector its outlet.
+INLET: Final = "/brineCircuit/collectorInflowTemp"
+OUTLET: Final = "/brineCircuit/collectorOutflowTemp"
 BRINE_PUMP: Final = "/brineCircuit/pumpSpeed"
 
 # Why a live value is unknown.
@@ -382,9 +385,9 @@ def primary_spread(coordinator: BoschBuderusDataUpdateCoordinator) -> LiveResult
 def brine_roots(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:
     """Heat sources with both brine temperatures."""
     roots = []
-    for path in known_paths(coordinator, BRINE_OUTLET):
-        match = BRINE_OUTLET.fullmatch(path)
-        if match is not None and _known(coordinator, (match[1] + INLET,)):
+    for path in known_paths(coordinator, BRINE_INLET):
+        match = BRINE_INLET.fullmatch(path)
+        if match is not None and _known(coordinator, (match[1] + OUTLET,)):
             roots.append(match[1])
     return tuple(roots)
 

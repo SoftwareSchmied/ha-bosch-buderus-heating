@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Forbind Home Comfort",
-        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den læser; kun en iCom-gateway modtager også ændringer af sin styring gennem den (ingen tidsprogrammer, ingen ferie). Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto og styres så også via sin lokale adgang.",
+        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** forbinder via producentens cloud. Den logger ind med app-kontoen (SingleKey ID) fra din varme-app og giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den læser; kun en iCom-gateway modtager også ændringer af sin styring gennem den (ingen tidsprogrammer, ingen ferie). Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloud'en ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudadgang og styres så også via sin lokale adgang.",
         "menu_options": {
           "cloud": "Cloudadgang",
           "cloud_local": "Cloud- og lokal adgang (anbefalet)",
-          "local_only": "Kun lokal adgang"
+          "local_only": "Kun lokal adgang",
+          "access_guide": "Usikker på, hvilken adgang? Klik her"
+        }
+      },
+      "access_guide": {
+        "title": "Usikker på, hvilken adgang?",
+        "description": "Disse adgange når dit anlæg. Kort fortalt:\n\n**App-konto (SingleKey ID)**: logger ind via producentens cloud med kontoen fra din varme-app.\n- Fordel: Styring, tidsprogrammer, ferie og anlægsoplysninger.\n- Fordel: Virker med alle gateways og enheder, som varme-appen viser.\n- Ulempe: Kræver anlægget i varme-appen og internet.{app_account_hints}\n\n{open_web_api}**Kun lokal adgang**: læser i dit hjemmenetværk uden producentens cloud.\n- Fordel: Opdaterer mange værdier oftere og tilføjer tekniske værdier.\n- Ulempe: Kun med {local_gateways}; viser mest værdier (en iCom-gateway kan også styres via den).\n- Ulempe: Ingen tidsprogrammer og ingen ferie.{local_hints}\n\n[Mere med et billede]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Tre korte spørgsmål",
+          "go_app": "Opsæt app-kontoen",
+          "go_open_web_api": "Opsæt Open Web API",
+          "go_local": "Opsæt kun lokal adgang",
+          "user": "← Tilbage"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Tre korte spørgsmål",
+        "description": "Dine svar fører til en anbefaling; de sendes ikke nogen steder hen.",
+        "data": {
+          "gateway": "Hvilken enhed forbinder anlægget med internettet?",
+          "in_app": "Er anlægget i varme-appen?",
+          "home_network": "Er anlægget på samme hjemmenetværk som Home Assistant?",
+          "back": "← Tilbage til første side"
+        },
+        "data_description": {
+          "gateway": "Modelnavnet er trykt på selve enheden.",
+          "home_network": "Har kun betydning for en gateway med lokal adgang.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går tilbage til første side."
+        }
+      },
+      "access_guide_result": {
+        "title": "Vores anbefaling",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nDet første valg nedenfor fører direkte til dens opsætning; de andre er alternativer.",
+        "menu_options": {
+          "go_app_local": "Opsæt cloud- og lokal adgang med app-kontoen",
+          "go_app": "Opsæt app-kontoen",
+          "go_open_web_api_local": "Opsæt cloud- og lokal adgang med Open Web API",
+          "go_open_web_api": "Opsæt Open Web API",
+          "go_local": "Opsæt kun lokal adgang",
+          "user": "← Tilbage"
         }
       },
       "local_only": {
@@ -26,9 +65,65 @@
           "brand": "Mærke"
         }
       },
+      "cloud_kind": {
+        "title": "Hvordan skal Home Assistant logge ind på producentens cloud?",
+        "description": "Begge cloudveje kræver et SingleKey ID og anlægget i varme-appen.",
+        "menu_options": {
+          "cloud_app": "Med min app-konto (anbefalet)",
+          "open_web_api_intro": "Med min egen nøgle (Open Web API, kun K30/K40 = MX300/MX400)",
+          "user": "← Tilbage"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API når {gateways} via producentens cloud med din egen nøgle fra [udviklerportalen]({portal_url}). Anlægget skal også være i varme-appen.\n\n- Værdier ca. med {minutes} minutters mellemrum.\n- Op til {settings} hovedindstillinger kan ændres, nogle kun få gange om dagen.\n- Ingen tidsprogrammer og ingen ferie.\n- Alle programmer med egen nøgle på samme gateway deler dens daglige forespørgsler.\n\nHvilken gateway forbinder dit anlæg med internettet?",
+        "menu_options": {
+          "open_web_api_key": "Jeg har en K30/K40 og en nøgle",
+          "open_web_api_key_steps": "Jeg har en K30/K40: få en nøgle trin for trin",
+          "open_web_api_other_gateway": "Min enhed er en anden (iCom, K21), eller jeg ved det ikke",
+          "cloud_kind": "← Tilbage",
+          "access_guide": "← Tilbage"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "En anden gateway",
+        "description": "Open Web API understøtter kun {gateways}, så du behøver ingen nøgle. App-kontoen virker med alle gateways, også med en iCom-gateway eller en K21; modelnavnet er trykt på selve enheden. En K40 eller en iCom-gateway i dit hjemmenetværk kan også opsættes med kun lokal adgang.",
+        "menu_options": {
+          "cloud_app": "Opsæt app-kontoen",
+          "local_only": "Opsæt kun lokal adgang",
+          "open_web_api_intro": "← Tilbage"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Få en nøgle trin for trin",
+        "description": "1. Du skal bruge en K30/K30RF (MX300) eller K40/K40RF (MX400), der er registreret i varme-appen med dit eget SingleKey ID og er online.\n2. Åbn producentens [udviklerportal]({portal_url}).\n3. Log ind med det samme SingleKey ID som i appen.\n4. Acceptér brugsvilkårene, hvis portalen beder om det: kun privat brug, kun dine egne anlæg eller anlæg, du må bruge, ingen opsætning for kunder.\n5. Åbn \"API Keys\" i menuen \"Console\" ([åbn direkte]({keys_url})). En konto kan have op til 10 aktive nøgler.\n6. Indtast et navn i \"Key name\" under \"Create API key\". \"Read & write\" er forvalgt: vælg \"Read only\", hvis Home Assistant kun skal vise værdier (anbefalet); behold kun \"Read & write\", hvis Home Assistant skal betjene varmen (driftsform, rumsætpunkt, varmt brugsvand, fravær).\n7. Vælg gyldigheden: \"7 days\", \"30 days\", \"90 days\" (forvalgt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" anbefales; den kan ikke ændres senere. Tryk derefter på \"Create\".\n8. Den grønne meddelelse \"Copy your API key now. You will not see it again.\" betyder: kopiér nøglen nu, den vises kun én gang.\n9. Indsæt den i Home Assistant, og angiv den gyldighed, du valgte.\n\nFlere detaljer med skærmbilleder af fejlmeddelelserne og om, hvordan nøglen fornyes: [dokumentation]({key_docs_url}).\n\nKnappen nedenfor fører tilbage."
+      },
+      "open_web_api_key": {
+        "title": "Indtast nøglen",
+        "description": "Indsæt den nøgle, du oprettede under \"API Keys\" i [udviklerportalen]({keys_url}). Home Assistant gemmer den som en adgangskode og viser den aldrig igen. Kontrollen bruger 1–2 af de daglige forespørgsler.\n\nAngiv den gyldighed, du valgte i portalen; Home Assistant minder dig om det, før nøglen udløber.",
+        "data": {
+          "api_key": "Nøgle",
+          "key_validity": "Gyldighed"
+        },
+        "data_description": {
+          "api_key": "Nøglen til Open Web API fra udviklerportalen, ikke adgangskoden til dit SingleKey ID.",
+          "key_validity": "Som valgt under \"Create API key\"; \"365 days\" anbefales."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Vælg gateways",
+        "description": "Nøglen når disse gateways i Open Web API. Vælg dem, Home Assistant skal bruge; de sidste tegn hjælper med at skelne dem.{not_usable}",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går tilbage til valget før nøglen."
+        }
+      },
       "auth": {
         "title": "Log ind med SingleKey ID",
-        "description": "SingleKey ID er det samme login, som din Bosch- eller Buderus-app bruger. Brug den samme e-mailadresse eller det samme mobilnummer og den samme adgangskode. Du behøver ikke en ny konto, og du indtaster **ikke** din adgangskode i Home Assistant.\n\nBrug Chrome på en computer: [login med en tablet eller telefon virker ikke]({phone_help_url}). Den [illustrerede vejledning]({guide_url}) viser hvert trin.\n\n1. Hold denne dialog åben. Åbn [SingleKey ID]({authorization_url}) i en ny Chrome-fane, og brug altid dette nyoprettede link.\n   ![Skitse: åbn linket fra denne dialog i en ny fane](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryk på `F12` i den fane, og åbn **Console** i udviklerværktøjerne.\n3. Åbn konsolindstillingerne med tandhjulsikonet, slå **Preserve log** til, og ryd feltet **Filter**.\n   ![Skitse: tandhjulsikonet, Bevar log slået til og et tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Log ind med SingleKey ID-kontoen fra din varme-app. En meddelelse om netværksproblemer bagefter betyder kun, at Chrome ikke kunne åbne appadressen `{redirect_scheme}://`. Hvis en side annoncerer en viderestilling, og der ikke sker noget, så vælg dens link eller knap.\n5. Find den røde meddelelse **Failed to launch** eller **Connecting to** i konsollen. Højreklik på den blå `{redirect_scheme}://`-adresse i den, og vælg **Copy link address**. Hvis meddelelsen ikke vises, så log ind igen med et nyt link fra denne dialog; andre browsere viser nogle gange ikke en sådan meddelelse, det gør Chrome.\n   ![Skitse: højreklik på den blå adresse, og kopiér linkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Indsæt den komplette adresse nedenfor, og vælg **OK**. Du kan også indsætte hele konsollinjen; Home Assistant henter adressen fra den. Feltet viser muligvis prikker af sikkerhedshensyn.\n   ![Skitse: indsæt adressen i denne dialog, og bekræft](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nBrug adressen fra netop dette loginforsøg, og kopiér ikke kun parameteren `code`. Den komplette adresse indeholder en kortlivet engangskode. Del den aldrig i et issue, en chat, et skærmbillede eller en log.",
+        "description": "SingleKey ID er det samme login, som din Bosch- eller Buderus-app bruger. Brug den samme e-mailadresse eller det samme mobilnummer og den samme adgangskode. Du behøver ikke en ny konto, og du indtaster **ikke** din adgangskode i Home Assistant.\n\nBrug Chrome på en computer: [login med en tablet eller telefon virker ikke]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). Den [illustrerede vejledning]({docs_url}get-started/sign-in/) viser hvert trin.\n\n1. Hold denne dialog åben. Åbn [SingleKey ID]({authorization_url}) i en ny Chrome-fane, og brug altid dette nyoprettede link.\n   ![Skitse: åbn linket fra denne dialog i en ny fane](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryk på `F12` i den fane, og åbn **Console** i udviklerværktøjerne.\n3. Åbn konsolindstillingerne med tandhjulsikonet, slå **Preserve log** til, og ryd feltet **Filter**.\n   ![Skitse: tandhjulsikonet, Bevar log slået til og et tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Log ind med SingleKey ID-kontoen fra din varme-app. En meddelelse om netværksproblemer bagefter betyder kun, at Chrome ikke kunne åbne appadressen `{redirect_scheme}://`. Hvis en side annoncerer en viderestilling, og der ikke sker noget, så vælg dens link eller knap.\n5. Find den røde meddelelse **Failed to launch** eller **Connecting to** i konsollen. Højreklik på den blå `{redirect_scheme}://`-adresse i den, og vælg **Copy link address**. Hvis meddelelsen kun viser `{redirect_scheme}:` eller ikke vises, så log ind igen med [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): Åbn **Network** før login, og slå **Preserve log** til; filtrér derefter på `callback`, vælg forespørgslen med status 302, og kopiér værdien af `location` under Response Headers.\n   ![Skitse: højreklik på den blå adresse, og kopiér linkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Indsæt den komplette adresse nedenfor, og vælg **OK**. Du kan også indsætte hele konsollinjen; Home Assistant henter adressen fra den. Feltet viser muligvis prikker af sikkerhedshensyn.\n   ![Skitse: indsæt adressen i denne dialog, og bekræft](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nBrug adressen fra netop dette loginforsøg, og kopiér ikke kun parameteren `code`. Den komplette adresse indeholder en kortlivet engangskode. Del den aldrig i et issue, en chat, et skærmbillede eller en log.",
         "data": {
           "redirect_url": "Komplet omdirigeringsadresse"
         }
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Log ind igen",
         "description": "Den gemte godkendelse er ikke længere gyldig. Gentag login med SingleKey ID. Dit eksisterende enhedsvalg bevares."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: ny nøgle påkrævet",
+        "description": "Udviklerportalen accepterer ikke længere den gemte nøgle (tilbagekaldt eller udløbet). Opret en ny nøgle under \"API Keys\" i [udviklerportalen]({keys_url}), og indtast den her. De valgte anlæg bevares. Mere: [dokumentation]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Indtast en ny nøgle",
+          "open_web_api_key_steps": "Få en nøgle trin for trin"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways ikke fundet",
+        "description": "Den nye nøgle når ikke disse gateways i adgangen: {missing}. Gem den alligevel? De er så inaktive, indtil en nøgle når dem igen; en reparationsnote nævner dem.",
+        "menu_options": {
+          "open_web_api_key_save": "Gem nøglen alligevel",
+          "open_web_api_key": "← Tilbage til nøglen"
+        }
       },
       "reconfigure": {
         "title": "Omkonfigurer og find igen",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Brug et eksisterende token",
-        "description": "Indtast et adgangstoken til den lokale API. Det opbevares privat, så denne opsætning kan genoptages. Dataforbindelsen og gatewayens identitet skal stadig kontrolleres.",
+        "description": "Indtast et adgangstoken til den lokale adgang. Det opbevares privat, så denne opsætning kan genoptages. Dataforbindelsen og gatewayens identitet skal stadig kontrolleres.",
         "data": {
           "token": "Lokalt adgangstoken"
         }
@@ -157,8 +268,8 @@
         "description": "Læs meddelelsen nedenfor, og prøv igen, når du er klar. Der oprettes eller erstattes ikke automatisk noget token."
       },
       "p16_icom_local": {
-        "title": "iCom-gateway uden cloudkonto",
-        "description": "Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
+        "title": "iCom-gateway uden cloudadgang",
+        "description": "Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudadgang. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-id",
@@ -178,16 +289,22 @@
       "auth_restart": "Dette loginforsøg kan ikke længere bruges. Åbn det nye SingleKey ID-link ovenfor, og log ind igen.",
       "cannot_connect": "Cloudadgangen kan ikke nås. Kontrollér internetforbindelsen, vent et øjeblik, og prøv igen.",
       "invalid_auth": "SingleKey ID afviste godkendelsen eller lod den udløbe. Brug det nye SingleKey ID-link ovenfor, og gentag login.",
-      "invalid_redirect": "Home Assistant kunne ikke bruge denne adresse. Kopiér den komplette appadresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen. Den skal begynde med skemaet vist ovenfor og høre til det aktuelle loginforsøg.",
-      "code_without_address": "Dette er kun koden. Home Assistant har også brug for tilstanden (state) for dette loginforsøg, som er en del af appadressen. Kopiér den komplette `{redirect_scheme}://`-adresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen, eller hele meddelelseslinjen, og indsæt den her.",
-      "singlekey_page": "Dette er adressen på SingleKey ID-siden, ikke appadressen. Hvis siden siger, at du bliver viderestillet, og der ikke sker noget, så vælg dens link eller knap. Kopiér derefter `{redirect_scheme}://`-adressen fra den røde meddelelse **Failed to launch** i Chrome-konsollen.",
+      "invalid_redirect": "Home Assistant kunne ikke bruge denne adresse. Kopiér den komplette appadresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen. Den skal begynde med skemaet vist ovenfor og høre til det aktuelle loginforsøg. Hvis meddelelsen kun viser `{redirect_scheme}:` eller ikke vises, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Dette er kun koden. Home Assistant har også brug for tilstanden (state) for dette loginforsøg, som er en del af appadressen. Kopiér den komplette `{redirect_scheme}://`-adresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen, eller hele meddelelseslinjen, og indsæt den her. Hvis konsollen ikke viser en komplet adresse, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Dette er adressen på SingleKey ID-siden, ikke appadressen. Hvis siden siger, at du bliver viderestillet, og der ikke sker noget, så vælg dens link eller knap. Kopiér derefter `{redirect_scheme}://`-adressen fra den røde meddelelse **Failed to launch** i Chrome-konsollen. Hvis konsollen ikke viser en komplet adresse, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "Gatewaylisten blev ændret, mens denne dialog var åben. Luk dialogen, og åbn Omkonfigurer igen.",
       "select_gateway": "Vælg mindst én enhed på listen, før du fortsætter.",
       "unknown": "Der opstod en uventet fejl i cloudadgangen. Vent et øjeblik, og prøv igen.",
       "bacon_unavailable": "Listen over yderligere cloudenheder er ikke tilgængelig lige nu. Vent mindst et minut, og prøv igen.",
       "bacon_selection_unavailable": "Yderligere cloudenheder kunne ikke forespørges på nuværende tidspunkt. Du kan vælge tilgængelige varmegateways. Eksisterende valg af cloudenheder bevares.",
-      "reauth_targets_missing": "Dette login fandt ingen af de aktiverede anlæg og enheder. De tidligere loginoplysninger bevares. Kontrollér, at du loggede ind med den samme konto som før. Hvis anlæggene er fjernet fra kontoen, skal du åbne Konfigurer → Forbindelser → cloudadgangen: aktivér et anlæg, der stadig findes på kontoen, under **Brug til anlæg og enheder**, eller deaktivér de fjernede, og fjern dem med **Glem fravalgte anlæg**. Hvis der ikke er flere tilbage, skal du fjerne cloudadgangen og forbinde den igen.",
+      "reauth_targets_missing": "Dette login fandt ingen af de aktiverede anlæg og enheder. De tidligere loginoplysninger bevares. Kontrollér, at du loggede ind med den samme konto som før. Hvis anlæggene er fjernet fra kontoen, skal du åbne Konfigurer → Forbindelser → cloudadgangen (app-konto): aktivér et anlæg, der stadig findes på kontoen, under **Brug til anlæg og enheder**, eller deaktivér de fjernede, og fjern dem med **Glem fravalgte anlæg**. Hvis der ikke er flere tilbage, skal du fjerne app-kontoens adgang og forbinde den igen.",
       "cloud_rate_limited": "Cloud'en har bedt om en pause. Vent, før du prøver igen.",
+      "open_web_api_key_invalid_chars": "Nøglen indeholder et linjeskift eller et andet tegn, som en nøgle aldrig har. Kopiér den igen fra udviklerportalen.",
+      "open_web_api_invalid_key": "Udviklerportalen accepterer ikke denne nøgle. Kontrollér, at du har kopieret den helt, og at den stadig er aktiv under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Denne nøgle når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollér, at anlægget er i varme-appen med det samme SingleKey ID, som du brugte i udviklerportalen.",
+      "open_web_api_gateway_not_in_account": "Denne nøgle når ingen af denne adgangs gateways. Kontrollér, at du oprettede den med samme SingleKey ID som den forrige nøgle; portalen viser kontoens gateways under \"Gateways\".",
+      "open_web_api_rate_limited": "Kontrolleret for ofte på kort tid. Prøv igen om nogle sekunder.",
+      "open_web_api_rate_limited_until": "Udviklerportalen beder om en pause. Prøv igen efter {retry_time}.",
       "local_invalid_address": "Indtast en IP-adresse eller et værtsnavn uden URL, sti eller loginoplysninger.",
       "local_interface_required": "Denne IPv6-adresse kræver netværksgrænsefladen på Home Assistant-værten.",
       "local_invalid_token": "Tokenets format er ugyldigt. Kopiér det komplette token uden mellemrum.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Den lokale kontrol kunne ikke gennemføres. Det ventende token, hvis der blev modtaget et, bevares til gendannelse.",
       "local_confirmation_required": "Bekræft denne handling udtrykkeligt, før du fortsætter.",
       "local_busy": "Lokal adgang er optaget eller sat på pause lige nu. Vent, før du prøver igen.",
-      "local_cloud_auth_required": "Log ind på cloudadgangen igen, så det første link kan verificeres. En allerede verificeret lokal adgang starter uafhængigt af cloud.",
+      "local_cloud_auth_required": "Cloudadgangen skal fornyes, så det første link kan verificeres. En allerede verificeret lokal adgang starter uafhængigt af cloud'en.",
       "local_cloud_rate_limited": "Cloud'en begrænser forespørgsler lige nu. Vent, til pausen er slut, og prøv derefter identitetssammenligningen igen.",
       "local_cloud_unavailable": "Cloudens anlægsoplysninger kunne ikke læses. Kontrollér cloudadgangen, og prøv identitetssammenligningen igen.",
       "local_auth_forbidden": "Gatewayens logintjeneste afviste forespørgslen. Kontrollér, at lokal adgang er tilladt på gatewayen, og prøv igen.",
@@ -248,12 +365,12 @@
       "reauth_required": "Det gemte login er ikke længere gyldigt. Luk denne dialog, og vælg **Genkonfigurer** for denne integration under Indstillinger → Enheder og tjenester.",
       "reauth_successful": "Login blev fornyet.",
       "reauth_wrong_account": "Den valgte konto passer ikke til de konfigurerede enheder. Log ind med den oprindelige konto.",
-      "reauth_no_targets": "Denne cloudadgang har ingen anlæg eller enheder tilbage, og den konto, den hører til, kan ikke bekræftes. De tidligere loginoplysninger bevares. For at bruge en cloudkonto igen skal du fjerne cloudadgangen under Konfigurer → Forbindelser og forbinde den igen.",
+      "reauth_no_targets": "Denne adgang med app-kontoen har ingen anlæg eller enheder tilbage, og dens SingleKey ID kan ikke bekræftes. De tidligere loginoplysninger bevares. For at bruge app-kontoen igen skal du fjerne dens adgang under Konfigurer → Forbindelser og forbinde den igen.",
       "reauth_successful_targets_missing": "Login blev fornyet. {count} aktiverede anlæg eller enheder blev ikke fundet på kontoen; de forbliver konfigureret. En reparationsnote nævner dem og forklarer, hvordan du glemmer dem.",
       "reconfigure_successful": "Indstillingerne blev gemt. Bosch/Buderus Home Comfort genindlæses og finder alle tilgængelige ressourcer igen.",
       "connection_required": "Vælg først den adgang, du vil logge ind på igen, under **Konfigurer → Forbindelser**.",
       "connection_settings_required": "Administrer denne adgang under **Konfigurer → Forbindelser**.",
-      "cloud_already_connected": "Der er allerede konfigureret en cloudforbindelse. Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. Et andet parallelt cloudlogin understøttes endnu ikke.",
+      "cloud_already_connected": "Der er allerede konfigureret en app-konto (SingleKey ID). Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. En anden app-konto understøttes endnu ikke.",
       "cloud_setup_in_progress": "En anden cloudopsætning er allerede åben. Afslut eller luk først den dialog.",
       "cloud_setup_taken_over": "En nyere cloudopsætningsdialog har erstattet denne. Luk denne dialog, og fortsæt i den nyere.",
       "cloud_target_owned": "Et valgt anlæg eller en valgt enhed hører til en anden konfigureret post eller cloudforbindelse. Forbind det igen via dets eksisterende post.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Opsætningen af denne lokale gateway er allerede i gang.",
       "cloud_local_first_other_entry": "Dette anlæg er allerede sat op via sin lokale adgang i en anden post i denne integration. Tilføj cloudadgangen i den post i stedet.",
       "local_entry_not_updated": "En eksisterende post for denne integration kunne ikke opdateres til den aktuelle version. Reparer eller fjern den post først; derefter kan denne gateway tilføjes.",
-      "p16_icom_already_configured": "Denne gateway er allerede opsat i Home Assistant."
+      "p16_icom_already_configured": "Denne gateway er allerede opsat i Home Assistant.",
+      "reconfigure_access_menu": "Skift adgangene under **Konfigurer → Forbindelser**: tilføj en cloudadgang, skift et anlægs cloudadgang, eller administrer nøglen der."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Posten blev oprettet. En K30 har ingen lokal adgang, så kun Open Web API læser den."
     },
     "progress": {
       "local_work": "Kontrollerer den lokale forbindelse. Vent venligst."
@@ -291,6 +412,7 @@
           "notifications": "Notifikationer",
           "holidays": "Administrer ferieperioder",
           "rrc_programs": "Tidsprogrammer for rumregulator",
+          "rrc_installer": "Installatørindstillinger for rumregulatoren",
           "switch_programs": "Tidsprogrammer for opvarmning og varmt brugsvand",
           "controls": "Betjen apparat",
           "connections": "Forbindelser",
@@ -687,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Skift et anlægs cloudadgang",
           "local_setup": "Opsæt lokal adgang",
           "icom_setup": "Opret lokal adgang (iCom-gateway)",
           "back": "← Tilbage"
@@ -780,6 +903,8 @@
           "local_fast_load": "Hurtig læsning (10 s): indtil videre med det sædvanlige interval (datapunkter fuldt belastede)",
           "local_values": "Brug lokale værdier til eksisterende entiteter",
           "icom_setup": "Skift iCom-adgangsdata",
+          "open_web_api_key_manage": "Administrer nøgle",
+          "cloud_change": "Skift et anlægs cloudadgang",
           "back": "← Tilbage"
         }
       },
@@ -816,9 +941,27 @@
           "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Anlæg og enheder",
+        "description": "Vælg de mål, der skal bruge denne adgang. Andre mål bruger fortsat deres forbindelser uafhængigt.\n\n**På en anden cloudadgang** (skift det under **Skift et anlægs cloudadgang**):\n{notes}",
+        "data": {
+          "targets": "Brug til",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Fjern cloudadgang",
         "description": "Loginet fjernes. Valgte anlæg med en aktiveret lokal adgang bliver ved med at vise deres lokale måleværdier (tællere fortsætter fra den sidst viste værdi); et iCom-anlæg beholder også sin styring via den lokale adgang, alle andre anlæg er skrivebeskyttede. Anlæg uden en sådan adgang beholder deres entiteter uden aktuelle værdier. Hvis du logger ind igen senere, fortsætter de samme entiteter. Slå i stedet adgangen fra, hvis du vil holde pause: loginet forbliver gemt. Et iCom-anlæg med en aktiveret lokal adgang kører så også fuldt ud via den, også varigt.",
+        "data": {
+          "confirm": "Fjern denne adgang"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Fjern cloudadgang",
+        "description": "Nøglen fjernes fra Home Assistant. Anlæg og entiteter bevares, også hvis dette er den sidste adgang; uden en tilgængelig adgang viser de ingen aktuelle værdier. Selve nøglen forbliver gyldig i udviklerportalen: hvis intet andet program har brug for den, så tilbagekald den der ([åbn listen over nøgler]({keys_url})). Lad kontakten være slået fra for at gå tilbage uden ændringer.",
         "data": {
           "confirm": "Fjern denne adgang"
         }
@@ -851,7 +994,7 @@
       },
       "cloud_auth": {
         "title": "Log ind med SingleKey ID",
-        "description": "SingleKey ID er det samme login, som din Bosch- eller Buderus-app bruger. Brug den samme e-mailadresse eller det samme mobilnummer og den samme adgangskode. Du behøver ikke en ny konto, og du indtaster **ikke** din adgangskode i Home Assistant.\n\nBrug Chrome på en computer: [login med en tablet eller telefon virker ikke]({phone_help_url}). Den [illustrerede vejledning]({guide_url}) viser hvert trin.\n\n1. Hold denne dialog åben. Åbn [SingleKey ID]({authorization_url}) i en ny Chrome-fane, og brug altid dette nyoprettede link.\n   ![Skitse: åbn linket fra denne dialog i en ny fane](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryk på `F12` i den fane, og åbn **Console** i udviklerværktøjerne.\n3. Åbn konsolindstillingerne med tandhjulsikonet, slå **Preserve log** til, og ryd feltet **Filter**.\n   ![Skitse: tandhjulsikonet, Bevar log slået til og et tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Log ind med SingleKey ID-kontoen fra din varme-app. En meddelelse om netværksproblemer bagefter betyder kun, at Chrome ikke kunne åbne appadressen `{redirect_scheme}://`. Hvis en side annoncerer en viderestilling, og der ikke sker noget, så vælg dens link eller knap.\n5. Find den røde meddelelse **Failed to launch** eller **Connecting to** i konsollen. Højreklik på den blå `{redirect_scheme}://`-adresse i den, og vælg **Copy link address**. Hvis meddelelsen ikke vises, så log ind igen med et nyt link fra denne dialog; andre browsere viser nogle gange ikke en sådan meddelelse, det gør Chrome.\n   ![Skitse: højreklik på den blå adresse, og kopiér linkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Indsæt den komplette adresse nedenfor, og vælg **OK**. Du kan også indsætte hele konsollinjen; Home Assistant henter adressen fra den. Feltet viser muligvis prikker af sikkerhedshensyn.\n   ![Skitse: indsæt adressen i denne dialog, og bekræft](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nBrug adressen fra netop dette loginforsøg, og kopiér ikke kun parameteren `code`. Den komplette adresse indeholder en kortlivet engangskode. Del den aldrig i et issue, en chat, et skærmbillede eller en log.",
+        "description": "SingleKey ID er det samme login, som din Bosch- eller Buderus-app bruger. Brug den samme e-mailadresse eller det samme mobilnummer og den samme adgangskode. Du behøver ikke en ny konto, og du indtaster **ikke** din adgangskode i Home Assistant.\n\nBrug Chrome på en computer: [login med en tablet eller telefon virker ikke]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). Den [illustrerede vejledning]({docs_url}get-started/sign-in/) viser hvert trin.\n\n1. Hold denne dialog åben. Åbn [SingleKey ID]({authorization_url}) i en ny Chrome-fane, og brug altid dette nyoprettede link.\n   ![Skitse: åbn linket fra denne dialog i en ny fane](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryk på `F12` i den fane, og åbn **Console** i udviklerværktøjerne.\n3. Åbn konsolindstillingerne med tandhjulsikonet, slå **Preserve log** til, og ryd feltet **Filter**.\n   ![Skitse: tandhjulsikonet, Bevar log slået til og et tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Log ind med SingleKey ID-kontoen fra din varme-app. En meddelelse om netværksproblemer bagefter betyder kun, at Chrome ikke kunne åbne appadressen `{redirect_scheme}://`. Hvis en side annoncerer en viderestilling, og der ikke sker noget, så vælg dens link eller knap.\n5. Find den røde meddelelse **Failed to launch** eller **Connecting to** i konsollen. Højreklik på den blå `{redirect_scheme}://`-adresse i den, og vælg **Copy link address**. Hvis meddelelsen kun viser `{redirect_scheme}:` eller ikke vises, så log ind igen med [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): Åbn **Network** før login, og slå **Preserve log** til; filtrér derefter på `callback`, vælg forespørgslen med status 302, og kopiér værdien af `location` under Response Headers.\n   ![Skitse: højreklik på den blå adresse, og kopiér linkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Indsæt den komplette adresse nedenfor, og vælg **OK**. Du kan også indsætte hele konsollinjen; Home Assistant henter adressen fra den. Feltet viser muligvis prikker af sikkerhedshensyn.\n   ![Skitse: indsæt adressen i denne dialog, og bekræft](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nBrug adressen fra netop dette loginforsøg, og kopiér ikke kun parameteren `code`. Den komplette adresse indeholder en kortlivet engangskode. Del den aldrig i et issue, en chat, et skærmbillede eller en log.",
         "data": {
           "redirect_url": "Komplet omdirigeringsadresse"
         }
@@ -944,7 +1087,7 @@
       },
       "local_token": {
         "title": "Brug et eksisterende token",
-        "description": "Indtast et adgangstoken til den lokale API. Det opbevares privat, så denne opsætning kan genoptages. Dataforbindelsen og gatewayens identitet skal stadig kontrolleres.",
+        "description": "Indtast et adgangstoken til den lokale adgang. Det opbevares privat, så denne opsætning kan genoptages. Dataforbindelsen og gatewayens identitet skal stadig kontrolleres.",
         "data": {
           "token": "Lokalt adgangstoken"
         }
@@ -1143,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Resultat",
         "description": "Adgangen blev fjernet."
+      },
+      "result_connection_removed_key": {
+        "title": "Resultat",
+        "description": "Adgangen blev fjernet. Hvis intet andet program har brug for dens nøgle, så tilbagekald den i udviklerportalen: [åbn listen over nøgler]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Resultat",
@@ -1516,6 +1663,17 @@
           "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Slet det eneste varmeprogram",
+        "description": "**{program}** er rumregulatorens eneste varmeprogram.\n\nZoner, der bruger det: {zones}\n\nEfter sletningen har rumregulatoren intet varmeprogram: disse zoner følger så intet program, og hvad regulatoren gør med dem, er ikke bekræftet. Et nyt program kan oprettes bagefter. Anmodningen sendes én gang, og programlisten læses tilbage.",
+        "data": {
+          "confirm": "Slet det eneste program",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Resultat",
         "description": "Varmeprogrammet {name} blev oprettet og bekræftet ved at læse listen over programmer. Derefter søges anlægget igennem, så programmet kan redigeres og vælges."
@@ -1531,6 +1689,224 @@
       "result_rrc_program_copy_partial": {
         "title": "Resultat",
         "description": "Kopien {name} blev sendt, men er ikke fuldt bekræftet: det nye varmeprogram kan findes uden de kopierede koblingspunkter. Det slettes ikke og sendes ikke igen; kontrollér det på listen over programmer."
+      },
+      "rrc_installer": {
+        "title": "Installatørindstillinger",
+        "description": "Disse indstillinger er til installatøren. En forkert værdi kan få varmen til at fungere dårligt. Vælg en indstilling; hver ændring bekræftes på sin egen side og sendes én gang.",
+        "data": {
+          "setting": "Indstilling"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Ny værdi",
+        "description": "Aktuel værdi: {current}\n\nAktuelle værdier for varmekurven (en ændring af varmesystemtypen nulstiller dem):\n{curve}",
+        "data": {
+          "value": "Ny værdi",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Skift varmesystemtype?",
+        "description": "Varmesystemtypen skifter fra {current} til {value}. Regulatoren indstiller derefter nye værdier for varmekurven. Notér de aktuelle:\n{curve}\n\nEfter ændringen læses alle værdier for varmekurven igen. Skift den kun, hvis selve varmesystemet er blevet ændret.",
+        "data": {
+          "confirm": "Skift varmesystemtype",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Skift EMS-grænseflade?",
+        "description": "EMS-grænsefladen skifter fra {current} til {value}. Slået fra kommunikerer regulatoren ikke længere med varmekilden via EMS-bussen; varme og varmt vand kan stoppe. Skift den kun, hvis anlægget kræver det.",
+        "data": {
+          "confirm": "Skift EMS-grænseflade",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Resultat",
+        "description": "Regulatoren har bekræftet den nye varmesystemtype. Værdierne for varmekurven er læst igen; kontrollér dem."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Resultat",
+        "description": "Regulatoren har bekræftet den nye indstilling af EMS-grænsefladen."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Tilføj cloudadgang",
+        "description": "Hvilken cloudadgang vil du tilføje? Tilføjelse flytter aldrig et anlæg: lige efter nøglekontrollen tilbyder næste side at skifte et anlægs cloudadgang.",
+        "menu_options": {
+          "connection_add_cloud_app": "App-konto",
+          "open_web_api_intro": "Open Web API (egen nøgle)",
+          "back": "← Tilbage"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API når {gateways} via producentens cloud med din egen nøgle fra [udviklerportalen]({portal_url}).\n\n- Værdier ca. med {minutes} minutters mellemrum.\n- Op til {settings} hovedindstillinger kan ændres, nogle kun få gange om dagen.\n- Ingen tidsprogrammer og ingen ferie.",
+        "menu_options": {
+          "open_web_api_key": "Indtast nøglen",
+          "open_web_api_key_steps": "Få en nøgle trin for trin",
+          "back": "← Tilbage"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Få en nøgle trin for trin",
+        "description": "1. Du skal bruge en K30/K30RF (MX300) eller K40/K40RF (MX400), der er registreret i varme-appen med dit eget SingleKey ID og er online.\n2. Åbn producentens [udviklerportal]({portal_url}).\n3. Log ind med det samme SingleKey ID som i appen.\n4. Acceptér brugsvilkårene, hvis portalen beder om det: kun privat brug, kun dine egne anlæg eller anlæg, du må bruge, ingen opsætning for kunder.\n5. Åbn \"API Keys\" i menuen \"Console\" ([åbn direkte]({keys_url})). En konto kan have op til 10 aktive nøgler.\n6. Indtast et navn i \"Key name\" under \"Create API key\". \"Read & write\" er forvalgt: vælg \"Read only\", hvis Home Assistant kun skal vise værdier (anbefalet); behold kun \"Read & write\", hvis Home Assistant skal betjene varmen (driftsform, rumsætpunkt, varmt brugsvand, fravær).\n7. Vælg gyldigheden: \"7 days\", \"30 days\", \"90 days\" (forvalgt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" anbefales; den kan ikke ændres senere. Tryk derefter på \"Create\".\n8. Den grønne meddelelse \"Copy your API key now. You will not see it again.\" betyder: kopiér nøglen nu, den vises kun én gang.\n9. Indsæt den i Home Assistant, og angiv den gyldighed, du valgte.\n\nFlere detaljer med skærmbilleder af fejlmeddelelserne og om, hvordan nøglen fornyes: [dokumentation]({key_docs_url}).\n\nKnappen nedenfor fører tilbage."
+      },
+      "open_web_api_key": {
+        "title": "Indtast nøglen",
+        "description": "Indsæt den nøgle, du oprettede under \"API Keys\" i [udviklerportalen]({keys_url}). Home Assistant gemmer den som en adgangskode og viser den aldrig igen. Kontrollen bruger 1–2 af de daglige forespørgsler.\n\nAngiv den gyldighed, du valgte i portalen; Home Assistant minder dig om det, før nøglen udløber.",
+        "data": {
+          "api_key": "Nøgle",
+          "key_validity": "Gyldighed"
+        },
+        "data_description": {
+          "api_key": "Nøglen til Open Web API fra udviklerportalen, ikke adgangskoden til dit SingleKey ID.",
+          "key_validity": "Som valgt under \"Create API key\"; \"365 days\" anbefales."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Gateways ikke fundet",
+        "description": "Den nye nøgle når ikke disse gateways i adgangen: {missing}. Gem den alligevel? De er så inaktive, indtil en nøgle når dem igen; en reparationsnote nævner dem.",
+        "menu_options": {
+          "open_web_api_key_save": "Gem nøglen alligevel",
+          "open_web_api_key": "← Tilbage til nøglen"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Administrer nøgle",
+        "description": "Udskift denne adgangs nøgle med en ny, eller ret kun dens gyldighed. En ny nøgle kontrolleres først (1–2 af de daglige forespørgsler) og gemmes først derefter.",
+        "menu_options": {
+          "open_web_api_key": "Indtast en ny nøgle",
+          "open_web_api_key_validity": "Skift kun gyldigheden",
+          "open_web_api_key_steps": "Få en ny nøgle trin for trin",
+          "back": "← Tilbage"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Nøglens gyldighed",
+        "description": "Som valgt under \"Create API key\" i udviklerportalen. Udløbsdatoen regnes fra den dag, nøglen blev oprettet, ikke fra i dag. For en nøgle, der er gemt uden udløb, eller for den nøjagtige dato skal du indtaste datoen fra kolonnen \"Expires\" på listen over dine nøgler. Home Assistant minder dig om det, før nøglen udløber; der sendes intet.",
+        "data": {
+          "key_validity": "Gyldighed",
+          "key_expires": "Udløber (dato fra portalen, valgfri)",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "key_expires": "Datoen i kolonnen \"Expires\" på listen over nøgler i udviklerportalen. Tom: regnet fra den dag, nøglen blev oprettet.",
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Nøgle kontrolleret",
+        "description": "Nøglen virker. Anlæg i denne post på app-kontoen, som nøglen når: {systems}.\n\nSkift et af dem nu, eller gem adgangen uden et anlæg: den er inaktiv og sender intet, indtil et anlæg bruger den.",
+        "menu_options": {
+          "open_web_api_add_switch": "Skift et anlægs cloudadgang nu",
+          "open_web_api_add_only": "Gem kun adgangen (forbliver inaktiv)",
+          "open_web_api_intro": "← Tilbage"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Skift et anlæg",
+        "description": "Vælg det anlæg, der skal have Open Web API. Næste side viser, hvad der ændres, før noget gemmes.",
+        "data": {
+          "target": "Anlæg",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Nye gateways",
+        "description": "Nøglen viser disse gateways, som endnu ikke er et anlæg i denne post. De valgte tilføjes som anlæg for denne adgang.",
+        "data": {
+          "gateway_ids": "Gateways",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "cloud_change": {
+        "title": "Skift et anlægs cloudadgang",
+        "description": "Vælg anlægget og den cloud, det bruger fra nu af. Dets entiteter og deres historik bevares. Næste side viser, hvad der ændres, før noget gemmes.",
+        "data": {
+          "target": "Anlæg",
+          "to_kind": "Cloud",
+          "back": "← Tilbage uden at gemme"
+        },
+        "data_description": {
+          "back": "Slå til og tryk på knappen nedenfor: dialogen går et trin tilbage og ændrer intet."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Hvad der ændres",
+        "description": "Anlæg {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Skift nu",
+          "cloud_change_switch_remove": "Skift nu, og fjern det gamle login fra Home Assistant",
+          "cloud_change_switch_remove_key": "Skift nu, og fjern nøglen (tilbagekald den i portalen, hvis den ikke længere er nødvendig)",
+          "back": "← Tilbage"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Cloudadgang skiftet",
+        "description": "Anlægget bruger den valgte cloud fra nu af. De første værdier kan tage nogle minutter; indtil da viser dets status, at det venter på dem."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Cloudadgang skiftet, nøgle fjernet",
+        "description": "Anlægget bruger den valgte cloud fra nu af. De første værdier kan tage nogle minutter; indtil da viser dets status, at det venter på dem.\n\nNøglen er fjernet fra Home Assistant. Hvis intet andet program har brug for den, så tilbagekald den i udviklerportalen: [åbn listen over nøgler]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Nøgle udskiftet",
+        "description": "Den nye nøgle er gemt og bruges fra nu af. Gateways, den ikke når: {count}; en reparationsnote nævner dem.\n\nHvis intet andet program bruger den gamle nøgle, så tilbagekald den i udviklerportalen: [åbn listen over nøgler]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Gyldighed gemt",
+        "description": "Påmindelsen, før nøglen udløber, følger den nye gyldighed."
+      },
+      "result_open_web_api_added": {
+        "title": "Open Web API tilføjet",
+        "description": "Adgangen er gemt og er inaktiv, indtil et anlæg bruger den: brug \"Skift et anlægs cloudadgang\" under forbindelserne eller \"Søg efter og vælg enheder\" i dens menu."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Gateways tilføjet",
+        "description": "{count} gateway(s) tilføjet som anlæg; deres værdier kommer inden for nogle minutter."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Søgning ikke mulig",
+        "description": "Open Web API svarede ikke. Prøv igen senere; intet blev ændret."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Søgning udsat",
+        "description": "De daglige forespørgsler eller en pause i Open Web API holder søgningen tilbage. Prøv igen senere; der blev ikke sendt noget."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Ingen nye gateways",
+        "description": "Nøglen viser ingen gateway, som ikke allerede er et anlæg i denne post. Anlæg på app-kontoen, som nøglen når: {systems}. De skiftes via \"Skift et anlægs cloudadgang\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Forbindelsestest",
+        "description": "OK, nøglen virker: svar efter {ms} ms; {count} brugbare gateway(s) på listen. Indstillingerne forbliver uændrede."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Forbindelsestest",
+        "description": "Open Web API afviser nøglen. Indtast en ny nøgle under **Administrer nøgle**."
+      },
+      "connection_test_budget_low": {
+        "title": "Forbindelsestest",
+        "description": "Nøglen virker, men kun {available} af {quota} daglige forespørgsler er ledige. Værdierne kommer sjældnere, indtil der igen er nok ledige."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Forbindelsestest",
+        "description": "Nøglen virker, men dens liste mangler denne adgangs gateways (svar efter {ms} ms). Kontrollér i appen, at anlægget stadig er på din konto, eller indtast en nøgle fra den konto under **Administrer nøgle**."
       }
     },
     "error": {
@@ -1545,7 +1921,8 @@
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunkt findes ikke, fordi uret stilles frem i varmeanlæggets tidszone. Vælg et andet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunkt forekommer to gange, fordi uret stilles tilbage i varmeanlæggets tidszone. Vælg et entydigt tidspunkt.",
       "holiday_dates_out_of_range": "Ferien skal ligge mellem 2000 og 2100. Der blev ikke sendt noget.",
-      "write_authentication_failed": "Cloudlogin er ikke længere gyldigt. Log ind igen under Konfigurer → Forbindelser → cloudadgang → **Log ind igen**, og prøv derefter igen.",
+      "holiday_dates_before_first_day": "På dette anlæg begynder en ferie tidligst den 1. januar 2009. Intet blev sendt.",
+      "write_authentication_failed": "Cloudadgangen er ikke længere gyldig. Forny den under Konfigurer → Forbindelser → cloudadgang → **Log ind igen**, og prøv derefter igen.",
       "write_failed": "Ferieindstillingerne kunne ikke ændres.",
       "write_busy": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik.",
       "write_not_confirmed": "Ændringen kunne ikke bekræftes fuldt ud. Nogle indstillinger er muligvis allerede gemt. Åbn ferien igen, og kontrollér dens aktuelle indstillinger.",
@@ -1591,7 +1968,7 @@
       "controls_failed": "Kommunikationen med apparatet mislykkedes. Den sidste ændring kan allerede have trådt i kraft. Tidligere bekræftede ændringer er stadig anvendt. Indlæs værdierne igen, før du prøver igen.",
       "controls_busy": "Apparatet bliver aflæst, eller en anden ændring kører stadig. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
       "controls_not_sent": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
-      "controls_auth_required": "Cloudadgangen kræver et nyt login. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_auth_required": "Cloudadgangen skal fornyes. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_cloud_stopped": "Cloudadgangen er stoppet eller bliver genstartet. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_rate_limited": "Styring er sat på pause efter en hastighedsgrænse fra cloud'en indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_protection_pause": "Styring er sat på pause efter gentagne cloudfejl indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
@@ -1606,7 +1983,7 @@
       "extra_hot_water_full_hours": "Dette anlæg indstiller varigheden af ekstra varmt vand i hele timer. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_wddw2_manual_unknown": "Der kendes endnu ingen manuel temperatur for denne vandvarmer. Indstil i stedet den manuelle temperatur; vandvarmeren skifter så til manuel drift. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_rejected": "Apparatet accepterer ikke denne værdi i øjeblikket. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Kontrollér værdien, eller indlæs værdierne igen.",
-      "cloud_already_connected": "Der er allerede konfigureret en cloudforbindelse. Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. Et andet parallelt cloudlogin understøttes endnu ikke.",
+      "cloud_already_connected": "Der er allerede konfigureret en app-konto (SingleKey ID). Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. En anden app-konto understøttes endnu ikke.",
       "cloud_setup_in_progress": "En anden cloudopsætning er allerede åben. Afslut eller luk først den dialog.",
       "cloud_target_owned": "Et valgt anlæg eller en valgt enhed hører til en anden konfigureret post eller cloudforbindelse. Forbind det igen via dets eksisterende post.",
       "cloud_selection_expired": "Denne enhedsliste er ikke længere aktuel. Åbn enhedssøgningen igen, før du gemmer.",
@@ -1615,10 +1992,10 @@
       "cloud_rate_limited": "Cloud'en har bedt om en pause. Vent, før du prøver igen.",
       "bacon_selection_unavailable": "Yderligere cloudenheder kunne ikke forespørges på nuværende tidspunkt. Du kan vælge tilgængelige varmegateways. Eksisterende valg af cloudenheder bevares.",
       "invalid_auth": "SingleKey ID afviste godkendelsen eller lod den udløbe. Brug det nye SingleKey ID-link ovenfor, og gentag login.",
-      "reauth_targets_missing": "Dette login fandt ingen af de aktiverede anlæg og enheder. De tidligere loginoplysninger bevares. Kontrollér, at du loggede ind med den samme konto som før. Hvis anlæggene er fjernet fra kontoen, skal du åbne Konfigurer → Forbindelser → cloudadgangen: aktivér et anlæg, der stadig findes på kontoen, under **Brug til anlæg og enheder**, eller deaktivér de fjernede, og fjern dem med **Glem fravalgte anlæg**. Hvis der ikke er flere tilbage, skal du fjerne cloudadgangen og forbinde den igen.",
-      "invalid_redirect": "Home Assistant kunne ikke bruge denne adresse. Kopiér den komplette appadresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen. Den skal begynde med skemaet vist ovenfor og høre til det aktuelle loginforsøg.",
-      "code_without_address": "Dette er kun koden. Home Assistant har også brug for tilstanden (state) for dette loginforsøg, som er en del af appadressen. Kopiér den komplette `{redirect_scheme}://`-adresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen, eller hele meddelelseslinjen, og indsæt den her.",
-      "singlekey_page": "Dette er adressen på SingleKey ID-siden, ikke appadressen. Hvis siden siger, at du bliver viderestillet, og der ikke sker noget, så vælg dens link eller knap. Kopiér derefter `{redirect_scheme}://`-adressen fra den røde meddelelse **Failed to launch** i Chrome-konsollen.",
+      "reauth_targets_missing": "Dette login fandt ingen af de aktiverede anlæg og enheder. De tidligere loginoplysninger bevares. Kontrollér, at du loggede ind med den samme konto som før. Hvis anlæggene er fjernet fra kontoen, skal du åbne Konfigurer → Forbindelser → cloudadgangen (app-konto): aktivér et anlæg, der stadig findes på kontoen, under **Brug til anlæg og enheder**, eller deaktivér de fjernede, og fjern dem med **Glem fravalgte anlæg**. Hvis der ikke er flere tilbage, skal du fjerne app-kontoens adgang og forbinde den igen.",
+      "invalid_redirect": "Home Assistant kunne ikke bruge denne adresse. Kopiér den komplette appadresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen. Den skal begynde med skemaet vist ovenfor og høre til det aktuelle loginforsøg. Hvis meddelelsen kun viser `{redirect_scheme}:` eller ikke vises, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "Dette er kun koden. Home Assistant har også brug for tilstanden (state) for dette loginforsøg, som er en del af appadressen. Kopiér den komplette `{redirect_scheme}://`-adresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen, eller hele meddelelseslinjen, og indsæt den her. Hvis konsollen ikke viser en komplet adresse, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "Dette er adressen på SingleKey ID-siden, ikke appadressen. Hvis siden siger, at du bliver viderestillet, og der ikke sker noget, så vælg dens link eller knap. Kopiér derefter `{redirect_scheme}://`-adressen fra den røde meddelelse **Failed to launch** i Chrome-konsollen. Hvis konsollen ikke viser en komplet adresse, så brug [netværksmetoden]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Cloudadgangen kan ikke nås. Kontrollér internetforbindelsen, vent et øjeblik, og prøv igen.",
       "select_gateway": "Vælg mindst én enhed på listen, før du fortsætter.",
       "no_gateways": "Der blev ikke fundet nogen enheder. Kontrollér, at det valgte mærke og SingleKey ID-kontoen passer til din app. En rumregulator med ældre firmware vises først, når dens firmware er opdateret, og den er sat op i den aktuelle app med dit SingleKey ID.",
@@ -1659,7 +2036,7 @@
       "local_fast_too_many": "Der kan højst vælges 10 værdier.",
       "local_fast_unsuitable": "Kun de tilbudte entiteter kan vælges.",
       "local_fast_overload": "Med disse værdier ville datapunkterne være belastet med {percent} %, mere end gatewayen kan klare; valget blev ikke gemt.",
-      "local_cloud_auth_required": "Log ind på cloudadgangen igen, så det første link kan verificeres. En allerede verificeret lokal adgang starter uafhængigt af cloud.",
+      "local_cloud_auth_required": "Cloudadgangen skal fornyes, så det første link kan verificeres. En allerede verificeret lokal adgang starter uafhængigt af cloud'en.",
       "local_cloud_rate_limited": "Cloud'en begrænser forespørgsler lige nu. Vent, til pausen er slut, og prøv derefter identitetssammenligningen igen.",
       "local_cloud_unavailable": "Cloudens anlægsoplysninger kunne ikke læses. Kontrollér cloudadgangen, og prøv identitetssammenligningen igen.",
       "local_auth_forbidden": "Gatewayens logintjeneste afviste forespørgslen. Kontrollér, at lokal adgang er tilladt på gatewayen, og prøv igen.",
@@ -1682,6 +2059,7 @@
       "connection_remove_unconfirmed": "Slå også kontakten „Fjern denne adgang“ til: et token tilbagekaldes kun sammen med fjernelsen af adgangen. Intet blev sendt eller fjernet.",
       "switch_program_value": "Indtast en temperatur fra {minimum} til {maximum} °C i trin på {step} °C.",
       "switch_program_day_emptied": "En dag med koblingspunkter beholder mindst ét; hvad en tom dag betyder for regulatoren, er ikke kendt.",
+      "switch_program_one_segment": "Dette program har ét afsnit pr. dag: en dag starter kl. 00:00 på ét niveau, kan skifte én gang til et andet niveau og derefter tilbage til det første.",
       "rrc_point_limit": "Denne dag har allerede det højeste tilladte antal koblingspunkter ({per_day}).",
       "rrc_point_duplicate": "Denne dag har allerede et koblingspunkt på dette tidspunkt.",
       "rrc_points_required": "Vælg mindst ét koblingspunkt.",
@@ -1712,14 +2090,35 @@
       "rrc_program_name_invalid": "Indtast et navn med skrivbar tekst.",
       "rrc_program_pending": "Et tidligere nyt varmeprogram er endnu ikke bekræftet. Der blev ikke sendt noget; vent, til det vises på listen, eller prøv igen om ti minutter.",
       "rrc_program_delete_confirm_required": "Slå kontakten til for at bekræfte sletningen. Der blev ikke sendt noget.",
-      "rrc_program_last": "Dette er rumregulatorens eneste varmeprogram og kan ikke slettes: uden et program kan der ikke oprettes et nyt. Intet blev sendt."
+      "rrc_program_last": "Dette er nu rumregulatorens eneste varmeprogram. Sletning kræver en særskilt bekræftelse: åbn sletningen igen. Intet blev sendt.",
+      "rrc_installer_changed": "Indstillingen er ændret på regulatoren eller tilbydes ikke længere; intet blev sendt. Vælg den igen.",
+      "rrc_installer_value_invalid": "Vælg en af de tilbudte værdier.",
+      "rrc_installer_confirm_required": "Bekræft ændringen for at sende den.",
+      "cloud_change_same_kind": "Anlægget bruger allerede denne cloud.",
+      "cloud_change_access_first": "Tilføj først denne cloudadgang under **Tilføj cloudadgang**.",
+      "write_in_flight": "En ændring af dette anlæg sendes lige nu. Prøv igen om et øjeblik.",
+      "authentication_in_progress": "Et login for denne post er i gang. Prøv igen om et øjeblik.",
+      "cloud_change_not_offered": "Denne cloud understøtter ikke anlæggets gateway.",
+      "cloud_change_check_expired": "Kontrollen er ældre end 5 minutter. Vælg anlægget igen.",
+      "cloud_targets_not_listed": "Cloudadgangen viser ikke dette anlægs gateway.",
+      "gateway_modules_differ": "Gatewayen melder andre enheder end dette anlæg: det er sandsynligvis et andet anlæg. Intet blev ændret.",
+      "old_access_in_use": "Det gamle login betjener stadig andre anlæg eller enheder og bevares.",
+      "cloud_change_no_access_left": "Dette anlæg har ingen lokal adgang: uden sin cloudadgang ville det slet ikke have nogen adgang. Tilføj først den lokale adgang, eller fjern anlægget sammen med dets cloudadgang.",
+      "configuration_changed": "Forbindelsesindstillingerne blev ændret, mens denne dialog var åben. Luk den, og prøv igen.",
+      "open_web_api_key_invalid_chars": "Nøglen indeholder et linjeskift eller et andet tegn, som en nøgle aldrig har. Kopiér den igen fra udviklerportalen.",
+      "open_web_api_invalid_key": "Udviklerportalen accepterer ikke denne nøgle. Kontrollér, at du har kopieret den helt, og at den stadig er aktiv under \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Denne nøgle når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollér, at anlægget er i varme-appen med det samme SingleKey ID, som du brugte i udviklerportalen.",
+      "open_web_api_gateway_not_in_account": "Denne nøgle når ingen af denne adgangs gateways. Kontrollér, at du oprettede den med samme SingleKey ID som den forrige nøgle; portalen viser kontoens gateways under \"Gateways\".",
+      "open_web_api_rate_limited": "Kontrolleret for ofte på kort tid. Prøv igen om nogle sekunder.",
+      "open_web_api_rate_limited_until": "Udviklerportalen beder om en pause. Prøv igen efter {retry_time}.",
+      "open_web_api_expires_required": "Den dag, nøglen blev oprettet, er ikke gemt. Indtast datoen fra kolonnen \"Expires\" i udviklerportalen."
     },
     "abort": {
       "no_notification_gateways": "Der er ikke konfigureret noget varmeanlæg.",
       "notification_gateways_changed": "Valget af anlæg er ændret. Åbn indstillingerne igen.",
       "holiday_changed": "Den valgte ferie er ændret eller kan ikke længere redigeres. Åbn ferien igen for at gennemgå dens aktuelle detaljer.",
       "no_writable_holidays": "Ferieadministration er ikke tilgængelig lige nu. Vent, til anlægget har leveret sine ferieindstillinger.",
-      "needs_cloud_account": "Ferier og tidsprogrammer er kun mulige via cloudadgangen: dette anlæg er sat op uden cloudkonto.",
+      "needs_cloud_account": "Ferier og tidsprogrammer er kun mulige via app-kontoen (SingleKey ID): dette anlæg er sat op uden den.",
       "not_loaded": "Bosch/Buderus Home Comfort skal være indlæst, før en ferie kan konfigureres.",
       "holiday_previous_request_found": "Den tidligere uafklarede forespørgsel er nu bekræftet. Dine nye indtastninger blev ikke sendt. Kontrollér først den eksisterende ferie under Administrer ferieperioder.",
       "holiday_already_exists": "Der findes allerede en ferie med denne start og dette kredsvalg. Der blev ikke oprettet endnu en ferie. Åbn Administrer ferieperioder, og redigér den eksisterende post.",
@@ -1732,7 +2131,7 @@
       "no_switch_programs": "Der er ikke noget aktuelt tidsprogram for en varmekreds eller for det varme brugsvand, der kan ændres her.",
       "switch_program_changed": "Tidsprogrammet er ændret i mellemtiden eller kan ikke længere ændres. Åbn det igen for at se de aktuelle koblingspunkter.",
       "controls_not_loaded": "Der er endnu ikke indlæst et anlæg med styring. Styring kræver en cloudadgang eller den lokale adgang til en iCom-gateway; enhver anden lokal adgang kan kun læse. Forbind en sådan adgang, eller vent, til den er indlæst.",
-      "controls_auth_required": "Styring er ikke tilgængelig: cloudadgangen kræver et nyt login. Måleværdierne forbliver synlige.",
+      "controls_auth_required": "Styring er ikke tilgængelig: cloudadgangen skal fornyes. Måleværdierne forbliver synlige.",
       "controls_cloud_stopped": "Styring er ikke tilgængelig: cloudadgangen er stoppet eller bliver genstartet. Måleværdierne forbliver synlige.",
       "controls_rate_limited": "Styring er sat på pause efter en hastighedsgrænse fra cloud'en indtil ca. {until}. Måleværdierne forbliver synlige.",
       "controls_protection_pause": "Styring er sat på pause efter gentagne cloudfejl indtil ca. {until}. Måleværdierne forbliver synlige.",
@@ -1742,9 +2141,9 @@
       "controls_none": "Dette apparat rapporterer i øjeblikket ingen indstillinger, der kan ændres her.",
       "configuration_changed": "Forbindelsesindstillingerne blev ændret, mens denne dialog var åben. Luk den, og prøv igen.",
       "reauth_wrong_account": "Den valgte konto passer ikke til de konfigurerede enheder. Log ind med den oprindelige konto.",
-      "reauth_no_targets": "Denne cloudadgang har ingen anlæg eller enheder tilbage, og den konto, den hører til, kan ikke bekræftes. De tidligere loginoplysninger bevares. For at bruge en cloudkonto igen skal du fjerne cloudadgangen under Konfigurer → Forbindelser og forbinde den igen.",
+      "reauth_no_targets": "Denne adgang med app-kontoen har ingen anlæg eller enheder tilbage, og dens SingleKey ID kan ikke bekræftes. De tidligere loginoplysninger bevares. For at bruge app-kontoen igen skal du fjerne dens adgang under Konfigurer → Forbindelser og forbinde den igen.",
       "no_connections": "Der er ikke konfigureret nogen adgang. Eksisterende anlæg og entiteter bevares.",
-      "cloud_already_connected": "Der er allerede konfigureret en cloudforbindelse. Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. Et andet parallelt cloudlogin understøttes endnu ikke.",
+      "cloud_already_connected": "Der er allerede konfigureret en app-konto (SingleKey ID). Brug dens forbindelsesindstillinger til at vælge flere enheder eller logge ind igen. En anden app-konto understøttes endnu ikke.",
       "cloud_setup_in_progress": "En anden cloudopsætning er allerede åben. Afslut eller luk først den dialog.",
       "cloud_setup_taken_over": "En nyere cloudopsætningsdialog har erstattet denne. Luk denne dialog, og fortsæt i den nyere.",
       "cloud_target_owned": "Et valgt anlæg eller en valgt enhed hører til en anden konfigureret post eller cloudforbindelse. Forbind det igen via dets eksisterende post.",
@@ -1770,13 +2169,20 @@
       "local_already_connected": "Dette anlæg har allerede en lokal adgang af en anden art.",
       "local_target_unavailable": "Det valgte anlæg er ikke længere tilgængeligt.",
       "local_identity_conflict": "Den lokale gateway passer ikke til anlægget.",
-      "identity_contract_scope_changed": "Anlægget blev ændret, mens dialogen var åben. Luk dialogen, og prøv igen."
+      "identity_contract_scope_changed": "Anlægget blev ændret, mens dialogen var åben. Luk dialogen, og prøv igen.",
+      "no_rrc_installer_settings": "Ingen rumregulator tilbyder lige nu en installatørindstilling, der kan ændres (den skal være meldt skrivbar med sine værdier; EMS-grænsefladen kræver firmware 1.7.1 eller nyere).",
+      "two_cloud_accesses": "Denne ændring ville lade to cloudadgange betjene det samme anlæg. Kun én cloudadgang pr. anlæg kan være aktiv: slå den anden fra først, eller brug **Konfigurer → Forbindelser → Skift et anlægs cloudadgang**.",
+      "cloud_change_no_access_left": "Dette anlæg har ingen lokal adgang: uden sin cloudadgang ville det slet ikke have nogen adgang. Tilføj først den lokale adgang, eller fjern anlægget sammen med dets cloudadgang."
     },
     "progress": {
       "local_work": "Kontrollerer den lokale forbindelse. Vent venligst."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Ingen værdier fra den nye cloudadgang",
+      "description": "Anlægget i \"{title}\" blev flyttet til en anden cloudadgang, men den adgang har endnu ikke leveret nogen værdier. Intet blev fortrudt: anlægget bliver på den nye adgang. Kontrollér adgangen under **Konfigurer → Forbindelser**, eller gå tilbage med **Konfigurer → Forbindelser → Skift et anlægs cloudadgang**; denne note forsvinder, så snart der kommer værdier, eller adgangen ændres igen."
+    },
     "fault_source_removed": {
       "title": "En fejlkilde findes ikke længere",
       "description": "Integrationen venter ikke længere på {count} fejlkilde(r) i et varmeanlæg, som ikke længere findes, f.eks. fejllisten fra en radiorumenhed, der blev fjernet eller udskiftet. Indtil nu forhindrede en sådan kilde, at fejl blev afsluttet. Fejl, som kun den rapporterede, afsluttes nu efter de næste to komplette aflæsninger med en normal \"løst\"-hændelse. Hvis enheden stadig er installeret, skal du kontrollere dens forbindelse til anlægget; dens fejlliste tæller igen, så snart anlægget rapporterer den igen. Du kan ignorere denne meddelelse; den forsvinder efter næste genstart."
@@ -1792,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "En anden adgang venter på et nyt login: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Log ind på den ventende adgang nu",
+            "description": "To adgange i denne post kræver et nyt login. Home Assistant beder om ét ad gangen, så denne adgang venter, indtil det andet login er gennemført eller annulleret. Vælg **Send** for at logge ind på denne adgang nu i stedet; det andet login tilbydes igen bagefter."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere.",
+          "not_waiting": "Denne adgang venter ikke længere på et nyt login."
         }
       }
     },
@@ -1949,6 +2370,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Indstil en ny privat adgangskode på iCom-gatewayen",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Indstil privat adgangskode",
+            "description": "iCom-gatewayen svarer som en gateway, hvis private adgangskode er nulstillet, så den lokale adgang kan ikke læse. Her kan du indstille en ny privat adgangskode på gatewayen: 4 til 16 tegn (bogstaver, cifre og almindelige specialtegn, ingen æ, ø eller å); store og små bogstaver tæller.\n\nLige før afsendelsen kontrolleres gatewayen én gang til; der sendes intet, hvis den ikke længere er i nulstillet tilstand. En indstillet privat adgangskode ændres aldrig her. Forespørgslen sendes én gang; en læsning med den nye adgangskode bekræfter den, og først da gemmes den til den lokale adgang. Andre apps, der bruger gatewayen lokalt, skal også bruge den nye adgangskode.\n\nDette følger gatewayens protokol, men er ikke afprøvet på alle gateways. Hvis du ikke ønsker det, så luk dialogen; du kan også indstille adgangskoden i enheds-appen og indtaste den via »Skift iCom-adgangsdata«.",
+            "data": {
+              "new_password": "Ny privat adgangskode",
+              "repeat_password": "Gentag den nye private adgangskode"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Brug 4 til 16 tegn, der kan udskrives, uden æ, ø eller å.",
+          "icom_password_mismatch": "De to indtastninger er forskellige."
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post i denne integration findes ikke længere.",
+          "icom_password_not_reset": "Gatewayen er ikke længere i nulstillet tilstand (eller den lokale adgang kører ikke). Der blev ikke sendt noget.",
+          "icom_password_unreachable": "Gatewayen svarede ikke. Intet blev ændret; åbn reparationen igen senere.",
+          "icom_password_refused": "Gatewayen afviste den nye adgangskode. Intet blev ændret.",
+          "icom_password_not_confirmed": "Forespørgslen blev sendt, men den nye adgangskode kunne ikke bekræftes ved læsning. Den er muligvis indstillet på gatewayen: kør forbindelsestesten, eller indtast den nye adgangskode via »Skift iCom-adgangsdata«.",
+          "icom_password_set_not_saved": "Den nye adgangskode er indstillet på gatewayen, men adgangen er ændret i mellemtiden, og den kunne ikke gemmes. Indtast den via »Skift iCom-adgangsdata«."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "iCom-gatewayen svarer ikke som forventet på sin adresse",
       "description": "Enheden på {address} har afvist den lokale iCom-adgangs forespørgsler flere gange i træk (en HTTP-fejl som 400 eller 410), så gatewayen kan ikke genkendes der. Måske har en anden enhed nu denne adresse, eller adressen tilhører ikke gatewayen. Den lokale adgang holder pause og prøver selv igen; denne meddelelse forsvinder, så snart gatewayen svarer igen. En cloudadgang påvirkes ikke.\n\nFor at kontrollere adressen eller adgangskoderne skal du ved integrationen åbne **Konfigurer → Forbindelser**, vælge iCom-adgangen og vælge \"Skift iCom-adgangsdata\". En fast adresse til gatewayen (en reservation i routeren) anbefales."
@@ -2070,6 +2518,14 @@
       "title": "Lokal adgang fra en nyere version",
       "description": "Posten \"{title}\" har en lokal adgang, som en nyere version af denne integration har oprettet. Denne version kender ikke denne type adgang: den forbliver gemt, men bruges ikke, og de øvrige adgange fortsætter med at virke. Opdater integrationen for at bruge den igen, eller fjern adgangen under **Konfigurer → Forbindelser**."
     },
+    "unknown_access": {
+      "title": "Adgang eller indstilling fra en nyere version",
+      "description": "Posten \"{title}\" har en adgang eller en indstilling for en adgang, som en nyere version af denne integration har gemt. Denne version kender den ikke: den forbliver gemt, men ubrugt, og de andre adgange fortsætter med at virke. Opdater integrationen for at bruge den igen, eller fjern adgangen under **Konfigurer → Forbindelser**."
+    },
+    "two_cloud_accesses": {
+      "title": "To cloudadgange til ét anlæg",
+      "description": "Posten \"{title}\" har to aktiverede cloudadgange til det samme anlæg, for eksempel efter at være gået tilbage til en ældre version eller efter gendannelse af en sikkerhedskopi. Kun én af dem bruges, app-kontoen først; den anden forbliver gemt, men ubrugt. For kun at beholde én skal du skifte anlæggets cloudadgang under **Konfigurer → Forbindelser**."
+    },
     "local_only_entities_continued": {
       "title": "Enheder læser nu via den lokale adgang",
       "description": "{count} enheder i brug viser nu deres værdi via den lokale adgang, med cloud-værdien som anden kilde: {entities}. Deres enheds-id'er, indstillinger og historik bevares, så automatiseringer, scripts og dashboards fortsat virker. Deres navne, kategorier og tilstande følger nu den lokale værdi. Du kan ignorere denne meddelelse; den forsvinder efter næste genstart."
@@ -2078,6 +2534,28 @@
       "title": "Enheder leveres ikke længere",
       "description": "{count} cloud-enheder leveres ikke længere, fordi en anden enhed i denne integration viser den samme værdi via den lokale adgang (gammel → ny): {entities}. Automatiseringer, scripts og dashboards, der bruger den gamle enhed, bør bruge den nye. Fjern den gamle enhed, når du ikke længere har brug for den; dens historik bevares indtil da. Du kan ignorere denne meddelelse; den vises igen ved næste genstart, så længe den gamle enhed findes."
     },
+    "entities_without_source": {
+      "title": "Enheder uden kilde kan fjernes",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Fjern enheder uden kilde",
+            "description": "{count} entiteter i dette anlæg har ikke længere en kilde: ingen konfigureret adgang til anlægget kan levere deres værdier. Den første liste viser entiteter, som integrationen har deaktiveret, og som ingen bruger (intet navn, område, etiket, automatisering eller script); de er markeret. Den anden liste viser entiteter, der ikke længere får en værdi, fordi en cloud-sensor med en anden måleenhed nu viser deres værdi; markér kun en, hvis du ikke længere har brug for den. Den tredje liste viser aktiverede entiteter uden kilde, som ingen har tilpasset (intet navn, område eller etiket), og som ingen automatisering, script, scene eller gruppe bruger; ingen er markeret. Home Assistant kan ikke se, om et dashboard, en skabelon eller en hjælper bruger en af dem, så markér kun en, hvis intet af disse bruger den.\n\nVælg **Send** for at fjerne de markerede entiteter. Kommer en værdi tilbage senere, gendanner Home Assistant entiteten med dens entitets-ID og indstillinger i en begrænset periode. Vælg **Ignorer** for at beholde dem alle.",
+            "data": {
+              "remove": "Deaktiverede enheder uden kilde",
+              "remove_unit_mismatch": "Enheder erstattet af en cloud-sensor (anden enhed eller statistik)",
+              "remove_active": "Aktiverede entiteter uden kilde (i ingen automatisering, script, scene eller gruppe)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere.",
+          "entities_without_source_gone": "Der er ingen enheder uden kilde tilbage. Intet blev fjernet.",
+          "entities_without_source_unknown": "Anlægget kører ikke lige nu eller er ikke klar endnu. Prøv igen senere; intet blev fjernet.",
+          "entities_without_source_kept": "{count} entiteter uden kilde er stadig på listen, så denne note bliver. Vælg **Ignorer** i noten for at beholde dem."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Log ind igen: et svar fra SingleKey ID gik tabt",
       "description": "Mens integrationen fornyede sit login, svarede SingleKey ID ikke i tide, eller forbindelsen blev afbrudt, efter at anmodningen var sendt. Derefter accepterede SingleKey ID ikke længere det gemte login: Det var højst sandsynligt allerede blevet erstattet i det svar, der aldrig nåede frem. Det skyldes hverken dine indstillinger eller gatewayen, og integrationen kan ikke selv genoprette login. Log venligst ind igen én gang: Vælg **Genkonfigurer** for denne integration under Indstillinger → Enheder og tjenester. Enhederne og valget af gateways bevares. Denne meddelelse forsvinder efter det nye login."
@@ -2085,6 +2563,10 @@
     "hybrid_gateway_update_required": {
       "title": "Gatewayopdatering nødvendig for hybridindstillingerne",
       "description": "Dette anlægs hybridmanager (XCU) kræver gatewayfirmware {minimum} eller nyere; gatewayen melder {firmware}. Indtil gatewayen er opdateret, kan den hybride reguleringsstrategi og energipriserne ikke ændres fra Home Assistant, ligesom i HomeCom Easy-appen. Måleværdierne er fortsat tilgængelige. Opdatér gatewayen, for eksempel i HomeCom Easy- eller MyBuderus-appen."
+    },
+    "cooling_gateway_update_required": {
+      "title": "Gatewayopdatering nødvendig for køling",
+      "description": "Kølingen af varmekredsene {circuits} svarer på en måde, der viser, at gatewayens firmware er for gammel til den. Indtil gatewayen er opdateret, kan kølingen af disse kredse ikke vises eller ændres fra Home Assistant. De øvrige værdier forbliver tilgængelige. Opdater venligst gatewayen, for eksempel i appen HomeCom Easy eller MyBuderus. Intet blev ændret på anlægget."
     },
     "entity_ids_renamed": {
       "title": "Enheds-id'er tilpasset de aktuelle navne",
@@ -2109,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Styringer mangler ({page}/{pages})",
       "description": "{count} styringer har været utilgængelige i mere end en time, fordi gatewayen ikke længere tilbyder deres indstillinger (navn (enheds-id): mangler siden): {entities}. Enhederne bevares. Så snart gatewayen tilbyder en indstilling igen, kommer styringen tilbage med samme enheds-id, efter integrationens næste søgning, en genstart eller Konfigurer → Søg i anlægget igen, og denne meddelelse forsvinder. Det kan ske efter en strømafbrydelse eller en firmwareopdatering af varmeanlægget. Hvis en indstilling bliver væk, så kontrollér den på styringen eller i appen; hvis du ikke længere har brug for en styring, kan du slette dens enhed."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Open Web API-nøgle udløber snart",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Udskift nøglen",
+            "description": "Ifølge den gyldighed, der blev angivet sammen med den, har nøglen til Open Web API-adgangen i \"{title}\" {days} dage tilbage. Derefter sender adgangen intet, før en ny nøgle er indtastet. Udskift den i tide; denne note forsvinder, så snart en ny nøgle er gemt.\n\nOpret en ny nøgle under \"API Keys\" i [udviklerportalen]({keys_url}), og indtast den her; adgangens anlæg forbliver uændrede. Vælg kun \"Read & write\", hvis Home Assistant skal betjene varmen. Mere: [dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Indtast en ny nøgle",
+              "open_web_api_key_steps": "Få en nøgle trin for trin"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Få en nøgle trin for trin",
+            "description": "1. Du skal bruge en K30/K30RF (MX300) eller K40/K40RF (MX400), der er registreret i varme-appen med dit eget SingleKey ID og er online.\n2. Åbn producentens [udviklerportal]({portal_url}).\n3. Log ind med det samme SingleKey ID som i appen.\n4. Acceptér brugsvilkårene, hvis portalen beder om det: kun privat brug, kun dine egne anlæg eller anlæg, du må bruge, ingen opsætning for kunder.\n5. Åbn \"API Keys\" i menuen \"Console\" ([åbn direkte]({keys_url})). En konto kan have op til 10 aktive nøgler.\n6. Indtast et navn i \"Key name\" under \"Create API key\". \"Read & write\" er forvalgt: vælg \"Read only\", hvis Home Assistant kun skal vise værdier (anbefalet); behold kun \"Read & write\", hvis Home Assistant skal betjene varmen (driftsform, rumsætpunkt, varmt brugsvand, fravær).\n7. Vælg gyldigheden: \"7 days\", \"30 days\", \"90 days\" (forvalgt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" anbefales; den kan ikke ændres senere. Tryk derefter på \"Create\".\n8. Den grønne meddelelse \"Copy your API key now. You will not see it again.\" betyder: kopiér nøglen nu, den vises kun én gang.\n9. Indsæt den i Home Assistant, og angiv den gyldighed, du valgte.\n\nFlere detaljer med skærmbilleder af fejlmeddelelserne og om, hvordan nøglen fornyes: [dokumentation]({key_docs_url}).\n\nKnappen nedenfor fører tilbage."
+          },
+          "open_web_api_key": {
+            "title": "Indtast nøglen",
+            "description": "Indsæt den nøgle, du oprettede under \"API Keys\" i [udviklerportalen]({keys_url}). Home Assistant gemmer den som en adgangskode og viser den aldrig igen. Kontrollen bruger 1–2 af de daglige forespørgsler.\n\nAngiv den gyldighed, du valgte i portalen; Home Assistant minder dig om det, før nøglen udløber.",
+            "data": {
+              "api_key": "Nøgle",
+              "key_validity": "Gyldighed"
+            },
+            "data_description": {
+              "api_key": "Nøglen til Open Web API fra udviklerportalen, ikke adgangskoden til dit SingleKey ID.",
+              "key_validity": "Som valgt under \"Create API key\"; \"365 days\" anbefales."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways ikke fundet",
+            "description": "Den nye nøgle når ikke disse gateways i adgangen: {missing}. Gem den alligevel? De er så inaktive, indtil en nøgle når dem igen; en reparationsnote nævner dem.",
+            "menu_options": {
+              "open_web_api_key_save": "Gem nøglen alligevel",
+              "open_web_api_key": "← Tilbage til nøglen"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Nøglen indeholder et linjeskift eller et andet tegn, som en nøgle aldrig har. Kopiér den igen fra udviklerportalen.",
+          "open_web_api_invalid_key": "Udviklerportalen accepterer ikke denne nøgle. Kontrollér, at du har kopieret den helt, og at den stadig er aktiv under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Denne nøgle når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollér, at anlægget er i varme-appen med det samme SingleKey ID, som du brugte i udviklerportalen.",
+          "open_web_api_gateway_not_in_account": "Denne nøgle når ingen af denne adgangs gateways. Kontrollér, at du oprettede den med samme SingleKey ID som den forrige nøgle; portalen viser kontoens gateways under \"Gateways\".",
+          "open_web_api_rate_limited": "Kontrolleret for ofte på kort tid. Prøv igen om nogle sekunder.",
+          "open_web_api_rate_limited_until": "Udviklerportalen beder om en pause. Prøv igen efter {retry_time}.",
+          "cannot_connect": "Open Web API kan ikke nås. Kontrollér internetforbindelsen, vent et øjeblik, og prøv igen."
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere.",
+          "configuration_changed": "Adgangen blev ændret, mens denne dialog var åben, eller den bruger ikke længere en nøgle. Der blev ikke gemt noget. Luk denne dialog, og prøv igen.",
+          "open_web_api_key_replaced": "Den nye nøgle er gemt og bruges fra nu af. Gateways, den ikke når: {count}; en reparationsnote nævner dem.\n\nHvis intet andet program bruger den gamle nøgle, så tilbagekald den i udviklerportalen: [åbn listen over nøgler]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Open Web API-nøgle må kun læse",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Udskift nøglen",
+            "description": "Udviklerportalen afviste en ændring foretaget med nøglen til Open Web API-adgangen i \"{title}\": nøglen må kun læse. Værdierne bliver ved med at komme; anlæggenes indstillinger forbliver låst. Denne note forsvinder ved den næste indtastede nøgle.\n\nOpret en nøgle med \"Read & write\" under \"API Keys\" i [udviklerportalen]({keys_url}), og indtast den her, eller indtast den samme nøgle igen, hvis dens rettighed er ændret. Adgangens anlæg forbliver uændrede. Mere: [dokumentation]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Indtast en ny nøgle",
+              "open_web_api_key_steps": "Få en nøgle trin for trin"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Få en nøgle trin for trin",
+            "description": "1. Du skal bruge en K30/K30RF (MX300) eller K40/K40RF (MX400), der er registreret i varme-appen med dit eget SingleKey ID og er online.\n2. Åbn producentens [udviklerportal]({portal_url}).\n3. Log ind med det samme SingleKey ID som i appen.\n4. Acceptér brugsvilkårene, hvis portalen beder om det: kun privat brug, kun dine egne anlæg eller anlæg, du må bruge, ingen opsætning for kunder.\n5. Åbn \"API Keys\" i menuen \"Console\" ([åbn direkte]({keys_url})). En konto kan have op til 10 aktive nøgler.\n6. Indtast et navn i \"Key name\" under \"Create API key\". \"Read & write\" er forvalgt: vælg \"Read only\", hvis Home Assistant kun skal vise værdier (anbefalet); behold kun \"Read & write\", hvis Home Assistant skal betjene varmen (driftsform, rumsætpunkt, varmt brugsvand, fravær).\n7. Vælg gyldigheden: \"7 days\", \"30 days\", \"90 days\" (forvalgt), \"180 days\", \"365 days\" eller \"No expiry\". \"365 days\" anbefales; den kan ikke ændres senere. Tryk derefter på \"Create\".\n8. Den grønne meddelelse \"Copy your API key now. You will not see it again.\" betyder: kopiér nøglen nu, den vises kun én gang.\n9. Indsæt den i Home Assistant, og angiv den gyldighed, du valgte.\n\nFlere detaljer med skærmbilleder af fejlmeddelelserne og om, hvordan nøglen fornyes: [dokumentation]({key_docs_url}).\n\nKnappen nedenfor fører tilbage."
+          },
+          "open_web_api_key": {
+            "title": "Indtast nøglen",
+            "description": "Indsæt den nøgle, du oprettede under \"API Keys\" i [udviklerportalen]({keys_url}). Home Assistant gemmer den som en adgangskode og viser den aldrig igen. Kontrollen bruger 1–2 af de daglige forespørgsler.\n\nAngiv den gyldighed, du valgte i portalen; Home Assistant minder dig om det, før nøglen udløber.",
+            "data": {
+              "api_key": "Nøgle",
+              "key_validity": "Gyldighed"
+            },
+            "data_description": {
+              "api_key": "Nøglen til Open Web API fra udviklerportalen, ikke adgangskoden til dit SingleKey ID.",
+              "key_validity": "Som valgt under \"Create API key\"; \"365 days\" anbefales."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Gateways ikke fundet",
+            "description": "Den nye nøgle når ikke disse gateways i adgangen: {missing}. Gem den alligevel? De er så inaktive, indtil en nøgle når dem igen; en reparationsnote nævner dem.",
+            "menu_options": {
+              "open_web_api_key_save": "Gem nøglen alligevel",
+              "open_web_api_key": "← Tilbage til nøglen"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Nøglen indeholder et linjeskift eller et andet tegn, som en nøgle aldrig har. Kopiér den igen fra udviklerportalen.",
+          "open_web_api_invalid_key": "Udviklerportalen accepterer ikke denne nøgle. Kontrollér, at du har kopieret den helt, og at den stadig er aktiv under \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Denne nøgle når ingen K30/K30RF- eller K40/K40RF-gateway. Kontrollér, at anlægget er i varme-appen med det samme SingleKey ID, som du brugte i udviklerportalen.",
+          "open_web_api_gateway_not_in_account": "Denne nøgle når ingen af denne adgangs gateways. Kontrollér, at du oprettede den med samme SingleKey ID som den forrige nøgle; portalen viser kontoens gateways under \"Gateways\".",
+          "open_web_api_rate_limited": "Kontrolleret for ofte på kort tid. Prøv igen om nogle sekunder.",
+          "open_web_api_rate_limited_until": "Udviklerportalen beder om en pause. Prøv igen efter {retry_time}.",
+          "cannot_connect": "Open Web API kan ikke nås. Kontrollér internetforbindelsen, vent et øjeblik, og prøv igen."
+        },
+        "abort": {
+          "entry_not_found": "Den berørte post for Bosch/Buderus Home Comfort findes ikke længere.",
+          "configuration_changed": "Adgangen blev ændret, mens denne dialog var åben, eller den bruger ikke længere en nøgle. Der blev ikke gemt noget. Luk denne dialog, og prøv igen.",
+          "open_web_api_key_replaced": "Den nye nøgle er gemt og bruges fra nu af. Gateways, den ikke når: {count}; en reparationsnote nævner dem.\n\nHvis intet andet program bruger den gamle nøgle, så tilbagekald den i udviklerportalen: [åbn listen over nøgler]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Gateway betjenes ikke af Open Web API",
+      "description": "Open Web API betjener ikke gatewayen, der ender på {gateway}, i \"{title}\": den svarede igen \"ikke understøttet\" ved kontrollerne efter 15 minutter, 1 time og 6 timer. Anlægget forbliver konfigureret, men får ingen aktuelle værdier via denne adgang. Brug app-kontoen eller en lokal adgang til det: **Konfigurer → Forbindelser → Skift et anlægs cloudadgang**. Home Assistant kontrollerer igen hver dag; denne note forsvinder, så snart gatewayen svarer, eller anlægget fravælges."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API svarer ikke længere",
+      "description": "Open Web API betjener ikke længere nøglen til \"{title}\": alle værdier var \"ikke fundet\" ved to søgninger med en times mellemrum, og nøglens liste bekræftede det. Open Web API er muligvis lukket, eller denne nøgles adgang er trukket tilbage. Skift anlæggene til app-kontoen: **Konfigurer → Forbindelser → Skift et anlægs cloudadgang**. Denne note forsvinder ved det første gode svar."
     }
   },
   "exceptions": {
@@ -2150,6 +2746,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "Ferien skal ligge mellem 2000 og 2100. Der blev ikke sendt noget."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "På dette anlæg begynder en ferie tidligst den 1. januar 2009. Intet blev sendt."
     },
     "holiday_changes_unavailable": {
       "message": "Dette varmeanlæg tillader ikke ændringer af ferier lige nu."
@@ -2214,6 +2813,9 @@
     "write_not_confirmed": {
       "message": "Ændringen blev sendt, men varmeanlægget bekræftede den ikke. Den kan allerede have trådt i kraft. Værdien opdateres ved næste aflæsning."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Ændringen blev sendt, men varmeanlægget bekræftede den ikke. På nogle regulatorer må frostbeskyttelsestemperaturen ikke ligge over den sænkede temperatur; så overtager gatewayen ikke værdien. Værdien aflæses igen om lidt."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Ændringen blev sendt til rumregulatoren, men den har endnu ikke bekræftet den. Regulatoren anvender den muligvis med forsinkelse; værdien opdateres ved næste aflæsning."
     },
@@ -2229,6 +2831,36 @@
     "write_busy": {
       "message": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik."
     },
+    "blocked_by_access": {
+      "message": "Den anvendte adgang kan ikke foretage denne ændring. Der blev ikke sendt noget."
+    },
+    "key_read_only": {
+      "message": "Den anvendte nøgle må kun læse. Der blev ikke sendt noget; indtast en nøgle med skriveadgang for at foretage ændringer."
+    },
+    "write_throttled": {
+      "message": "Adgangens forespørgselskvote er brugt op for i dag, så der sendes ingen ændringer. Der blev ikke sendt noget; læsningen fortsætter."
+    },
+    "path_not_offered": {
+      "message": "Den anvendte adgang tilbyder ikke denne indstilling. Der blev ikke sendt noget."
+    },
+    "cloud_rate_limited": {
+      "message": "Cloud'en begrænser forespørgsler. Der blev ikke sendt noget; den næste ændring er mulig fra {time}."
+    },
+    "write_limited": {
+      "message": "Denne indstilling kan kun ændres et begrænset antal gange. Der blev ikke sendt noget; næste ændring fra {time}."
+    },
+    "write_limited_later": {
+      "message": "Denne indstilling kan kun ændres et begrænset antal gange. Der blev ikke sendt noget; prøv igen senere."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Cloud'en begrænser forespørgsler. Der blev ikke sendt noget; prøv ændringen igen senere."
+    },
+    "cloud_unavailable": {
+      "message": "Cloudadgangen kan ikke sende ændringer lige nu. Der blev ikke sendt noget. Prøv igen senere."
+    },
+    "write_unconfirmed": {
+      "message": "Ændringen blev sendt, men adgangen ændrede sig, før den kunne bekræftes. Den viste værdi opdateres ved næste aflæsning."
+    },
     "write_not_sent": {
       "message": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Intet blev ændret; den aktuelle værdi vises stadig. Prøv igen om et øjeblik."
     },
@@ -2239,7 +2871,7 @@
       "message": "Ændringen blev ikke sendt: gatewayens lokale adgang kan ikke skrive lige nu (sat på pause, endnu ikke genkendt eller venter på nye adgangskoder). Der blev heller ikke sendt noget via cloud'en."
     },
     "write_refused_precondition": {
-      "message": "Varmeanlægget afviste ændringen, fordi en forudsætning mangler. For den hybride reguleringsstrategi er det som regel manglende energipriser; indtast dem først i appen. Der blev ikke ændret noget; den aktuelle værdi vises fortsat."
+      "message": "Varmeanlægget afviste ændringen, fordi en forudsætning mangler. For den hybride reguleringsstrategi er det som regel manglende energipriser; indtast dem i appen eller med denne integrations energipris-enheder (deaktiveret som standard). Der blev ikke ændret noget; den aktuelle værdi vises fortsat."
     },
     "command_cloud_auth_required": {
       "message": "Ikke muligt lige nu: cloudadgangen kræver et nyt login. Der blev ikke sendt noget."
@@ -2472,6 +3104,9 @@
     "switch_points_too_many_in_all": {
       "message": "Ugen har flere koblingspunkter, end varmeanlægget tillader ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Dette program har ét afsnit pr. dag: hver dag starter kl. 00:00 på ét niveau og kan skifte én gang til et andet niveau og derefter tilbage til det første."
+    },
     "switch_points_level_not_allowed": {
       "message": "Kun disse niveauer kan bruges: {levels}."
     },
@@ -2565,6 +3200,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Skiftet af ladetilstand stoppede halvvejs: det første trin blev bekræftet, så ladeboksen lader nu i manuel tilstand, men det næste trin mislykkedes. Intet blev fortrudt; kontrollér ladetilstanden og ladestrømmen."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost blev afsluttet, men skiftet tilbage til normal opladning mislykkedes: ladeboksen lader stadig med sol, nu uden boost. Intet blev fortrudt; vælg normal opladning igen."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Ladetilstanden er nu manuel, men ladestrømmen blev ikke indstillet igen: ladeboksen meldte ingen hel strømstyrke fra 6 til 63 A. Kontrollér ladestrømmen."
     },
@@ -2602,7 +3240,7 @@
       "message": "Ventilkalibreringen kontrolleres stadig (op til ét minut). Der blev ikke sendt noget."
     },
     "tbso_active": {
-      "message": "SmartGrid-tariffen (TBSO) er aktiv. Slå den fra under SmartGrid i appen EasyRemote eller IVT Anywhere."
+      "message": "SmartGrid-tariffen (TBSO) er aktiv. Slå den fra under SmartGrid i appen EasyRemote eller IVT Anywhere eller med kontakten \"SmartGrid-tarifoptimering\" i denne integration (deaktiveret som standard)."
     },
     "hybrid_gateway_update_required": {
       "message": "Gatewayen skal have en firmwareopdatering, før hybridindstillingerne kan ændres. Der blev ikke sendt noget."
@@ -2666,6 +3304,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Ferieperioden er indstillet, men ferien kunne ikke slås til. Slå den til igen, eller kontrollér den i appen."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "En regenerering er i gang. Ferietilstand og en ny regenerering kan ændres, når den er slut."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid kan kun slås til, når der er valgt en tarif. Vælg først tariffen i appen. Der blev ikke ændret noget."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid kan kun slås til, når alle varmekredse står på manuel. Sæt først varmekredsene på manuel. Der blev ikke ændret noget."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Påmindelsen om energipriser kan kun slås til med en påmindelsesdato fra i morgen og frem. Angiv først datoen. Der blev ikke ændret noget."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Påmindelsesdatoen skal være i morgen eller senere. Der blev ikke ændret noget."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "Varmeanlægget accepterer ikke denne zone for enheden (uden for de meldte grænser). Der blev ikke sendt noget."
+    },
+    "isrc_one_gateway": {
+      "message": "Vælg præcis én gateway-enhed. Der blev ikke sendt noget."
+    },
+    "isrc_no_target": {
+      "message": "Vælg enheden for en K30/K40-gateway i denne integration."
+    },
+    "isrc_not_supported": {
+      "message": "Denne gateway melder ingen enkeltrumsregulering, der kan ændres her. Der blev ikke sendt noget."
+    },
+    "isrc_confirm_required": {
+      "message": "Slå Bekræft til for at foretage denne ændring. Der blev ikke sendt noget."
+    },
+    "isrc_zone_not_listed": {
+      "message": "Varmeanlægget viser (ikke længere) denne zone. Der blev ikke sendt noget."
+    },
+    "isrc_device_not_listed": {
+      "message": "Varmeanlægget viser (ikke længere) denne radioenhed. Der blev ikke sendt noget."
+    },
+    "isrc_device_unknown": {
+      "message": "Angiv radioenheden som deviceN eller med dens nummer N (1 til 999). Der blev ikke sendt noget."
+    },
+    "isrc_icon_unknown": {
+      "message": "Varmeanlægget tilbyder ikke dette symbol for sine zoner. Der blev ikke sendt noget."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "Varmeanlægget angiver en ukendt kodning for navnene på sine zoner. Der blev ikke sendt noget."
+    },
+    "isrc_list_unreadable": {
+      "message": "Listen over enkeltrumsreguleringen kunne ikke læses. Der blev ikke sendt noget."
+    },
+    "isrc_change_pending": {
+      "message": "En tidligere ændring af enkeltrumsreguleringen blev sendt, men er endnu ikke bekræftet. Der blev ikke sendt noget; prøv igen, når den vises, eller om nogle minutter."
+    },
+    "isrc_create_other_open": {
+      "message": "En tidligere oprettelse af en zone med et andet navn eller symbol blev sendt og er endnu ikke bekræftet eller vises først nu. Der blev ikke sendt noget; kontrollér zonerne, og prøv igen, når den tidligere zone vises, eller om nogle minutter."
+    },
+    "isrc_zone_name_taken": {
+      "message": "En vist zone har allerede dette navn. Der blev ikke sendt noget; vælg et andet navn, eller brug den eksisterende zone."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Rumnavnet skal være 1 til 32 byte udskrivbar tekst (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Rumnavnet er i mellemtiden ændret på regulatoren eller kan ikke længere skrives; intet blev sendt. Kontrollér det aktuelle navn, og prøv igen."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Enhedsnavnet skal være 1 til 32 byte udskrivbar tekst (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Enhedsnavnet er i mellemtiden ændret på regulatoren eller kan ikke længere skrives; intet blev sendt. Kontrollér det aktuelle navn, og prøv igen."
     }
   },
   "selector": {
@@ -2769,7 +3476,10 @@
         "mixed_setpoints": "temperaturer meldes både som tekst og som tal",
         "unsupported_setpoint_property": "programmet henviser ikke til sin kreds' temperaturniveauer",
         "unsupported_schema": "programmet melder en form, der ikke ændres her",
-        "program_over_limit": "programmet indeholder flere koblingspunkter, end en ændring overholder"
+        "program_over_limit": "programmet indeholder flere koblingspunkter, end en ændring overholder",
+        "dhw_temperature_points": "programmet for varmt brugsvand indeholder temperaturer i stedet for niveauer",
+        "point_unknown_day": "et koblingspunkt har en ukendt ugedag",
+        "segment_day_shape": "en dag har ikke præcis én start og én slutning"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3611,59 @@
         "empty_day": "Hvad regulatoren gør på en dag uden koblingspunkter, er ikke bekræftet.",
         "heat_pump_setback": "Et koblingspunkt afviger med 2 K eller mere fra ugens første koblingspunkt. Med en varmepumpe kan store sænkninger koste effektivitet."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Varmesystemtype (varmekreds 1)",
+        "ems_interface": "EMS-grænseflade"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Radiatorer",
+        "floor": "Gulvvarme",
+        "convector": "Konvektorer"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Til",
+        "false": "Fra"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 eller K40RF (MX400)",
+        "k30": "K30 eller K30RF (MX300)",
+        "k21": "K21 eller K21RF",
+        "icom": "iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul)",
+        "unknown": "Jeg ved det ikke"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Ja",
+        "no": "Nej",
+        "unknown": "Jeg ved det ikke"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dage",
+        "30": "30 dage",
+        "90": "90 dage",
+        "180": "180 dage",
+        "365": "365 dage (anbefalet)",
+        "never": "Intet udløb",
+        "unknown": "Jeg ved det ikke"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "App-konto",
+        "open_web_api": "Open Web API (egen nøgle)",
+        "none": "Ingen cloud (kun lokal adgang)"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3682,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Varighed af sommerbypass"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Luftmængde for ventilationstrin"
       },
       "heating_temperature": {
         "name": "Opvarmningstemperatur"
@@ -3160,11 +3926,71 @@
       "legacy_bus_level_exception": {
         "name": "Undtagelsestemperatur"
       },
+      "legacy_bus_level_frost": {
+        "name": "Frostbeskyttelsestemperatur"
+      },
+      "legacy_bus_level_low": {
+        "name": "Sænket temperatur"
+      },
+      "legacy_bus_level_high": {
+        "name": "Komforttemperatur"
+      },
       "legacy_bus_dhw_level": {
         "name": "Niveau for varmt brugsvand"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Varmtvandstemperatur (til)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Varmtvandstemperatur (fra)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Ekstra varmt vand (timer)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Tænd om"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Sluk om"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Tænd om"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Sluk om"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Vasketøjstilstand slutter om"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Grænse for saltadvarsel"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Planlæg regenerering"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Bivalenspunkt"
+      },
+      "fuel_tank_level": {
+        "name": "Tankniveau"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimalt tankniveau"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maksimalt tankniveau"
+      },
+      "fuel_correction_factor": {
+        "name": "Korrektionsfaktor"
+      },
+      "fuel_consumption": {
+        "name": "Forbrug (energiovervågning)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korrektionsfaktor for kedelværdier"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "LED-slukketid"
       }
     },
     "select": {
@@ -3245,6 +4071,12 @@
           "freefct": "Fri funktion"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Behov efter luftkvalitet"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Behov efter luftfugtighed"
+      },
       "summer_winter_switching": {
         "name": "Sommer-/vinteromskiftning",
         "state": {
@@ -3270,6 +4102,15 @@
           "isrc": "Individuel rumregulering (iSRC)",
           "vbh": "VBH",
           "external": "Ekstern regulering"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Frigivelse af tidsprogram B",
+        "state": {
+          "on": "Frigivet",
+          "off": "Ikke frigivet",
+          "true": "Frigivet",
+          "false": "Ikke frigivet"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +4334,64 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktivt program for varmt brugsvand"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Termisk desinfektion, tilstand",
+        "state": {
+          "on": "Til",
+          "off": "Fra"
+        }
+      },
+      "zone_icon": {
+        "name": "Zonesymbol"
+      },
+      "zone_assignment": {
+        "name": "Zonetilknytning"
+      },
+      "rrc_device_room": {
+        "name": "Rum"
+      },
+      "rrc_splash_screen": {
+        "name": "Pauseskærm",
+        "state": {
+          "off": "Fra",
+          "weather": "Vejr",
+          "clock": "Ur"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Tidszone"
+      },
+      "rrc_room_icon": {
+        "name": "Rumikon",
+        "state": {
+          "living_room": "Stue",
+          "kitchen": "Køkken",
+          "dining_room": "Spisestue",
+          "storage": "Depotrum",
+          "tv_room": "Tv-stue",
+          "bedroom": "Soveværelse",
+          "guest_room": "Gæsteværelse",
+          "kids_room": "Børneværelse",
+          "study": "Kontor",
+          "bathroom": "Badeværelse",
+          "others": "Andet",
+          "library": "Bibliotek",
+          "hobby_room": "Hobbyrum",
+          "laundry": "Bryggers"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Rumreguleringstype"
+      },
+      "rrc_building_heatup": {
+        "name": "Opvarmningshastighed"
+      },
+      "gateway_time_zone": {
+        "name": "Tidszone"
       }
     },
     "switch": {
@@ -3631,6 +4530,12 @@
       "wallbox_locked": {
         "name": "Ladeboks låst"
       },
+      "wallbox_require_authentication": {
+        "name": "Kræv godkendelse"
+      },
+      "wallbox_rfid_lock": {
+        "name": "RFID-lås"
+      },
       "aircon_full_power": {
         "name": "Fuld effekt"
       },
@@ -3684,6 +4589,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Sikkerhedstemperatur"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Ferietilstand"
+      },
+      "tbso_enable": {
+        "name": "SmartGrid-tarifoptimering"
+      },
+      "hybrid_price_reminder": {
+        "name": "Påmindelse om energipriser"
+      },
+      "rrc_whisper_mode": {
+        "name": "Lydsvag ventildrift"
+      },
+      "rrc_presence_sensor": {
+        "name": "Tilstedeværelsessensor"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Varmekilde tilsluttet"
+      },
+      "firmware_auto_update": {
+        "name": "Automatiske gateway-opdateringer"
       }
     },
     "sensor": {
@@ -3754,6 +4680,23 @@
           "defrosting": "Afrimning",
           "idle": "Inaktiv",
           "off": "Fra"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Luftkvalitetsniveau (beregnet)",
+        "state": {
+          "good": "God",
+          "moderate": "Middel",
+          "poor": "Dårlig"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Solvarmestatus (beregnet)",
+        "state": {
+          "tank_maximum_reached": "Beholderens maksimumtemperatur nået",
+          "hot_water_ready_heating_up": "Varmt vand klar, beholderen opvarmes",
+          "heating_up": "Opvarmer",
+          "hot_water_ready": "Varmt vand klar"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +5119,10 @@
         "state": {
           "not_supported": "Understøttes ikke",
           "supported": "Understøttet",
-          "active": "Aktiv"
+          "active": "Aktiv",
+          "vta_gateway": "Tilgængelig",
+          "blocked": "Blokeret",
+          "in_evaluation": "Under vurdering"
         }
       },
       "update_status": {
@@ -4380,7 +5326,7 @@
         "name": "Dage til planlagt regenerering"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regenerering (råværdi)"
+        "name": "Regenerering aktiv (råværdi)"
       },
       "bacon_purifier_filter_life": {
         "name": "Resterende filterlevetid"
@@ -4723,8 +5669,15 @@
         "state": {
           "wired": "Kablet",
           "wireless": "Trådløs",
-          "none": "Ingen"
+          "none": "Ingen",
+          "not_configured": "Endnu ikke konfigureret"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Varmekildens modulation"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Varmekildens eco-værdi"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Status for kompressor (hybrid)",
@@ -4844,6 +5797,27 @@
       "name_part_setback_temperature": {
         "name": "Nedsænkningstemperatur"
       },
+      "name_part_level_high": {
+        "name": "Komforttemperatur"
+      },
+      "name_part_level_low": {
+        "name": "Sænket temperatur"
+      },
+      "name_part_level_frost": {
+        "name": "Frostbeskyttelsestemperatur"
+      },
+      "name_part_level_day": {
+        "name": "Dagtemperatur"
+      },
+      "name_part_level_night": {
+        "name": "Nattemperatur"
+      },
+      "name_part_level_normal": {
+        "name": "Normaltemperatur"
+      },
+      "name_part_level_exception": {
+        "name": "Undtagelsestemperatur"
+      },
       "name_part_start_threshold_eco_plus": {
         "name": "Startgrænse Eco+"
       },
@@ -4925,6 +5899,9 @@
       "name_part_program_hot_water": {
         "name": "Tidsprogram for varmt brugsvand"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Tidsprogram {program} for varmt brugsvand (CAN-bus)"
+      },
       "wallbox_last_session_cost": {
         "name": "Pris for sidste opladning"
       },
@@ -4979,6 +5956,67 @@
           "active_energy_manager": "Styrer ladeboksen"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Soloverskud",
+        "state": {
+          "available": "Tilgængeligt",
+          "not_available": "Ikke tilgængeligt"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Mærke"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Gatewayens mærke"
+      },
+      "wallbox_temperature": {
+        "name": "Rapporteret temperatur"
+      },
+      "wallbox_charge_permission": {
+        "name": "Ladetilladelse"
+      },
+      "wallbox_phases": {
+        "name": "Faser"
+      },
+      "wallbox_meter_source": {
+        "name": "Målerkilde"
+      },
+      "wallbox_connected_phases": {
+        "name": "Tilsluttede faser"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "MID-målerens udløbsdato"
+      },
+      "wallbox_serial_number": {
+        "name": "Serienummer"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "HCB-varenummer"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "HCB-serienummer"
+      },
+      "wallbox_hcb_date": {
+        "name": "HCB-produktionsdato"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "HMI-varenummer"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "HMI-serienummer"
+      },
+      "wallbox_hmi_date": {
+        "name": "HMI-produktionsdato"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Ekstern måler – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Ekstern måler – producent"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Ekstern måler – softwareversion"
+      },
       "aircon_switch_program": {
         "name": "Tidsprogram {number}",
         "state": {
@@ -4989,6 +6027,12 @@
           "dry": "Tør",
           "fan_only": "Kun blæser"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Status for solcelle-idriftsættelse"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Solcelle-idriftsættelse aktiveret"
       },
       "name_part_program_aircon": {
         "name": "Tidsprogram {number}"
@@ -5089,6 +6133,12 @@
       "rrc_energy_currency": {
         "name": "Valuta"
       },
+      "rrc_energy_export_status": {
+        "name": "EcoDesign-eksportstatus"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "EcoDesign-eksportkoefficient"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Miljøenergi til opvarmning (beregnet, kWh, ikke bekræftet)"
       },
@@ -5138,6 +6188,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Tidsprogram for varmt brugsvand (CAN-bus)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Radiomodulets firmware"
+      },
+      "bacon_signal_strength": {
+        "name": "Signalstyrke"
+      },
+      "bacon_signal_quality": {
+        "name": "Signalkvalitet"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Feriestart"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Ferieslut"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatur for termisk desinfektion"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Tændingstidspunkt"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Slukningstidspunkt"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Tændingstidspunkt"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Slukningstidspunkt"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Slut på vasketøjstilstand"
+      },
+      "softener_capacity": {
+        "name": "Kapacitet"
+      },
+      "tbso_hour_price": {
+        "name": "SmartGrid-pris for den aktuelle time"
+      },
+      "price_level": {
+        "name": "Aktuelt prisniveau",
+        "state": {
+          "low": "Lav",
+          "neutral": "Neutral",
+          "high": "Høj"
+        }
+      },
+      "price_indication": {
+        "name": "Prisniveau",
+        "state": {
+          "low": "Lav",
+          "neutral": "Neutral",
+          "high": "Høj"
+        }
+      },
+      "price_status": {
+        "name": "Prisstatus",
+        "state": {
+          "ok": "OK",
+          "missing": "Mangler",
+          "out_of_range": "Uden for området",
+          "not_processed": "Ikke behandlet",
+          "unknown": "Ukendt"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Varmtvandstilstand (beregnet)",
+        "state": {
+          "heating_up": "Opvarmer",
+          "on": "Til",
+          "off": "Fra",
+          "unknown": "Ukendt"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Gatewayens varenummer"
       }
     },
     "binary_sensor": {
@@ -5260,7 +6387,25 @@
         "name": "Inaktiv tilstand"
       },
       "bacon_dry_device_error": {
-        "name": "Rapporteret enhedsfejl"
+        "name": "Rapporteret enhedsfejl",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaykode"
+          },
+          "cause_code": {
+            "name": "Årsagskode"
+          },
+          "severity": {
+            "name": "Alvorlighed",
+            "state": {
+              "locking": "Låsende",
+              "blocking": "Blokerende",
+              "warning": "Advarsel",
+              "maintenance": "Vedligeholdelse",
+              "general": "Generel fejl"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Vindue åbent"
@@ -5270,6 +6415,9 @@
       },
       "rrc_coming_home": {
         "name": "Hjemkomst forventet"
+      },
+      "rrc_user_away": {
+        "name": "Bruger {user} fraværende"
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisk indregulering"
@@ -5328,8 +6476,64 @@
       "wallbox_authentication_required": {
         "name": "Godkendelse påkrævet"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "RFID-lås aktiv"
+      },
+      "wallbox_light": {
+        "name": "Lys"
+      },
+      "wallbox_mid_available": {
+        "name": "MID-måler til stede"
+      },
+      "wallbox_rfid_available": {
+        "name": "RFID-læser til stede"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) til stede"
+      },
       "aircon_solar_operation": {
         "name": "Soldrift"
+      },
+      "bacon_fault": {
+        "name": "Fejl",
+        "state_attributes": {
+          "display_code": {
+            "name": "Displaykode"
+          },
+          "cause_code": {
+            "name": "Årsagskode"
+          },
+          "severity": {
+            "name": "Alvorlighed",
+            "state": {
+              "locking": "Låsende",
+              "blocking": "Blokerende",
+              "warning": "Advarsel",
+              "maintenance": "Vedligeholdelse",
+              "general": "Generel fejl"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerering aktiv"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost aktiv"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Manuel termisk desinfektion"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Tidsprogram",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktivt tidsprogram"
+          },
+          "schedules": {
+            "name": "Tidsprogrammer"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6626,18 @@
             "name": "Kalibrering kontrolleret"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Start regenerering"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Start cirkulation"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Afmeld variabel tarif"
+      },
+      "gateway_update_start": {
+        "name": "Start gateway-opdatering"
       }
     },
     "water_heater": {
@@ -5672,6 +6888,20 @@
       },
       "wallbox_label": {
         "name": "Visningsnavn"
+      },
+      "zone_name": {
+        "name": "Zonenavn"
+      },
+      "rrc_room_name": {
+        "name": "Rumnavn"
+      },
+      "rrc_device_name": {
+        "name": "Enhedsnavn"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Dato for påmindelse om energipriser"
       }
     }
   },
@@ -5679,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Cloud-adgange",
       "local_accesses": "Lokale adgange",
-      "last_successful_update": "Seneste vellykkede opdatering"
+      "last_successful_update": "Seneste vellykkede opdatering",
+      "open_web_api_budget": "Open Web API-budget"
     }
   },
   "services": {
@@ -5747,7 +6978,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Hent ladeboksens ladelog",
-      "description": "Svarer med en ladeboks' opladninger i en valgt periode (højst seks måneder; uden datoer de seneste 30 dage): start, slut, ladetid, energi og den beregnede gennemsnitseffekt for hver opladning. Kort-, bruger- og godkendelsesdata medtages aldrig. Virker kun, når ladeboksens indstilling Læs ladehistorik er slået til; én forespørgsel pr. kald.",
+      "description": "Svarer med en ladeboks' opladninger i en valgt periode (højst seks måneder; uden datoer de seneste 30 dage): start, slut, ladetid, energi og den beregnede gennemsnitseffekt for hver opladning. Hvor ladeboksen oplyser det, indeholder hver opladning også prisen med valuta. Kort-, bruger- og godkendelsesdata medtages aldrig. Virker kun, når ladeboksens indstilling Læs ladehistorik er slået til; én forespørgsel pr. kald.",
       "fields": {
         "device_id": {
           "name": "Enhed",
@@ -5786,6 +7017,64 @@
         "active": {
           "name": "Ferie slået til",
           "description": "Til indstiller perioden og slår ferien til; fra afslutter ferien og beholder perioden."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Opret enkeltrumszone",
+      "description": "Opretter en ny zone i enkeltrumsreguleringen på en K30/K40-gateway (for eksempel med en MX400). Zonelisten læses først på ny; zonen oprettes med præcis én anmodning og bekræftes, når listen viser den; intet sendes igen. Navnet kodes, som gatewayen melder det for sine zoner. Radioenheder parres i appen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "name": {
+          "name": "Navn",
+          "description": "Navnet på den nye zone."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Valgfrit: et af de symboler, gatewayen tilbyder for sine zoner."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: zonen oprettes i varmeanlægget."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Slet enkeltrumszone",
+      "description": "Sletter én zone i enkeltrumsreguleringen på en K30/K40-gateway med dens indstillinger og tidsprogram; det kan ikke fortrydes fra Home Assistant. Zonelisten læses først på ny, og en zone, der ikke står på listen, afvises. Anmodningen sendes én gang og bekræftes, når listen ikke længere viser zonen; intet sendes igen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Zonens nummer som i zonelisten, for eksempel 3."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: zonen og dens indstillinger slettes endegyldigt."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Fjern radio-rumenhed",
+      "description": "Fjerner én radio-rumenhed (for eksempel en termostat) fra enkeltrumsreguleringen på en K30/K40-gateway; ny parring kræver appen. Enhedslisten læses først på ny, og en enhed, der ikke står på listen, afvises. Anmodningen sendes én gang og bekræftes, når listen ikke længere viser enheden; intet sendes igen. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
+      "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Gatewayens enhed."
+        },
+        "radio_device": {
+          "name": "Radioenhed",
+          "description": "Enheden som deviceN eller med dens nummer N, som i dens entitets-id'er."
+        },
+        "confirm": {
+          "name": "Bekræft",
+          "description": "Skal være slået til: enheden fjernes fra enkeltrumsreguleringen."
         }
       }
     }

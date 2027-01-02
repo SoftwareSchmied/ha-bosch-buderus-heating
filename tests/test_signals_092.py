@@ -434,13 +434,15 @@ async def test_the_primary_flow_below_range(hass: HomeAssistant, value, on) -> N
     # The flow sensor itself: unknown with the reported state, or the value.
     flow_sensor = by_path(track(coordinator))[HS_FLOW]
     assert flow_sensor.native_value == (None if on else value)
+    # 0f no. 26 (ON-2): under a cloud it names the local access as source.
     if on:
         assert flow_sensor.extra_state_attributes == {
             "measuring_range": "below",
             "reported_state": "low_flow",
+            "source": "local",
         }
     else:
-        assert flow_sensor.extra_state_attributes is None
+        assert flow_sensor.extra_state_attributes == {"source": "local"}
     await coordinator.async_shutdown()
 
 

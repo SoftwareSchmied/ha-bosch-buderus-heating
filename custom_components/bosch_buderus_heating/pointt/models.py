@@ -56,6 +56,12 @@ class AuthTokens:
     issued_at: float | None = field(default=None, compare=False)
     refresh_expires_in: float | None = field(default=None, compare=False)
     refresh_token_returned: bool | None = field(default=None, compare=False)
+    # S-48: where the expiry came from (expires_in, expires_at, access_token
+    # or default); diagnostics only.
+    expiry_source: str | None = field(default=None, compare=False)
+    # L-49: the token address of the sign-in when it is not the fixed one;
+    # stored with the tokens, never part of their equality.
+    token_url: str | None = field(default=None, compare=False)
 
     def is_expired(self, *, now: float | None = None, margin: float = 60.0) -> bool:
         """Return whether the access token is expired or near expiry."""

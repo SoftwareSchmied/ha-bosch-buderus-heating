@@ -35,7 +35,7 @@ from homeassistant.helpers import floor_registry as fr
 from homeassistant.util import slugify
 
 from .const import DOMAIN
-from .device import grouped_entity_name
+from .device import grouped_entity_name, known_heat_pump
 from .hc_controls_extra import plant_has_heat_pump
 from .log_helpers import log_failure
 from .resource_catalog import (
@@ -88,7 +88,8 @@ def reading_name(
         path,
         subkey,
         language=coordinator.hass.config.language,
-        heat_pump=named_by_plant_type(path) and plant_has_heat_pump(coordinator),
+        heat_pump=named_by_plant_type(path)
+        and (plant_has_heat_pump(coordinator) or known_heat_pump(coordinator)),
         **rrc_kwargs(context_of(coordinator).rrc_plant),
     )
     return grouped_entity_name(coordinator, path, name)
@@ -116,6 +117,16 @@ def given_entity_id(domain: str, name: str) -> str:
     """The entity ID Home Assistant gives a new entity of this full name
     while it is free."""
     return f"{domain}.{slugify(name)}"[:MAX_LENGTH_STATE_ENTITY_ID].rstrip("_")
+
+
+def numbered_entity_id(domain: str, name: str, number: int) -> str:
+    """The entity ID Home Assistant gives a new entity of this full name with
+    its number ("_2", "_3" ... while the ones before are taken; 1: none)."""
+    if number == 1:
+        return given_entity_id(domain, name)
+    suffix = f"_{number}"
+    room = MAX_LENGTH_STATE_ENTITY_ID - len(suffix)
+    return f"{domain}.{slugify(name)}"[:room] + suffix
 
 
 def given_number(domain: str, name: str, entity_id: str) -> int | None:
@@ -182,6 +193,28 @@ def _full_names(
 
 def _join(words: tuple[str | None, ...], name: str) -> str:
     return " ".join(name if word is None else word for word in words)
+
+
+def given_parts(
+    hass: HomeAssistant,
+    registry: er.EntityRegistry,
+    entry: er.RegistryEntry,
+    name: str,
+) -> tuple[tuple[str | None, ...], int] | None:
+    """The parts in front of the name (None stands for the name) and Home
+    Assistant's number (1: none) when it gave the entity ID of the entry to
+    the full name made of ``name``; else None (an entity ID set in Home
+    Assistant, or one of another name)."""
+    for words in _full_names(hass, registry, entry):
+        number = given_number(entry.domain, _join(words, name), entry.entity_id)
+        if number is not None:
+            return words, number
+    return None
+
+
+def given_full_name(words: tuple[str | None, ...], name: str) -> str:
+    """The full name of the parts in front (``given_parts``) and a name."""
+    return _join(words, name)
 
 
 def entity_id_given(

@@ -708,7 +708,7 @@ def _with_token(
     return manager, sign_in
 
 
-async def test_a_failing_renewal_with_a_valid_token_fails_no_cycle(
+async def test_a_failing_renewal_with_a_valid_key_fails_no_cycle(
     hass: HomeAssistant,
 ) -> None:
     clock = Clock()

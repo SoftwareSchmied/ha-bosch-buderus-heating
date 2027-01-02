@@ -11,6 +11,7 @@ from . import (
     rrc_contracts,
     system_controls_extra,
     variable_tariff_controls,
+    ventilation_controls,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
@@ -153,7 +154,10 @@ def control_category(
     if not _heating_presentation(path):
         return (
             EntityCategory.CONFIG
-            if numeric or system_controls_extra.is_selection_path(path)
+            if numeric
+            or system_controls_extra.is_selection_path(path)
+            # R-28: the demand sensitivity of a ventilation unit.
+            or ventilation_controls.is_selection_path(path)
             else None
         )
     # Keep the original controls available for automations while combined
@@ -165,7 +169,14 @@ def control_category(
     if path.startswith("/dhwCircuits/") and path.endswith("/operationMode"):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(
-        ("/suWiSwitchMode", "/boostMode", "/setpointOptimization", "/controlType")
+        (
+            "/suWiSwitchMode",
+            "/boostMode",
+            "/setpointOptimization",
+            "/controlType",
+            # L-12: the release of time program B.
+            "/switchPrograms/enableB",
+        )
     ):
         return EntityCategory.CONFIG
     if path.startswith("/heatingCircuits/") and path.endswith(

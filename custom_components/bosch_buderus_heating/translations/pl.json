@@ -4,11 +4,50 @@
     "step": {
       "user": {
         "title": "Połącz Home Comfort",
-        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** loguje się na Twoje konto. Udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Odczytuje; tylko bramka iCom przyjmuje przez niego także zmiany swojego sterowania (bez programów czasowych i urlopów). Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramę iCom można też skonfigurować lokalnie bez konta w chmurze; wtedy steruje się nią również przez jej dostęp lokalny.",
+        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** łączy się przez chmurę producenta. Loguje się kontem aplikacji (SingleKey ID) Twojej aplikacji do ogrzewania i udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Odczytuje; tylko bramka iCom przyjmuje przez niego także zmiany swojego sterowania (bez programów czasowych i urlopów). Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramkę iCom można też skonfigurować lokalnie bez dostępu przez chmurę; wtedy steruje się nią również przez jej dostęp lokalny.",
         "menu_options": {
           "cloud": "Dostęp przez chmurę",
           "cloud_local": "Dostęp przez chmurę i lokalny (zalecane)",
-          "local_only": "Tylko dostęp lokalny"
+          "local_only": "Tylko dostęp lokalny",
+          "access_guide": "Nie wiesz, który dostęp wybrać? Kliknij tutaj"
+        }
+      },
+      "access_guide": {
+        "title": "Nie wiesz, który dostęp wybrać?",
+        "description": "Te dostępy docierają do Twojej instalacji. W skrócie:\n\n**Konto aplikacji (SingleKey ID)**: loguje się przez chmurę producenta kontem Twojej aplikacji do ogrzewania.\n- Zaleta: sterowanie, programy czasowe, urlopy i informacje o instalacji.\n- Zaleta: działa z każdą bramką i każdym urządzeniem, które pokazuje aplikacja do ogrzewania.\n- Wada: wymaga instalacji w aplikacji do ogrzewania i internetu.{app_account_hints}\n\n{open_web_api}**Tylko dostęp lokalny**: odczytuje w Twojej sieci domowej, bez chmury producenta.\n- Zaleta: wiele wartości aktualizuje częściej i dodaje wartości techniczne.\n- Wada: tylko z {local_gateways}; głównie pokazuje wartości (bramką iCom można przez niego także sterować).\n- Wada: bez programów czasowych i urlopów.{local_hints}\n\n[Więcej z ilustracją]({explainer_url})",
+        "menu_options": {
+          "access_guide_questions": "Trzy krótkie pytania",
+          "go_app": "Skonfiguruj konto aplikacji",
+          "go_open_web_api": "Skonfiguruj Open Web API",
+          "go_local": "Skonfiguruj tylko dostęp lokalny",
+          "user": "← Wstecz"
+        }
+      },
+      "access_guide_questions": {
+        "title": "Trzy krótkie pytania",
+        "description": "Twoje odpowiedzi prowadzą do zalecenia; nigdzie nie są wysyłane.",
+        "data": {
+          "gateway": "Które urządzenie łączy instalację z internetem?",
+          "in_app": "Czy instalacja jest w aplikacji do ogrzewania?",
+          "home_network": "Czy instalacja jest w tej samej sieci domowej co Home Assistant?",
+          "back": "← Wstecz do pierwszej strony"
+        },
+        "data_description": {
+          "gateway": "Nazwa modelu jest nadrukowana na samym urządzeniu.",
+          "home_network": "Ma znaczenie tylko dla bramki z dostępem lokalnym.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca do pierwszej strony."
+        }
+      },
+      "access_guide_result": {
+        "title": "Nasze zalecenie",
+        "description": "**{recommendation}**\n\n{reason}{hints}\n\nPierwsza opcja poniżej prowadzi prosto do jej konfiguracji; pozostałe są alternatywami.",
+        "menu_options": {
+          "go_app_local": "Skonfiguruj dostęp przez chmurę i lokalny z kontem aplikacji",
+          "go_app": "Skonfiguruj konto aplikacji",
+          "go_open_web_api_local": "Skonfiguruj dostęp przez chmurę i lokalny z Open Web API",
+          "go_open_web_api": "Skonfiguruj Open Web API",
+          "go_local": "Skonfiguruj tylko dostęp lokalny",
+          "user": "← Wstecz"
         }
       },
       "local_only": {
@@ -26,9 +65,65 @@
           "brand": "Marka"
         }
       },
+      "cloud_kind": {
+        "title": "Jak Home Assistant ma logować się do chmury producenta?",
+        "description": "Obie drogi przez chmurę wymagają SingleKey ID i instalacji w aplikacji do ogrzewania.",
+        "menu_options": {
+          "cloud_app": "Z moim kontem aplikacji (zalecane)",
+          "open_web_api_intro": "Z własnym kluczem (Open Web API, tylko K30/K40 = MX300/MX400)",
+          "user": "← Wstecz"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API dociera do {gateways} przez chmurę producenta z własnym kluczem z [portalu deweloperskiego]({portal_url}). Instalacja musi być również w aplikacji do ogrzewania.\n\n- Wartości mniej więcej co {minutes} min.\n- Można zmienić do {settings} głównych ustawień, niektóre tylko kilka razy dziennie.\n- Bez programów czasowych i urlopów.\n- Wszystkie programy z własnym kluczem na tej samej bramce dzielą jej dzienne zapytania.\n\nKtóra bramka łączy Twoją instalację z internetem?",
+        "menu_options": {
+          "open_web_api_key": "Mam K30/K40 i klucz",
+          "open_web_api_key_steps": "Mam K30/K40: uzyskaj klucz krok po kroku",
+          "open_web_api_other_gateway": "Mam inne urządzenie (iCom, K21) lub nie wiem",
+          "cloud_kind": "← Wstecz",
+          "access_guide": "← Wstecz"
+        }
+      },
+      "open_web_api_other_gateway": {
+        "title": "Inna bramka",
+        "description": "Open Web API obsługuje tylko {gateways}, więc nie potrzebujesz klucza. Konto aplikacji działa z każdą bramką, także z bramką iCom lub K21; nazwa modelu jest nadrukowana na samym urządzeniu. Bramkę K40 lub iCom w Twojej sieci domowej można też skonfigurować tylko z dostępem lokalnym.",
+        "menu_options": {
+          "cloud_app": "Skonfiguruj konto aplikacji",
+          "local_only": "Skonfiguruj tylko dostęp lokalny",
+          "open_web_api_intro": "← Wstecz"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Uzyskaj klucz krok po kroku",
+        "description": "1. Potrzebujesz bramki K30/K30RF (MX300) lub K40/K40RF (MX400), zarejestrowanej w aplikacji do ogrzewania z Twoim własnym SingleKey ID i połączonej z internetem.\n2. Otwórz [portal deweloperski]({portal_url}) producenta.\n3. Zaloguj się tym samym SingleKey ID co w aplikacji.\n4. Zaakceptuj warunki użytkowania, jeśli portal o to poprosi: tylko do użytku prywatnego, tylko dla własnych instalacji lub instalacji, z których możesz korzystać, bez konfiguracji dla klientów.\n5. W menu \"Console\" otwórz \"API Keys\" ([otwórz bezpośrednio]({keys_url})). Konto może mieć do 10 aktywnych kluczy.\n6. W sekcji \"Create API key\" wpisz nazwę w polu \"Key name\". \"Read & write\" jest wybrane domyślnie: wybierz \"Read only\", jeśli Home Assistant ma tylko pokazywać wartości (zalecane); zostaw \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem (tryb pracy, wartość zadana pomieszczenia, ciepła woda, nieobecność).\n7. Wybierz ważność: \"7 days\", \"30 days\", \"90 days\" (domyślnie), \"180 days\", \"365 days\" lub \"No expiry\". Zalecane jest \"365 days\"; później nie można jej zmienić. Następnie naciśnij \"Create\".\n8. Zielony komunikat \"Copy your API key now. You will not see it again.\" oznacza: skopiuj klucz teraz, jest pokazywany tylko raz.\n9. Wklej go w Home Assistant i podaj wybraną ważność.\n\nWięcej szczegółów ze zrzutami ekranu komunikatów o błędach i opisem odnawiania klucza: [dokumentacja]({key_docs_url}).\n\nPrzycisk poniżej prowadzi z powrotem."
+      },
+      "open_web_api_key": {
+        "title": "Wprowadź klucz",
+        "description": "Wklej klucz utworzony w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}). Home Assistant przechowuje go jak hasło i nigdy więcej go nie pokazuje. Sprawdzenie zużywa 1–2 dzienne zapytania.\n\nPodaj ważność wybraną w portalu; Home Assistant przypomni Ci przed wygaśnięciem klucza.",
+        "data": {
+          "api_key": "Klucz",
+          "key_validity": "Ważność"
+        },
+        "data_description": {
+          "api_key": "Klucz Open Web API z portalu deweloperskiego, a nie hasło Twojego SingleKey ID.",
+          "key_validity": "Jak wybrano w \"Create API key\"; zalecane jest \"365 days\"."
+        }
+      },
+      "open_web_api_gateways": {
+        "title": "Wybierz bramki",
+        "description": "Klucz dociera do tych bramek Open Web API. Wybierz te, których ma używać Home Assistant; ostatnie znaki pomagają je odróżnić.{not_usable}",
+        "data": {
+          "gateway_ids": "Bramki",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca do wyboru przed kluczem."
+        }
+      },
       "auth": {
         "title": "Zaloguj się za pomocą SingleKey ID",
-        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu komórkowego i hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\nUżyj przeglądarki Chrome na komputerze: [logowanie na tablecie lub telefonie nie działa]({phone_help_url}). [Ilustrowany przewodnik]({guide_url}) pokazuje każdy krok.\n\n1. Pozostaw to okno otwarte. Otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome i zawsze używaj tego nowo wygenerowanego linku.\n   ![Szkic: otwórz link z tego okna w nowej karcie](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. W tej karcie naciśnij `F12` i otwórz w narzędziach deweloperskich kartę **Console**.\n3. Otwórz ustawienia konsoli ikoną koła zębatego, włącz **Preserve log** i wyczyść pole **Filter**.\n   ![Szkic: ikona koła zębatego, włączone Preserve log i puste pole filtra](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Zaloguj się kontem SingleKey ID swojej aplikacji grzewczej. Komunikat o problemach z siecią, który pojawi się potem, oznacza jedynie, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk.\n5. W konsoli znajdź czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**. Jeśli komunikat się nie pojawia, zaloguj się ponownie z nowym linkiem z tego okna; inne przeglądarki czasem nie wyświetlają takiego komunikatu, Chrome tak.\n   ![Szkic: kliknij prawym przyciskiem niebieski adres i skopiuj adres linku](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Wklej poniżej pełny adres i wybierz **OK**. Możesz też wkleić cały wiersz z konsoli; Home Assistant wyodrębni z niego adres. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n   ![Szkic: wklej adres w tym oknie i potwierdź](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUżyj adresu z dokładnie tej próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu (issue), na czacie, na zrzucie ekranu ani w logu.",
+        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu komórkowego i hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\nUżyj przeglądarki Chrome na komputerze: [logowanie na tablecie lub telefonie nie działa]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Ilustrowany przewodnik]({docs_url}get-started/sign-in/) pokazuje każdy krok.\n\n1. Pozostaw to okno otwarte. Otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome i zawsze używaj tego nowo wygenerowanego linku.\n   ![Szkic: otwórz link z tego okna w nowej karcie](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. W tej karcie naciśnij `F12` i otwórz w narzędziach deweloperskich kartę **Console**.\n3. Otwórz ustawienia konsoli ikoną koła zębatego, włącz **Preserve log** i wyczyść pole **Filter**.\n   ![Szkic: ikona koła zębatego, włączone Preserve log i puste pole filtra](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Zaloguj się kontem SingleKey ID swojej aplikacji grzewczej. Komunikat o problemach z siecią, który pojawi się potem, oznacza jedynie, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk.\n5. W konsoli znajdź czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**. Jeśli komunikat pokazuje tylko `{redirect_scheme}:` lub się nie pojawia, zaloguj się ponownie [metodą sieciową]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): przed zalogowaniem otwórz **Network** i włącz **Preserve log**; następnie przefiltruj po `callback`, wybierz żądanie ze statusem 302 i skopiuj wartość `location` w sekcji Response Headers.\n   ![Szkic: kliknij prawym przyciskiem niebieski adres i skopiuj adres linku](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Wklej poniżej pełny adres i wybierz **OK**. Możesz też wkleić cały wiersz z konsoli; Home Assistant wyodrębni z niego adres. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n   ![Szkic: wklej adres w tym oknie i potwierdź](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUżyj adresu z dokładnie tej próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu (issue), na czacie, na zrzucie ekranu ani w logu.",
         "data": {
           "redirect_url": "Pełny adres przekierowania"
         }
@@ -56,6 +151,22 @@
       "reauth_confirm": {
         "title": "Zaloguj się ponownie",
         "description": "Zapisane uwierzytelnienie nie jest już ważne. Powtórz logowanie przez SingleKey ID. Dotychczasowy wybór urządzeń zostanie zachowany."
+      },
+      "open_web_api_reauth": {
+        "title": "Open Web API: potrzebny nowy klucz",
+        "description": "Portal deweloperski nie akceptuje już zapisanego klucza (unieważniony lub wygasły). Utwórz nowy klucz w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj. Wybrane instalacje zostają zachowane. Więcej: [dokumentacja]({key_docs_url}).",
+        "menu_options": {
+          "open_web_api_key": "Wprowadź nowy klucz",
+          "open_web_api_key_steps": "Uzyskaj klucz krok po kroku"
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Nie znaleziono bramek",
+        "description": "Nowy klucz nie dociera do tych bramek dostępu: {missing}. Zapisać go mimo to? Pozostaną wtedy uśpione, dopóki jakiś klucz znów do nich nie dotrze; wymienia je powiadomienie o naprawie.",
+        "menu_options": {
+          "open_web_api_key_save": "Zapisz klucz mimo to",
+          "open_web_api_key": "← Wstecz do klucza"
+        }
       },
       "reconfigure": {
         "title": "Skonfiguruj ponownie i wykryj na nowo",
@@ -135,7 +246,7 @@
       },
       "local_token": {
         "title": "Użyj istniejącego tokenu",
-        "description": "Wprowadź token dostępu do lokalnego API. Zostanie zachowany prywatnie, aby można było wznowić tę konfigurację. Połączenie danych i tożsamość bramki nadal wymagają sprawdzenia.",
+        "description": "Wprowadź token dostępu lokalnego. Zostanie zachowany prywatnie, aby można było wznowić tę konfigurację. Połączenie danych i tożsamość bramki nadal wymagają sprawdzenia.",
         "data": {
           "token": "Token dostępu lokalnego"
         }
@@ -157,8 +268,8 @@
         "description": "Sprawdź poniższy komunikat i spróbuj ponownie, gdy będziesz gotowy. Żaden token nie jest tworzony ani zastępowany automatycznie."
       },
       "p16_icom_local": {
-        "title": "Bramka iCom bez konta w chmurze",
-        "description": "Home Assistant odczytuje bramę wyłącznie przez sieć domową; konto w chmurze nie jest używane. Instalacja otrzymuje te same urządzenia i encje co przy dostępie przez chmurę; zapisy instalacji, lista aktualizacji oprogramowania układowego i zoptymalizowane godziny taryfowe wymagają chmury. Ustawienia również są zmieniane przez dostęp lokalny. Podaj adres bramy, jej ID bramy i oba hasła. Hasła pozostają w tym wpisie i nigdzie nie są wysyłane.",
+        "title": "Bramka iCom bez dostępu przez chmurę",
+        "description": "Home Assistant odczytuje bramkę wyłącznie przez Twoją sieć domową; dostęp przez chmurę nie jest używany. Instalacja otrzymuje te same urządzenia i encje co przy dostępie przez chmurę; zapisy instalacji, lista aktualizacji oprogramowania układowego i zoptymalizowane godziny taryfowe wymagają chmury. Jej ustawienia również są zmieniane przez dostęp lokalny. Podaj adres bramki, jej ID bramki i oba hasła. Hasła pozostają w tym wpisie i nigdzie nie są wysyłane.",
         "data": {
           "host": "Adres",
           "gateway_id": "ID bramki",
@@ -178,16 +289,22 @@
       "auth_restart": "Tej próby logowania nie można już użyć. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
       "cannot_connect": "Dostęp przez chmurę jest nieosiągalny. Sprawdź połączenie z internetem, zaczekaj chwilę i spróbuj ponownie.",
       "invalid_auth": "SingleKey ID odrzucił autoryzację lub jej ważność wygasła. Użyj nowego linku SingleKey ID wyświetlonego powyżej i powtórz logowanie.",
-      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome. Musi zaczynać się od schematu pokazanego powyżej i należeć do bieżącej próby logowania.",
-      "code_without_address": "To jest tylko kod. Home Assistant potrzebuje również stanu (state) tej próby logowania, który jest częścią adresu aplikacji. Skopiuj pełny adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome albo cały wiersz komunikatu i wklej go tutaj.",
-      "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**.",
+      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome. Musi zaczynać się od schematu pokazanego powyżej i należeć do bieżącej próby logowania. Jeśli komunikat pokazuje tylko `{redirect_scheme}:` lub się nie pojawia, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "To jest tylko kod. Home Assistant potrzebuje również stanu (state) tej próby logowania, który jest częścią adresu aplikacji. Skopiuj pełny adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome albo cały wiersz komunikatu i wklej go tutaj. Jeśli konsola nie pokazuje pełnego adresu, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**. Jeśli konsola nie pokazuje pełnego adresu, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "gateway_changed": "Lista bramek zmieniła się, gdy to okno było otwarte. Zamknij okno i ponownie otwórz opcję Skonfiguruj ponownie.",
       "select_gateway": "Przed kontynuowaniem wybierz z listy co najmniej jedno urządzenie.",
       "unknown": "Wystąpił nieoczekiwany błąd dostępu przez chmurę. Zaczekaj chwilę i spróbuj ponownie.",
       "bacon_unavailable": "Lista dodatkowych urządzeń w chmurze jest obecnie niedostępna. Zaczekaj co najmniej minutę i spróbuj ponownie.",
       "bacon_selection_unavailable": "Nie można teraz odpytać dodatkowych urządzeń w chmurze. Możesz wybrać osiągalne bramki grzewcze. Dotychczasowy wybór urządzeń w chmurze zostanie zachowany.",
-      "reauth_targets_missing": "To logowanie nie znalazło żadnej z włączonych instalacji i żadnego z włączonych urządzeń. Poprzednie dane logowania zostają zachowane. Sprawdź, czy zalogowałeś się na to samo konto co wcześniej. Jeśli instalacje zostały usunięte z konta, otwórz Konfiguruj → Połączenia → dostęp przez chmurę: włącz w sekcji **Używaj dla instalacji i urządzeń** instalację, która nadal jest na koncie, albo wyłącz usunięte i usuń je opcją **Zapomnij odznaczone instalacje**. Jeśli żadna nie pozostała, usuń dostęp przez chmurę i połącz go ponownie.",
+      "reauth_targets_missing": "To logowanie nie znalazło żadnej z włączonych instalacji i żadnego z włączonych urządzeń. Poprzednie dane logowania zostają zachowane. Sprawdź, czy zalogowałeś się na to samo konto co wcześniej. Jeśli instalacje zostały usunięte z konta, otwórz Konfiguruj → Połączenia → dostęp przez chmurę (konto aplikacji): włącz w sekcji **Używaj dla instalacji i urządzeń** instalację, która nadal jest na koncie, albo wyłącz usunięte i usuń je opcją **Zapomnij odznaczone instalacje**. Jeśli żadna nie pozostała, usuń dostęp konta aplikacji i połącz go ponownie.",
       "cloud_rate_limited": "Chmura zażądała przerwy. Zaczekaj przed ponowną próbą.",
+      "open_web_api_key_invalid_chars": "Klucz zawiera znak końca wiersza lub inny znak, którego klucz nigdy nie zawiera. Skopiuj go ponownie z portalu deweloperskiego.",
+      "open_web_api_invalid_key": "Portal deweloperski nie akceptuje tego klucza. Sprawdź, czy skopiowałeś go w całości i czy jest nadal aktywny w sekcji \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Ten klucz nie dociera do żadnej bramki K30/K30RF ani K40/K40RF. Sprawdź, czy instalacja jest w aplikacji do ogrzewania z tym samym SingleKey ID, którego użyłeś w portalu deweloperskim.",
+      "open_web_api_gateway_not_in_account": "Ten klucz nie dociera do żadnej z bramek tego dostępu. Sprawdź, czy utworzyłeś go z tym samym SingleKey ID co poprzedni klucz; portal wyświetla bramki konta w sekcji \"Gateways\".",
+      "open_web_api_rate_limited": "Zbyt wiele sprawdzeń w krótkim czasie. Spróbuj ponownie za kilka sekund.",
+      "open_web_api_rate_limited_until": "Portal deweloperski prosi o przerwę. Spróbuj ponownie po {retry_time}.",
       "local_invalid_address": "Wprowadź adres IP lub nazwę hosta bez adresu URL, ścieżki i danych logowania.",
       "local_interface_required": "Ten adres IPv6 wymaga podania interfejsu sieciowego na hoście Home Assistant.",
       "local_invalid_token": "Format tokenu jest nieprawidłowy. Skopiuj cały token bez spacji.",
@@ -221,7 +338,7 @@
       "local_unexpected": "Nie udało się dokończyć sprawdzenia lokalnego. Oczekujący token, jeśli został otrzymany, jest zachowany do odzyskania.",
       "local_confirmation_required": "Przed kontynuowaniem wyraźnie potwierdź tę czynność.",
       "local_busy": "Dostęp lokalny jest obecnie zajęty lub wstrzymany. Zaczekaj przed ponowną próbą.",
-      "local_cloud_auth_required": "Zaloguj się ponownie do dostępu przez chmurę, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
+      "local_cloud_auth_required": "Dostęp przez chmurę musi zostać odnowiony, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
       "local_cloud_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj na koniec pauzy, a następnie ponów porównanie tożsamości.",
       "local_cloud_unavailable": "Nie udało się odczytać informacji o instalacji z chmury. Sprawdź dostęp przez chmurę i ponów porównanie tożsamości.",
       "local_auth_forbidden": "Usługa logowania bramki odrzuciła żądanie. Sprawdź, czy na bramce dozwolony jest dostęp lokalny, a następnie spróbuj ponownie.",
@@ -248,12 +365,12 @@
       "reauth_required": "Zapisane logowanie nie jest już ważne. Zamknij to okno i wybierz **Skonfiguruj ponownie** dla tej integracji w Ustawienia → Urządzenia i usługi.",
       "reauth_successful": "Logowanie zostało pomyślnie odnowione.",
       "reauth_wrong_account": "Wybrane konto nie odpowiada skonfigurowanym urządzeniom. Zaloguj się na oryginalne konto.",
-      "reauth_no_targets": "Ten dostęp przez chmurę nie ma już żadnych instalacji ani urządzeń, a konta, do którego należy, nie można potwierdzić. Poprzednie dane logowania zostają zachowane. Aby ponownie użyć konta w chmurze, usuń dostęp przez chmurę w sekcji Konfiguruj → Połączenia i połącz go ponownie.",
+      "reauth_no_targets": "Ten dostęp z kontem aplikacji nie ma już żadnych instalacji ani urządzeń, a jego SingleKey ID nie można potwierdzić. Poprzednie dane logowania zostają zachowane. Aby ponownie użyć konta aplikacji, usuń jego dostęp w sekcji Konfiguruj → Połączenia i połącz go ponownie.",
       "reauth_successful_targets_missing": "Logowanie zostało odnowione. Nie znaleziono na koncie włączonych instalacji lub urządzeń. Liczba: {count}. Pozostają skonfigurowane. Naprawa wymienia je i wyjaśnia, jak je zapomnieć.",
       "reconfigure_successful": "Ustawienia zostały zapisane. Bosch/Buderus Home Comfort przeładowuje się i ponownie wykrywa wszystkie dostępne zasoby.",
       "connection_required": "Najpierw wybierz w **Konfiguruj → Połączenia** dostęp, do którego chcesz zalogować się ponownie.",
       "connection_settings_required": "Zarządzaj tym dostępem w **Konfiguruj → Połączenia**.",
-      "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
+      "cloud_already_connected": "Konto aplikacji (SingleKey ID) jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie konto aplikacji nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
       "cloud_setup_taken_over": "Nowsze okno konfiguracji chmury zastąpiło to okno. Zamknij to okno i kontynuuj w nowszym.",
       "cloud_target_owned": "Wybrana instalacja lub urządzenie należy do innego skonfigurowanego wpisu albo połączenia z chmurą. Połącz je ponownie przez istniejący wpis.",
@@ -276,7 +393,11 @@
       "already_in_progress": "Konfiguracja dla tej lokalnej bramki jest już w toku.",
       "cloud_local_first_other_entry": "Ta instalacja jest już skonfigurowana przez swój dostęp lokalny w innym wpisie tej integracji. Dodaj dostęp przez chmurę w tamtym wpisie.",
       "local_entry_not_updated": "Nie udało się zaktualizować istniejącego wpisu tej integracji do bieżącej wersji. Najpierw napraw lub usuń ten wpis; potem będzie można dodać tę bramkę.",
-      "p16_icom_already_configured": "Ta brama jest już skonfigurowana w Home Assistant."
+      "p16_icom_already_configured": "Ta brama jest już skonfigurowana w Home Assistant.",
+      "reconfigure_access_menu": "Dostępy zmienisz w **Konfiguruj → Połączenia**: dodaj tam dostęp przez chmurę, zmień dostęp przez chmurę instalacji lub zarządzaj kluczem."
+    },
+    "create_entry": {
+      "open_web_api_no_local": "Wpis został utworzony. K30 nie ma dostępu lokalnego, więc odczytuje go tylko Open Web API."
     },
     "progress": {
       "local_work": "Sprawdzanie połączenia lokalnego. Zaczekaj."
@@ -291,6 +412,7 @@
           "notifications": "Powiadomienia",
           "holidays": "Zarządzaj okresami urlopu",
           "rrc_programs": "Programy czasowe regulatora pokojowego",
+          "rrc_installer": "Ustawienia instalatora regulatora pokojowego",
           "switch_programs": "Programy czasowe grzania i ciepłej wody użytkowej",
           "controls": "Obsługa urządzenia",
           "connections": "Połączenia",
@@ -687,6 +809,7 @@
           "connection_open_10": "{connection_open_10}",
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
+          "cloud_change": "Zmień dostęp przez chmurę instalacji",
           "local_setup": "Skonfiguruj dostęp lokalny",
           "icom_setup": "Skonfiguruj dostęp lokalny (bramka iCom)",
           "back": "← Wstecz"
@@ -780,6 +903,8 @@
           "local_fast_load": "Szybki odczyt (10 s): na razie w zwykłym odstępie (punkty danych w pełni obciążone)",
           "local_values": "Używaj wartości lokalnych dla istniejących encji",
           "icom_setup": "Zmień dane dostępu iCom",
+          "open_web_api_key_manage": "Zarządzaj kluczem",
+          "cloud_change": "Zmień dostęp przez chmurę instalacji",
           "back": "← Wstecz"
         }
       },
@@ -816,9 +941,27 @@
           "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
+      "connection_targets_mixed": {
+        "title": "Instalacje i urządzenia",
+        "description": "Wybierz cele, które mają używać tego dostępu. Inne cele nadal niezależnie używają swoich połączeń.\n\n**W innym dostępie przez chmurę** (zmień to w **Zmień dostęp przez chmurę instalacji**):\n{notes}",
+        "data": {
+          "targets": "Używaj dla",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
       "connection_remove_cloud": {
         "title": "Usuń dostęp przez chmurę",
         "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp, wyłącz go zamiast usuwać: logowanie pozostaje zapisane. Instalacja iCom z włączonym dostępem lokalnym działa wtedy również w pełni przez niego, także na stałe.",
+        "data": {
+          "confirm": "Usuń ten dostęp"
+        }
+      },
+      "connection_remove_key": {
+        "title": "Usuń dostęp przez chmurę",
+        "description": "Klucz zostanie usunięty z Home Assistant. Instalacje i encje zostają zachowane, nawet jeśli to ostatni dostęp; bez dostępnego dostępu nie pokazują bieżących wartości. Sam klucz pozostaje ważny w portalu deweloperskim: jeśli żaden inny program go nie potrzebuje, unieważnij go tam ([otwórz listę kluczy]({keys_url})). Pozostaw przełącznik wyłączony, aby wrócić bez zmian.",
         "data": {
           "confirm": "Usuń ten dostęp"
         }
@@ -851,7 +994,7 @@
       },
       "cloud_auth": {
         "title": "Zaloguj się za pomocą SingleKey ID",
-        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu komórkowego i hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\nUżyj przeglądarki Chrome na komputerze: [logowanie na tablecie lub telefonie nie działa]({phone_help_url}). [Ilustrowany przewodnik]({guide_url}) pokazuje każdy krok.\n\n1. Pozostaw to okno otwarte. Otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome i zawsze używaj tego nowo wygenerowanego linku.\n   ![Szkic: otwórz link z tego okna w nowej karcie](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. W tej karcie naciśnij `F12` i otwórz w narzędziach deweloperskich kartę **Console**.\n3. Otwórz ustawienia konsoli ikoną koła zębatego, włącz **Preserve log** i wyczyść pole **Filter**.\n   ![Szkic: ikona koła zębatego, włączone Preserve log i puste pole filtra](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Zaloguj się kontem SingleKey ID swojej aplikacji grzewczej. Komunikat o problemach z siecią, który pojawi się potem, oznacza jedynie, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk.\n5. W konsoli znajdź czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**. Jeśli komunikat się nie pojawia, zaloguj się ponownie z nowym linkiem z tego okna; inne przeglądarki czasem nie wyświetlają takiego komunikatu, Chrome tak.\n   ![Szkic: kliknij prawym przyciskiem niebieski adres i skopiuj adres linku](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Wklej poniżej pełny adres i wybierz **OK**. Możesz też wkleić cały wiersz z konsoli; Home Assistant wyodrębni z niego adres. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n   ![Szkic: wklej adres w tym oknie i potwierdź](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUżyj adresu z dokładnie tej próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu (issue), na czacie, na zrzucie ekranu ani w logu.",
+        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu komórkowego i hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\nUżyj przeglądarki Chrome na komputerze: [logowanie na tablecie lub telefonie nie działa]({docs_url}help/troubleshooting/#signing-in-with-a-tablet-or-phone-does-not-work). [Ilustrowany przewodnik]({docs_url}get-started/sign-in/) pokazuje każdy krok.\n\n1. Pozostaw to okno otwarte. Otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome i zawsze używaj tego nowo wygenerowanego linku.\n   ![Szkic: otwórz link z tego okna w nowej karcie](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. W tej karcie naciśnij `F12` i otwórz w narzędziach deweloperskich kartę **Console**.\n3. Otwórz ustawienia konsoli ikoną koła zębatego, włącz **Preserve log** i wyczyść pole **Filter**.\n   ![Szkic: ikona koła zębatego, włączone Preserve log i puste pole filtra](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Zaloguj się kontem SingleKey ID swojej aplikacji grzewczej. Komunikat o problemach z siecią, który pojawi się potem, oznacza jedynie, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk.\n5. W konsoli znajdź czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**. Jeśli komunikat pokazuje tylko `{redirect_scheme}:` lub się nie pojawia, zaloguj się ponownie [metodą sieciową]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome): przed zalogowaniem otwórz **Network** i włącz **Preserve log**; następnie przefiltruj po `callback`, wybierz żądanie ze statusem 302 i skopiuj wartość `location` w sekcji Response Headers.\n   ![Szkic: kliknij prawym przyciskiem niebieski adres i skopiuj adres linku](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Wklej poniżej pełny adres i wybierz **OK**. Możesz też wkleić cały wiersz z konsoli; Home Assistant wyodrębni z niego adres. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n   ![Szkic: wklej adres w tym oknie i potwierdź](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUżyj adresu z dokładnie tej próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu (issue), na czacie, na zrzucie ekranu ani w logu.",
         "data": {
           "redirect_url": "Pełny adres przekierowania"
         }
@@ -944,7 +1087,7 @@
       },
       "local_token": {
         "title": "Użyj istniejącego tokenu",
-        "description": "Wprowadź token dostępu do lokalnego API. Zostanie zachowany prywatnie, aby można było wznowić tę konfigurację. Połączenie danych i tożsamość bramki nadal wymagają sprawdzenia.",
+        "description": "Wprowadź token dostępu lokalnego. Zostanie zachowany prywatnie, aby można było wznowić tę konfigurację. Połączenie danych i tożsamość bramki nadal wymagają sprawdzenia.",
         "data": {
           "token": "Token dostępu lokalnego"
         }
@@ -1143,6 +1286,10 @@
       "result_connection_removed": {
         "title": "Wynik",
         "description": "Dostęp został usunięty."
+      },
+      "result_connection_removed_key": {
+        "title": "Wynik",
+        "description": "Dostęp został usunięty. Jeśli żaden inny program nie potrzebuje jego klucza, unieważnij go w portalu deweloperskim: [otwórz listę kluczy]({keys_url})."
       },
       "result_connection_saved": {
         "title": "Wynik",
@@ -1516,6 +1663,17 @@
           "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
         }
       },
+      "rrc_program_delete_last": {
+        "title": "Usuń jedyny program czasowy grzania",
+        "description": "**{program}** to jedyny program czasowy grzania regulatora pokojowego.\n\nStrefy, które go używają: {zones}\n\nPo usunięciu regulator pokojowy nie będzie miał żadnego programu czasowego: te strefy nie będą wtedy realizować żadnego programu, a to, co regulator z nimi zrobi, nie jest potwierdzone. Potem można utworzyć nowy program. Żądanie jest wysyłane raz, a lista programów jest odczytywana ponownie.",
+        "data": {
+          "confirm": "Usuń jedyny program czasowy",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
       "result_rrc_program_created": {
         "title": "Wynik",
         "description": "Program czasowy grzania {name} został utworzony i potwierdzony odczytem listy programów czasowych. Następnie instalacja zostanie ponownie przeszukana, aby można go było edytować i wybrać."
@@ -1531,6 +1689,224 @@
       "result_rrc_program_copy_partial": {
         "title": "Wynik",
         "description": "Kopia {name} została wysłana, ale nie została w pełni potwierdzona: nowy program czasowy grzania może istnieć bez skopiowanych punktów przełączenia. Program nie zostanie usunięty ani wysłany ponownie; sprawdź go na liście programów czasowych."
+      },
+      "rrc_installer": {
+        "title": "Ustawienia instalatora",
+        "description": "Te ustawienia są przeznaczone dla instalatora. Błędna wartość może pogorszyć pracę ogrzewania. Wybierz ustawienie; każda zmiana jest potwierdzana na osobnej stronie i wysyłana raz.",
+        "data": {
+          "setting": "Ustawienie"
+        }
+      },
+      "rrc_installer_value": {
+        "title": "Nowa wartość",
+        "description": "Bieżąca wartość: {current}\n\nBieżące wartości krzywej grzewczej (zmiana typu instalacji grzewczej je resetuje):\n{curve}",
+        "data": {
+          "value": "Nowa wartość",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "rrc_installer_confirm_heating_type": {
+        "title": "Zmienić typ instalacji grzewczej?",
+        "description": "Typ instalacji grzewczej zmieni się z {current} na {value}. Regulator ustawi wtedy nowe wartości krzywej grzewczej. Zanotuj bieżące:\n{curve}\n\nPo zmianie wszystkie wartości krzywej grzewczej zostaną odczytane ponownie. Zmieniaj go tylko wtedy, gdy zmieniono samą instalację grzewczą.",
+        "data": {
+          "confirm": "Zmień typ instalacji grzewczej",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "rrc_installer_confirm_ems_interface": {
+        "title": "Zmienić interfejs EMS?",
+        "description": "Interfejs EMS zmieni się z {current} na {value}. Po wyłączeniu regulator nie komunikuje się ze źródłem ciepła przez magistralę EMS; ogrzewanie i ciepła woda mogą przestać działać. Zmieniaj go tylko wtedy, gdy wymaga tego instalacja.",
+        "data": {
+          "confirm": "Zmień interfejs EMS",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "result_rrc_installer_heating_type_changed": {
+        "title": "Wynik",
+        "description": "Regulator potwierdził nowy typ instalacji grzewczej. Wartości krzywej grzewczej odczytano ponownie; sprawdź je."
+      },
+      "result_rrc_installer_ems_interface_changed": {
+        "title": "Wynik",
+        "description": "Regulator potwierdził nowe ustawienie interfejsu EMS."
+      },
+      "connection_add_cloud_kind": {
+        "title": "Dodaj dostęp przez chmurę",
+        "description": "Który dostęp przez chmurę chcesz dodać? Dodanie nigdy nie przenosi instalacji: zaraz po sprawdzeniu klucza następna strona proponuje zmianę dostępu przez chmurę instalacji.",
+        "menu_options": {
+          "connection_add_cloud_app": "Konto aplikacji",
+          "open_web_api_intro": "Open Web API (własny klucz)",
+          "back": "← Wstecz"
+        }
+      },
+      "open_web_api_intro": {
+        "title": "Open Web API",
+        "description": "Open Web API dociera do {gateways} przez chmurę producenta z własnym kluczem z [portalu deweloperskiego]({portal_url}).\n\n- Wartości mniej więcej co {minutes} min.\n- Można zmienić do {settings} głównych ustawień, niektóre tylko kilka razy dziennie.\n- Bez programów czasowych i urlopów.",
+        "menu_options": {
+          "open_web_api_key": "Wprowadź klucz",
+          "open_web_api_key_steps": "Uzyskaj klucz krok po kroku",
+          "back": "← Wstecz"
+        }
+      },
+      "open_web_api_key_steps": {
+        "title": "Uzyskaj klucz krok po kroku",
+        "description": "1. Potrzebujesz bramki K30/K30RF (MX300) lub K40/K40RF (MX400), zarejestrowanej w aplikacji do ogrzewania z Twoim własnym SingleKey ID i połączonej z internetem.\n2. Otwórz [portal deweloperski]({portal_url}) producenta.\n3. Zaloguj się tym samym SingleKey ID co w aplikacji.\n4. Zaakceptuj warunki użytkowania, jeśli portal o to poprosi: tylko do użytku prywatnego, tylko dla własnych instalacji lub instalacji, z których możesz korzystać, bez konfiguracji dla klientów.\n5. W menu \"Console\" otwórz \"API Keys\" ([otwórz bezpośrednio]({keys_url})). Konto może mieć do 10 aktywnych kluczy.\n6. W sekcji \"Create API key\" wpisz nazwę w polu \"Key name\". \"Read & write\" jest wybrane domyślnie: wybierz \"Read only\", jeśli Home Assistant ma tylko pokazywać wartości (zalecane); zostaw \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem (tryb pracy, wartość zadana pomieszczenia, ciepła woda, nieobecność).\n7. Wybierz ważność: \"7 days\", \"30 days\", \"90 days\" (domyślnie), \"180 days\", \"365 days\" lub \"No expiry\". Zalecane jest \"365 days\"; później nie można jej zmienić. Następnie naciśnij \"Create\".\n8. Zielony komunikat \"Copy your API key now. You will not see it again.\" oznacza: skopiuj klucz teraz, jest pokazywany tylko raz.\n9. Wklej go w Home Assistant i podaj wybraną ważność.\n\nWięcej szczegółów ze zrzutami ekranu komunikatów o błędach i opisem odnawiania klucza: [dokumentacja]({key_docs_url}).\n\nPrzycisk poniżej prowadzi z powrotem."
+      },
+      "open_web_api_key": {
+        "title": "Wprowadź klucz",
+        "description": "Wklej klucz utworzony w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}). Home Assistant przechowuje go jak hasło i nigdy więcej go nie pokazuje. Sprawdzenie zużywa 1–2 dzienne zapytania.\n\nPodaj ważność wybraną w portalu; Home Assistant przypomni Ci przed wygaśnięciem klucza.",
+        "data": {
+          "api_key": "Klucz",
+          "key_validity": "Ważność"
+        },
+        "data_description": {
+          "api_key": "Klucz Open Web API z portalu deweloperskiego, a nie hasło Twojego SingleKey ID.",
+          "key_validity": "Jak wybrano w \"Create API key\"; zalecane jest \"365 days\"."
+        }
+      },
+      "open_web_api_key_missing": {
+        "title": "Nie znaleziono bramek",
+        "description": "Nowy klucz nie dociera do tych bramek dostępu: {missing}. Zapisać go mimo to? Pozostaną wtedy uśpione, dopóki jakiś klucz znów do nich nie dotrze; wymienia je powiadomienie o naprawie.",
+        "menu_options": {
+          "open_web_api_key_save": "Zapisz klucz mimo to",
+          "open_web_api_key": "← Wstecz do klucza"
+        }
+      },
+      "open_web_api_key_manage": {
+        "title": "Zarządzaj kluczem",
+        "description": "Zastąp klucz tego dostępu nowym albo popraw tylko jego ważność. Nowy klucz jest najpierw sprawdzany (1–2 dzienne zapytania) i dopiero wtedy zapisywany.",
+        "menu_options": {
+          "open_web_api_key": "Wprowadź nowy klucz",
+          "open_web_api_key_validity": "Zmień tylko ważność",
+          "open_web_api_key_steps": "Uzyskaj nowy klucz krok po kroku",
+          "back": "← Wstecz"
+        }
+      },
+      "open_web_api_key_validity": {
+        "title": "Ważność klucza",
+        "description": "Jak wybrano w \"Create API key\" w portalu deweloperskim. Data wygaśnięcia liczy się od dnia utworzenia klucza, a nie od dziś. Dla klucza zapisanego bez daty wygaśnięcia lub aby podać dokładną datę, wprowadź datę z kolumny \"Expires\" na liście Twoich kluczy. Home Assistant przypomni Ci przed wygaśnięciem klucza; nic nie jest wysyłane.",
+        "data": {
+          "key_validity": "Ważność",
+          "key_expires": "Wygasa (data z portalu, opcjonalnie)",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "key_expires": "Data w kolumnie \"Expires\" na liście kluczy w portalu deweloperskim. Puste: liczone od dnia utworzenia klucza.",
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "open_web_api_added": {
+        "title": "Klucz sprawdzony",
+        "description": "Klucz działa. Instalacje tego wpisu na koncie aplikacji, do których dociera klucz: {systems}.\n\nPrzełącz teraz jedną z nich albo zapisz dostęp bez instalacji: pozostaje uśpiony i nic nie wysyła, dopóki nie użyje go jakaś instalacja.",
+        "menu_options": {
+          "open_web_api_add_switch": "Zmień teraz dostęp przez chmurę instalacji",
+          "open_web_api_add_only": "Zapisz tylko dostęp (pozostaje uśpiony)",
+          "open_web_api_intro": "← Wstecz"
+        }
+      },
+      "open_web_api_add_switch": {
+        "title": "Przełącz instalację",
+        "description": "Wybierz instalację, która otrzyma Open Web API. Następna strona pokazuje, co się zmieni, zanim cokolwiek zostanie zapisane.",
+        "data": {
+          "target": "Instalacja",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "open_web_api_rescan": {
+        "title": "Nowe bramki",
+        "description": "Klucz wymienia te bramki, które nie są jeszcze instalacjami tego wpisu. Wybrane dołączą jako instalacje tego dostępu.",
+        "data": {
+          "gateway_ids": "Bramki",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "cloud_change": {
+        "title": "Zmień dostęp przez chmurę instalacji",
+        "description": "Wybierz instalację i chmurę, której będzie od teraz używać. Jej encje i ich historia pozostają. Następna strona pokazuje, co się zmieni, zanim cokolwiek zostanie zapisane.",
+        "data": {
+          "target": "Instalacja",
+          "to_kind": "Chmura",
+          "back": "← Wstecz bez zapisywania"
+        },
+        "data_description": {
+          "back": "Włącz i naciśnij przycisk poniżej: okno wraca o krok i niczego nie zmienia."
+        }
+      },
+      "cloud_change_confirm": {
+        "title": "Co się zmieni",
+        "description": "Instalacja {system}:\n\n{notes}",
+        "menu_options": {
+          "cloud_change_switch": "Przełącz teraz",
+          "cloud_change_switch_remove": "Przełącz teraz i usuń stare logowanie z Home Assistant",
+          "cloud_change_switch_remove_key": "Przełącz teraz i usuń klucz (unieważnij go w portalu, jeśli nie jest już potrzebny)",
+          "back": "← Wstecz"
+        }
+      },
+      "result_cloud_changed": {
+        "title": "Dostęp przez chmurę zmieniony",
+        "description": "Instalacja od teraz używa wybranej chmury. Jej pierwsze wartości mogą pojawić się dopiero po kilku minutach; do tego czasu jej stan informuje, że na nie czeka."
+      },
+      "result_cloud_changed_key_removed": {
+        "title": "Dostęp przez chmurę zmieniony, klucz usunięty",
+        "description": "Instalacja od teraz używa wybranej chmury. Jej pierwsze wartości mogą pojawić się dopiero po kilku minutach; do tego czasu jej stan informuje, że na nie czeka.\n\nKlucz został usunięty z Home Assistant. Jeśli żaden inny program go nie potrzebuje, unieważnij go w portalu deweloperskim: [otwórz listę kluczy]({keys_url})."
+      },
+      "result_key_replaced": {
+        "title": "Klucz wymieniony",
+        "description": "Nowy klucz jest zapisany i od teraz używany. Bramki, do których nie dociera: {count}; wymienia je powiadomienie o naprawie.\n\nJeśli żaden inny program nie używa starego klucza, unieważnij go w portalu deweloperskim: [otwórz listę kluczy]({keys_url})."
+      },
+      "result_key_validity_saved": {
+        "title": "Ważność zapisana",
+        "description": "Przypomnienie przed wygaśnięciem klucza uwzględnia nową ważność."
+      },
+      "result_open_web_api_added": {
+        "title": "Dodano Open Web API",
+        "description": "Dostęp jest zapisany i pozostaje uśpiony, dopóki nie użyje go jakaś instalacja: użyj \"Zmień dostęp przez chmurę instalacji\" w połączeniach lub \"Wyszukaj i wybierz urządzenia\" w jego menu."
+      },
+      "result_open_web_api_rescan_added": {
+        "title": "Dodano bramki",
+        "description": "Bramki dołączone jako instalacje: {count}; ich wartości pojawią się w ciągu kilku minut."
+      },
+      "result_open_web_api_rescan_failed": {
+        "title": "Wyszukiwanie niemożliwe",
+        "description": "Open Web API nie odpowiedziało. Spróbuj ponownie później; niczego nie zmieniono."
+      },
+      "result_open_web_api_rescan_held": {
+        "title": "Wyszukiwanie wstrzymane",
+        "description": "Dzienne zapytania lub przerwa Open Web API wstrzymują wyszukiwanie. Spróbuj ponownie później; niczego nie wysłano."
+      },
+      "result_open_web_api_rescan_none": {
+        "title": "Brak nowych bramek",
+        "description": "Klucz nie wymienia żadnej bramki, która nie byłaby już instalacją tego wpisu. Instalacje na koncie aplikacji, do których dociera klucz: {systems}. Zmienia się je przez \"Zmień dostęp przez chmurę instalacji\"."
+      },
+      "connection_test_ok_open_web_api": {
+        "title": "Test połączenia",
+        "description": "OK, klucz działa: odpowiedź po {ms} ms; użyteczne bramki na liście: {count}. Ustawienia pozostają bez zmian."
+      },
+      "connection_test_auth_open_web_api": {
+        "title": "Test połączenia",
+        "description": "Open Web API odrzuca klucz. Wprowadź nowy klucz w **Zarządzaj kluczem**."
+      },
+      "connection_test_budget_low": {
+        "title": "Test połączenia",
+        "description": "Klucz działa, ale wolnych jest tylko {available} z {quota} dziennych zapytań. Wartości będą napływać rzadziej, dopóki znów nie zwolni się ich wystarczająco dużo."
+      },
+      "connection_test_not_listed_open_web_api": {
+        "title": "Test połączenia",
+        "description": "Klucz działa, ale na jego liście brakuje bramek tego dostępu (odpowiedź po {ms} ms). Sprawdź w aplikacji, czy instalacja nadal jest na Twoim koncie, lub wprowadź klucz tego konta w **Zarządzaj kluczem**."
       }
     },
     "error": {
@@ -1545,7 +1921,8 @@
       "holiday_time_nonexistent": "Wybrana godzina rozpoczęcia lub zakończenia nie istnieje, ponieważ zegar w strefie czasowej instalacji grzewczej przesuwa się do przodu. Wybierz inną godzinę.",
       "holiday_time_ambiguous": "Wybrana godzina rozpoczęcia lub zakończenia występuje dwukrotnie, ponieważ zegar w strefie czasowej instalacji grzewczej cofa się. Wybierz jednoznaczną godzinę.",
       "holiday_dates_out_of_range": "Urlop musi mieścić się w latach 2000–2100. Nic nie wysłano.",
-      "write_authentication_failed": "Logowanie do chmury nie jest już ważne. Zaloguj się ponownie w Konfiguruj → Połączenia → dostęp przez chmurę → **Zaloguj się ponownie**, a następnie spróbuj jeszcze raz.",
+      "holiday_dates_before_first_day": "W tym systemie urlop zaczyna się najwcześniej 1 stycznia 2009. Nic nie zostało wysłane.",
+      "write_authentication_failed": "Dostęp przez chmurę nie jest już ważny. Odnów go w Konfiguruj → Połączenia → dostęp przez chmurę → **Zaloguj się ponownie**, a następnie spróbuj jeszcze raz.",
       "write_failed": "Nie udało się zmienić ustawień urlopu.",
       "write_busy": "Instalacja grzewcza jest odczytywana albo trwa jeszcze inna zmiana. Nic nie wysłano. Spróbuj ponownie za chwilę.",
       "write_not_confirmed": "Nie udało się w pełni potwierdzić zmiany. Niektóre ustawienia mogły już zostać zapisane. Ponownie otwórz urlop i sprawdź jego bieżące ustawienia.",
@@ -1591,7 +1968,7 @@
       "controls_failed": "Komunikacja z urządzeniem nie powiodła się. Ostatnia zmiana mogła już zacząć obowiązywać. Wcześniej potwierdzone zmiany pozostają zastosowane. Przed ponowną próbą wczytaj wartości ponownie.",
       "controls_busy": "Urządzenie jest odczytywane albo trwa jeszcze inna zmiana. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
       "controls_not_sent": "Zmiana nie została wysłana, ponieważ nie udało się nawiązać połączenia lub wcześniej nie powiodło się logowanie. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
-      "controls_auth_required": "Dostęp przez chmurę wymaga nowego logowania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_auth_required": "Dostęp przez chmurę musi zostać odnowiony. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_cloud_stopped": "Dostęp przez chmurę jest zatrzymany lub uruchamiany ponownie. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_rate_limited": "Sterowanie jest wstrzymane po przekroczeniu limitu żądań chmury do około {until}. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_protection_pause": "Sterowanie jest wstrzymane po powtarzających się błędach chmury do około {until}. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
@@ -1606,7 +1983,7 @@
       "extra_hot_water_full_hours": "Ta instalacja ustawia czas trwania dodatkowej ciepłej wody w pełnych godzinach. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_wddw2_manual_unknown": "Ręczna temperatura tego podgrzewacza wody nie jest jeszcze znana. Zamiast tego ustaw temperaturę ręczną; podgrzewacz wody przejdzie wtedy w tryb ręczny. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_rejected": "Urządzenie w tej chwili nie przyjmuje tej wartości. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Sprawdź wartość lub wczytaj wartości ponownie.",
-      "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
+      "cloud_already_connected": "Konto aplikacji (SingleKey ID) jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie konto aplikacji nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
       "cloud_target_owned": "Wybrana instalacja lub urządzenie należy do innego skonfigurowanego wpisu albo połączenia z chmurą. Połącz je ponownie przez istniejący wpis.",
       "cloud_selection_expired": "Ta lista urządzeń nie jest już aktualna. Przed zapisaniem ponownie otwórz wykrywanie urządzeń.",
@@ -1615,10 +1992,10 @@
       "cloud_rate_limited": "Chmura zażądała przerwy. Zaczekaj przed ponowną próbą.",
       "bacon_selection_unavailable": "Nie można teraz odpytać dodatkowych urządzeń w chmurze. Możesz wybrać osiągalne bramki grzewcze. Dotychczasowy wybór urządzeń w chmurze zostanie zachowany.",
       "invalid_auth": "SingleKey ID odrzucił autoryzację lub jej ważność wygasła. Użyj nowego linku SingleKey ID wyświetlonego powyżej i powtórz logowanie.",
-      "reauth_targets_missing": "To logowanie nie znalazło żadnej z włączonych instalacji i żadnego z włączonych urządzeń. Poprzednie dane logowania zostają zachowane. Sprawdź, czy zalogowałeś się na to samo konto co wcześniej. Jeśli instalacje zostały usunięte z konta, otwórz Konfiguruj → Połączenia → dostęp przez chmurę: włącz w sekcji **Używaj dla instalacji i urządzeń** instalację, która nadal jest na koncie, albo wyłącz usunięte i usuń je opcją **Zapomnij odznaczone instalacje**. Jeśli żadna nie pozostała, usuń dostęp przez chmurę i połącz go ponownie.",
-      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome. Musi zaczynać się od schematu pokazanego powyżej i należeć do bieżącej próby logowania.",
-      "code_without_address": "To jest tylko kod. Home Assistant potrzebuje również stanu (state) tej próby logowania, który jest częścią adresu aplikacji. Skopiuj pełny adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome albo cały wiersz komunikatu i wklej go tutaj.",
-      "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**.",
+      "reauth_targets_missing": "To logowanie nie znalazło żadnej z włączonych instalacji i żadnego z włączonych urządzeń. Poprzednie dane logowania zostają zachowane. Sprawdź, czy zalogowałeś się na to samo konto co wcześniej. Jeśli instalacje zostały usunięte z konta, otwórz Konfiguruj → Połączenia → dostęp przez chmurę (konto aplikacji): włącz w sekcji **Używaj dla instalacji i urządzeń** instalację, która nadal jest na koncie, albo wyłącz usunięte i usuń je opcją **Zapomnij odznaczone instalacje**. Jeśli żadna nie pozostała, usuń dostęp konta aplikacji i połącz go ponownie.",
+      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome. Musi zaczynać się od schematu pokazanego powyżej i należeć do bieżącej próby logowania. Jeśli komunikat pokazuje tylko `{redirect_scheme}:` lub się nie pojawia, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "code_without_address": "To jest tylko kod. Home Assistant potrzebuje również stanu (state) tej próby logowania, który jest częścią adresu aplikacji. Skopiuj pełny adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch** lub **Connecting to** w konsoli Chrome albo cały wiersz komunikatu i wklej go tutaj. Jeśli konsola nie pokazuje pełnego adresu, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
+      "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**. Jeśli konsola nie pokazuje pełnego adresu, użyj [metody sieciowej]({docs_url}help/troubleshooting/#network-method-firefox-and-chrome).",
       "cannot_connect": "Dostęp przez chmurę jest nieosiągalny. Sprawdź połączenie z internetem, zaczekaj chwilę i spróbuj ponownie.",
       "select_gateway": "Przed kontynuowaniem wybierz z listy co najmniej jedno urządzenie.",
       "no_gateways": "Nie znaleziono żadnych urządzeń. Sprawdź, czy wybrana marka i konto SingleKey ID odpowiadają Twojej aplikacji. Regulator pokojowy ze starszym oprogramowaniem układowym pojawi się dopiero po aktualizacji oprogramowania i skonfigurowaniu go w aktualnej aplikacji przy użyciu Twojego SingleKey ID.",
@@ -1659,7 +2036,7 @@
       "local_fast_too_many": "Można wybrać najwyżej 10 wartości.",
       "local_fast_unsuitable": "Można wybrać tylko oferowane encje.",
       "local_fast_overload": "Z tymi wartościami punkty danych byłyby obciążone w {percent} %, bardziej niż bramka może udźwignąć; wybór nie został zapisany.",
-      "local_cloud_auth_required": "Zaloguj się ponownie do dostępu przez chmurę, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
+      "local_cloud_auth_required": "Dostęp przez chmurę musi zostać odnowiony, aby można było zweryfikować pierwsze powiązanie. Już zweryfikowany dostęp lokalny uruchamia się niezależnie od chmury.",
       "local_cloud_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj na koniec pauzy, a następnie ponów porównanie tożsamości.",
       "local_cloud_unavailable": "Nie udało się odczytać informacji o instalacji z chmury. Sprawdź dostęp przez chmurę i ponów porównanie tożsamości.",
       "local_auth_forbidden": "Usługa logowania bramki odrzuciła żądanie. Sprawdź, czy na bramce dozwolony jest dostęp lokalny, a następnie spróbuj ponownie.",
@@ -1682,6 +2059,7 @@
       "connection_remove_unconfirmed": "Włącz również przełącznik „Usuń ten dostęp”: token jest unieważniany tylko razem z usunięciem dostępu. Nic nie zostało wysłane ani usunięte.",
       "switch_program_value": "Wpisz temperaturę od {minimum} do {maximum} °C w krokach co {step} °C.",
       "switch_program_day_emptied": "Dzień, który ma punkty przełączenia, zachowuje co najmniej jeden; nie wiadomo, co pusty dzień oznacza dla regulatora.",
+      "switch_program_one_segment": "Ten program ma jeden odcinek na dzień: dzień zaczyna się o 00:00 na jednym poziomie, może raz przełączyć się na inny poziom, a potem wrócić do pierwszego.",
       "rrc_point_limit": "Ten dzień ma już największą dopuszczalną liczbę punktów przełączenia ({per_day}).",
       "rrc_point_duplicate": "Ten dzień ma już punkt przełączenia o tej godzinie.",
       "rrc_points_required": "Wybierz co najmniej jeden punkt przełączenia.",
@@ -1712,14 +2090,35 @@
       "rrc_program_name_invalid": "Wpisz nazwę z drukowalnego tekstu.",
       "rrc_program_pending": "Wcześniej utworzony nowy program czasowy grzania nie został jeszcze potwierdzony. Nic nie wysłano; poczekaj, aż pojawi się na liście, lub spróbuj ponownie za dziesięć minut.",
       "rrc_program_delete_confirm_required": "Włącz przełącznik, aby potwierdzić usunięcie. Nic nie wysłano.",
-      "rrc_program_last": "To jedyny program czasowy grzania regulatora pokojowego i nie można go usunąć: bez programu nie można utworzyć nowego. Nic nie zostało wysłane."
+      "rrc_program_last": "To jest teraz jedyny program czasowy grzania regulatora pokojowego. Jego usunięcie wymaga osobnego potwierdzenia: otwórz usuwanie ponownie. Nic nie zostało wysłane.",
+      "rrc_installer_changed": "Ustawienie zmieniło się w regulatorze lub nie jest już oferowane; nic nie wysłano. Wybierz je ponownie.",
+      "rrc_installer_value_invalid": "Wybierz jedną z oferowanych wartości.",
+      "rrc_installer_confirm_required": "Potwierdź zmianę, aby ją wysłać.",
+      "cloud_change_same_kind": "Instalacja już używa tej chmury.",
+      "cloud_change_access_first": "Najpierw dodaj ten dostęp przez chmurę w **Dodaj dostęp przez chmurę**.",
+      "write_in_flight": "Właśnie jest wysyłana zmiana tej instalacji. Spróbuj ponownie za chwilę.",
+      "authentication_in_progress": "Trwa logowanie dla tego wpisu. Spróbuj ponownie za chwilę.",
+      "cloud_change_not_offered": "Ta chmura nie obsługuje bramki tej instalacji.",
+      "cloud_change_check_expired": "Sprawdzenie jest starsze niż 5 minut. Wybierz instalację ponownie.",
+      "cloud_targets_not_listed": "Dostęp przez chmurę nie wymienia bramki tej instalacji.",
+      "gateway_modules_differ": "Bramka zgłasza inne urządzenia niż ta instalacja: prawdopodobnie jest to inna instalacja. Niczego nie zmieniono.",
+      "old_access_in_use": "Stare logowanie nadal obsługuje inne instalacje lub urządzenia i pozostaje.",
+      "cloud_change_no_access_left": "Ta instalacja nie ma dostępu lokalnego: bez dostępu przez chmurę nie miałaby żadnego dostępu. Najpierw dodaj dostęp lokalny albo usuń instalację razem z jej dostępem przez chmurę.",
+      "configuration_changed": "Ustawienia połączenia zmieniły się, gdy to okno było otwarte. Zamknij je i spróbuj ponownie.",
+      "open_web_api_key_invalid_chars": "Klucz zawiera znak końca wiersza lub inny znak, którego klucz nigdy nie zawiera. Skopiuj go ponownie z portalu deweloperskiego.",
+      "open_web_api_invalid_key": "Portal deweloperski nie akceptuje tego klucza. Sprawdź, czy skopiowałeś go w całości i czy jest nadal aktywny w sekcji \"API Keys\".",
+      "open_web_api_no_supported_gateway": "Ten klucz nie dociera do żadnej bramki K30/K30RF ani K40/K40RF. Sprawdź, czy instalacja jest w aplikacji do ogrzewania z tym samym SingleKey ID, którego użyłeś w portalu deweloperskim.",
+      "open_web_api_gateway_not_in_account": "Ten klucz nie dociera do żadnej z bramek tego dostępu. Sprawdź, czy utworzyłeś go z tym samym SingleKey ID co poprzedni klucz; portal wyświetla bramki konta w sekcji \"Gateways\".",
+      "open_web_api_rate_limited": "Zbyt wiele sprawdzeń w krótkim czasie. Spróbuj ponownie za kilka sekund.",
+      "open_web_api_rate_limited_until": "Portal deweloperski prosi o przerwę. Spróbuj ponownie po {retry_time}.",
+      "open_web_api_expires_required": "Dzień utworzenia klucza nie jest zapisany. Wprowadź datę z kolumny \"Expires\" z portalu deweloperskiego."
     },
     "abort": {
       "no_notification_gateways": "Nie skonfigurowano żadnej instalacji grzewczej.",
       "notification_gateways_changed": "Wybór instalacji uległ zmianie. Ponownie otwórz ustawienia.",
       "holiday_changed": "Wybrany urlop uległ zmianie lub nie jest już dostępny do edycji. Ponownie otwórz urlop, aby sprawdzić jego bieżące dane.",
       "no_writable_holidays": "Zarządzanie urlopami jest obecnie niedostępne. Zaczekaj, aż instalacja udostępni swoje ustawienia urlopu.",
-      "needs_cloud_account": "Urlopy i programy czasowe są możliwe tylko przez dostęp przez chmurę: ten system skonfigurowano bez konta w chmurze.",
+      "needs_cloud_account": "Urlopy i programy czasowe są możliwe tylko przez konto aplikacji (SingleKey ID): ta instalacja jest skonfigurowana bez niego.",
       "not_loaded": "Bosch/Buderus Home Comfort musi być załadowany, zanim będzie można skonfigurować urlop.",
       "holiday_previous_request_found": "Wcześniejsze nierozstrzygnięte żądanie zostało teraz potwierdzone. Twoje nowe dane nie zostały wysłane. Najpierw sprawdź istniejący urlop w sekcji Zarządzaj okresami urlopu.",
       "holiday_already_exists": "Urlop z tym początkiem i wyborem obiegów już istnieje. Nie utworzono dodatkowego urlopu. Otwórz Zarządzaj okresami urlopu i edytuj istniejący wpis.",
@@ -1732,7 +2131,7 @@
       "no_switch_programs": "Tutaj nie można zmienić żadnego aktualnego programu czasowego obiegu grzewczego ani ciepłej wody użytkowej.",
       "switch_program_changed": "Program czasowy zmienił się w międzyczasie lub nie można go już zmienić. Otwórz go ponownie, aby zobaczyć bieżące punkty przełączenia.",
       "controls_not_loaded": "Nie załadowano jeszcze żadnej instalacji ze sterowaniem. Sterowanie wymaga dostępu przez chmurę albo dostępu lokalnego bramki iCom; każdy inny dostęp lokalny tylko odczytuje. Połącz taki dostęp albo zaczekaj, aż się załaduje.",
-      "controls_auth_required": "Sterowanie jest niedostępne: dostęp przez chmurę wymaga nowego logowania. Odczyty pozostają widoczne.",
+      "controls_auth_required": "Sterowanie jest niedostępne: dostęp przez chmurę musi zostać odnowiony. Odczyty pozostają widoczne.",
       "controls_cloud_stopped": "Sterowanie jest niedostępne: dostęp przez chmurę jest zatrzymany lub uruchamiany ponownie. Odczyty pozostają widoczne.",
       "controls_rate_limited": "Sterowanie jest wstrzymane po przekroczeniu limitu żądań chmury do około {until}. Odczyty pozostają widoczne.",
       "controls_protection_pause": "Sterowanie jest wstrzymane po powtarzających się błędach chmury do około {until}. Odczyty pozostają widoczne.",
@@ -1742,9 +2141,9 @@
       "controls_none": "To urządzenie obecnie nie zgłasza żadnych ustawień, które można tu zmienić.",
       "configuration_changed": "Ustawienia połączenia zmieniły się, gdy to okno było otwarte. Zamknij je i spróbuj ponownie.",
       "reauth_wrong_account": "Wybrane konto nie odpowiada skonfigurowanym urządzeniom. Zaloguj się na oryginalne konto.",
-      "reauth_no_targets": "Ten dostęp przez chmurę nie ma już żadnych instalacji ani urządzeń, a konta, do którego należy, nie można potwierdzić. Poprzednie dane logowania zostają zachowane. Aby ponownie użyć konta w chmurze, usuń dostęp przez chmurę w sekcji Konfiguruj → Połączenia i połącz go ponownie.",
+      "reauth_no_targets": "Ten dostęp z kontem aplikacji nie ma już żadnych instalacji ani urządzeń, a jego SingleKey ID nie można potwierdzić. Poprzednie dane logowania zostają zachowane. Aby ponownie użyć konta aplikacji, usuń jego dostęp w sekcji Konfiguruj → Połączenia i połącz go ponownie.",
       "no_connections": "Nie skonfigurowano żadnego dostępu. Istniejące instalacje i encje są zachowane.",
-      "cloud_already_connected": "Połączenie z chmurą jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie równoległe logowanie do chmury nie jest jeszcze obsługiwane.",
+      "cloud_already_connected": "Konto aplikacji (SingleKey ID) jest już skonfigurowane. Użyj jego ustawień połączenia, aby wybrać więcej urządzeń lub zalogować się ponownie. Drugie konto aplikacji nie jest jeszcze obsługiwane.",
       "cloud_setup_in_progress": "Otwarta jest już inna konfiguracja chmury. Najpierw zakończ lub zamknij to okno.",
       "cloud_setup_taken_over": "Nowsze okno konfiguracji chmury zastąpiło to okno. Zamknij to okno i kontynuuj w nowszym.",
       "cloud_target_owned": "Wybrana instalacja lub urządzenie należy do innego skonfigurowanego wpisu albo połączenia z chmurą. Połącz je ponownie przez istniejący wpis.",
@@ -1770,13 +2169,20 @@
       "local_already_connected": "Ta instalacja ma już dostęp lokalny innego rodzaju.",
       "local_target_unavailable": "Wybrana instalacja nie jest już dostępna.",
       "local_identity_conflict": "Lokalna brama nie pasuje do instalacji.",
-      "identity_contract_scope_changed": "Instalacja zmieniła się, gdy okno było otwarte. Zamknij okno i spróbuj ponownie."
+      "identity_contract_scope_changed": "Instalacja zmieniła się, gdy okno było otwarte. Zamknij okno i spróbuj ponownie.",
+      "no_rrc_installer_settings": "Żaden regulator pokojowy nie oferuje teraz zmienialnego ustawienia instalatora (musi być zgłoszone jako zapisywalne wraz z wartościami; interfejs EMS wymaga oprogramowania 1.7.1 lub nowszego).",
+      "two_cloud_accesses": "Ta zmiana sprawiłaby, że tę samą instalację obsługiwałyby dwa dostępy przez chmurę. Dla jednej instalacji może być aktywny tylko jeden dostęp przez chmurę: najpierw wyłącz drugi albo użyj **Konfiguruj → Połączenia → Zmień dostęp przez chmurę instalacji**.",
+      "cloud_change_no_access_left": "Ta instalacja nie ma dostępu lokalnego: bez dostępu przez chmurę nie miałaby żadnego dostępu. Najpierw dodaj dostęp lokalny albo usuń instalację razem z jej dostępem przez chmurę."
     },
     "progress": {
       "local_work": "Sprawdzanie połączenia lokalnego. Zaczekaj."
     }
   },
   "issues": {
+    "cloud_change_no_values": {
+      "title": "Brak wartości z nowego dostępu przez chmurę",
+      "description": "Instalacja we wpisie \"{title}\" została przeniesiona do innego dostępu przez chmurę, ale ten dostęp nie dostarczył jeszcze żadnych wartości. Niczego nie cofnięto: instalacja pozostaje przy nowym dostępie. Sprawdź dostęp w **Konfiguruj → Połączenia** lub wróć za pomocą **Konfiguruj → Połączenia → Zmień dostęp przez chmurę instalacji**; to powiadomienie zniknie, gdy pojawią się wartości lub dostęp znów się zmieni."
+    },
     "fault_source_removed": {
       "title": "Źródło usterek już nie istnieje",
       "description": "Integracja nie czeka już na źródła usterek instalacji grzewczej, które już nie istnieją (liczba: {count}), na przykład listę błędów radiowego urządzenia pokojowego, które usunięto lub wymieniono. Dotychczas takie źródło powodowało, że żadna usterka nie mogła się zakończyć. Usterki zgłaszane tylko przez nie kończą się teraz po następnych dwóch pełnych odczytach normalnym zdarzeniem „rozwiązano”. Jeśli urządzenie jest nadal zainstalowane, sprawdź jego połączenie z instalacją; jego lista błędów znów jest liczona, gdy tylko instalacja ją ponownie zgłosi. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."
@@ -1792,6 +2198,21 @@
         },
         "abort": {
           "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje."
+        }
+      }
+    },
+    "reauth_waiting": {
+      "title": "Drugi dostęp czeka na nowe logowanie: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Zaloguj się teraz do oczekującego dostępu",
+            "description": "Dwa dostępy tego wpisu wymagają nowego logowania. Home Assistant prosi o nie po kolei, więc ten dostęp czeka, aż drugie logowanie zostanie zakończone lub anulowane. Wybierz **Prześlij**, aby zamiast tego zalogować się teraz do tego dostępu; drugie logowanie zostanie potem zaproponowane ponownie."
+          }
+        },
+        "abort": {
+          "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje.",
+          "not_waiting": "Ten dostęp nie czeka już na nowe logowanie."
         }
       }
     },
@@ -1949,6 +2370,33 @@
         }
       }
     },
+    "icom_private_password_reset": {
+      "title": "Ustaw nowe hasło prywatne w bramce iCom",
+      "fix_flow": {
+        "step": {
+          "password": {
+            "title": "Ustaw hasło prywatne",
+            "description": "Bramka iCom odpowiada jak bramka, której hasło prywatne zostało zresetowane, dlatego dostęp lokalny nie może odczytywać danych. Tutaj możesz ustawić w bramce nowe hasło prywatne: od 4 do 16 znaków (litery, cyfry i typowe znaki specjalne, bez polskich znaków); wielkość liter ma znaczenie.\n\nTuż przed wysłaniem bramka jest sprawdzana jeszcze raz; nic nie zostanie wysłane, jeśli nie jest już w stanie po resecie. Ustawione hasło prywatne nigdy nie jest tu zmieniane. Żądanie jest wysyłane raz; odczyt z nowym hasłem je potwierdza i dopiero wtedy zostaje ono zapisane dla dostępu lokalnego. Inne aplikacje, które korzystają z bramki lokalnie, również będą potrzebować nowego hasła.\n\nJest to zgodne z protokołem bramki, ale nie zostało wypróbowane na każdej bramce. Jeśli tego nie chcesz, zamknij okno; hasło możesz też ustawić w aplikacji urządzenia i wpisać je przez „Zmień dane dostępu iCom”.",
+            "data": {
+              "new_password": "Nowe hasło prywatne",
+              "repeat_password": "Powtórz nowe hasło prywatne"
+            }
+          }
+        },
+        "error": {
+          "icom_password_invalid": "Użyj od 4 do 16 drukowalnych znaków bez polskich liter.",
+          "icom_password_mismatch": "Oba wpisy się różnią."
+        },
+        "abort": {
+          "entry_not_found": "Wpis tej integracji, którego to dotyczy, już nie istnieje.",
+          "icom_password_not_reset": "Bramka nie jest już w stanie po resecie (lub dostęp lokalny nie działa). Nic nie zostało wysłane.",
+          "icom_password_unreachable": "Bramka nie odpowiedziała. Nic nie zostało zmienione; otwórz naprawę ponownie później.",
+          "icom_password_refused": "Bramka odrzuciła nowe hasło. Nic nie zostało zmienione.",
+          "icom_password_not_confirmed": "Żądanie zostało wysłane, ale nowego hasła nie udało się potwierdzić odczytem. Może być ustawione w bramce: uruchom test połączenia lub wpisz nowe hasło przez „Zmień dane dostępu iCom”.",
+          "icom_password_set_not_saved": "Nowe hasło jest ustawione w bramce, ale dostęp w międzyczasie się zmienił i nie udało się go zapisać. Wpisz je przez „Zmień dane dostępu iCom”."
+        }
+      }
+    },
     "icom_address_refused": {
       "title": "Brama iCom nie odpowiada pod swoim adresem zgodnie z oczekiwaniami",
       "description": "Urządzenie pod adresem {address} kilka razy z rzędu odrzuciło żądania lokalnego dostępu iCom (błąd HTTP, np. 400 lub 410), dlatego nie można tam rozpoznać bramy. Być może inne urządzenie ma teraz ten adres albo adres nie należy do bramy. Dostęp lokalny wstrzymuje się i sam ponawia próby; to powiadomienie zniknie, gdy tylko brama ponownie odpowie. Nie ma to wpływu na dostęp przez chmurę.\n\nAby sprawdzić adres lub hasła, otwórz przy integracji **Konfiguruj → Połączenia**, wybierz dostęp iCom i wybierz „Zmień dane dostępu iCom”. Zalecany jest stały adres bramy (rezerwacja w routerze)."
@@ -2070,6 +2518,14 @@
       "title": "Dostęp lokalny z nowszej wersji",
       "description": "Wpis „{title}” ma dostęp lokalny skonfigurowany przez nowszą wersję tej integracji. Ta wersja nie zna tego rodzaju dostępu: pozostaje on zapisany, ale nie jest używany, a pozostałe dostępy działają dalej. Zaktualizuj integrację, aby znów z niego korzystać, albo usuń dostęp w **Konfiguruj → Połączenia**."
     },
+    "unknown_access": {
+      "title": "Dostęp lub ustawienie z nowszej wersji",
+      "description": "Wpis \"{title}\" ma dostęp lub ustawienie dostępu zapisane przez nowszą wersję tej integracji. Ta wersja go nie zna: pozostaje zapisany, ale nieużywany, a pozostałe dostępy działają dalej. Zaktualizuj integrację, aby znów go używać, lub usuń dostęp w **Konfiguruj → Połączenia**."
+    },
+    "two_cloud_accesses": {
+      "title": "Dwa dostępy przez chmurę dla jednej instalacji",
+      "description": "Wpis \"{title}\" ma dwa włączone dostępy przez chmurę dla tej samej instalacji, na przykład po powrocie do starszej wersji lub przywróceniu kopii zapasowej. Używany jest tylko jeden z nich, w pierwszej kolejności konto aplikacji; drugi pozostaje zapisany, ale nieużywany. Aby zachować tylko jeden, zmień dostęp przez chmurę instalacji w **Konfiguruj → Połączenia**."
+    },
     "local_only_entities_continued": {
       "title": "Encje są teraz odczytywane przez dostęp lokalny",
       "description": "{count} używanych encji pokazuje teraz swoją wartość przez dostęp lokalny, a wartość z chmury jest drugim źródłem: {entities}. Ich identyfikatory encji, ustawienia i historia pozostają, więc automatyzacje, skrypty i pulpity działają dalej. Ich nazwy, kategorie i stany wynikają teraz z wartości lokalnej. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."
@@ -2078,6 +2534,28 @@
       "title": "Encje nie są już udostępniane",
       "description": "{count} encji z chmury nie jest już udostępnianych, ponieważ inna encja tej integracji pokazuje tę samą wartość przez dostęp lokalny (stara → nowa): {entities}. Automatyzacje, skrypty i pulpity, które używają starej encji, powinny używać nowej. Usuń starą encję, gdy nie będzie już potrzebna; jej historia pozostaje do tego czasu. Możesz zignorować to powiadomienie; pojawi się ponownie przy następnym ponownym uruchomieniu, dopóki stara encja istnieje."
     },
+    "entities_without_source": {
+      "title": "Encje bez źródła można usunąć",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Usuń encje bez źródła",
+            "description": "{count} encji tej instalacji nie ma już źródła: żaden skonfigurowany dostęp instalacji nie może dostarczyć ich wartości. Pierwsza lista pokazuje encje, które integracja wyłączyła i których nikt nie używa (bez nazwy, obszaru, etykiety, automatyzacji ani skryptu); są zaznaczone. Druga lista pokazuje encje, które nie otrzymują już wartości, ponieważ teraz ich wartość pokazuje czujnik w chmurze z inną jednostką; zaznacz którąś tylko wtedy, gdy już jej nie potrzebujesz. Trzecia lista pokazuje włączone encje bez źródła, których nikt nie dostosował (bez nazwy, obszaru ani etykiety) i których nie używa żadna automatyzacja, skrypt, scena ani grupa; żadna nie jest zaznaczona. Home Assistant nie może stwierdzić, czy którejś z nich używa pulpit, szablon lub pomocnik, więc zaznacz którąś tylko wtedy, gdy nic z tego jej nie używa.\n\nWybierz **Prześlij**, aby usunąć zaznaczone encje. Jeśli wartość wróci później, Home Assistant przez ograniczony czas przywraca encję z jej identyfikatorem encji i ustawieniami. Aby zachować wszystkie, wybierz **Ignoruj**.",
+            "data": {
+              "remove": "Wyłączone encje bez źródła",
+              "remove_unit_mismatch": "Encje zastąpione czujnikiem w chmurze (inna jednostka lub statystyki)",
+              "remove_active": "Włączone encje bez źródła (w żadnej automatyzacji, skrypcie, scenie ani grupie)"
+            }
+          }
+        },
+        "abort": {
+          "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje.",
+          "entities_without_source_gone": "Nie została żadna encja bez źródła. Niczego nie usunięto.",
+          "entities_without_source_unknown": "Instalacja w tej chwili nie działa lub nie jest jeszcze gotowa. Spróbuj ponownie później; niczego nie usunięto.",
+          "entities_without_source_kept": "{count} encji bez źródła jest nadal na liście, więc to powiadomienie pozostaje. Aby je zachować, wybierz **Ignoruj** w powiadomieniu."
+        }
+      }
+    },
     "sign_in_answer_lost": {
       "title": "Zaloguj się ponownie: odpowiedź SingleKey ID została utracona",
       "description": "Podczas odnawiania logowania przez integrację SingleKey ID nie odpowiedział na czas albo połączenie zostało przerwane po wysłaniu żądania. Potem SingleKey ID nie zaakceptował już zapisanego logowania: najprawdopodobniej zastąpił je już w odpowiedzi, która nigdy nie dotarła. Przyczyną nie są Twoje ustawienia ani brama, a integracja nie może sama przywrócić logowania. Zaloguj się ponownie jeden raz: wybierz **Skonfiguruj ponownie** dla tej integracji w Ustawienia → Urządzenia i usługi. Urządzenia i wybór bram zostaną zachowane. To powiadomienie zniknie po nowym zalogowaniu."
@@ -2085,6 +2563,10 @@
     "hybrid_gateway_update_required": {
       "title": "Wymagana aktualizacja bramki dla ustawień hybrydowych",
       "description": "Menedżer hybrydowy (XCU) tej instalacji wymaga oprogramowania układowego bramki w wersji {minimum} lub nowszej; bramka zgłasza {firmware}. Dopóki bramka nie zostanie zaktualizowana, strategii regulacji hybrydowej i cen energii nie można zmieniać z poziomu Home Assistant, tak jak w aplikacji HomeCom Easy. Odczyty pozostają dostępne. Zaktualizuj bramkę, na przykład w aplikacji HomeCom Easy lub MyBuderus."
+    },
+    "cooling_gateway_update_required": {
+      "title": "Wymagana aktualizacja bramki dla chłodzenia",
+      "description": "Chłodzenie obiegów grzewczych {circuits} odpowiada w sposób wskazujący, że oprogramowanie bramki jest dla niego za stare. Dopóki bramka nie zostanie zaktualizowana, chłodzenia tych obiegów nie można wyświetlić ani zmienić w Home Assistant. Pozostałe wartości pozostają dostępne. Zaktualizuj bramkę, na przykład w aplikacji HomeCom Easy lub MyBuderus. W instalacji nic nie zostało zmienione."
     },
     "entity_ids_renamed": {
       "title": "Identyfikatory encji dopasowane do obecnych nazw",
@@ -2109,6 +2591,120 @@
     "missing_controls_pages": {
       "title": "Brak elementów sterowania ({page}/{pages})",
       "description": "{count} elementów sterowania jest niedostępnych od ponad godziny, ponieważ bramka nie oferuje już ich ustawień (nazwa (identyfikator encji): brak od): {entities}. Encje pozostają. Gdy tylko bramka ponownie zaoferuje ustawienie, element sterowania wróci z tym samym identyfikatorem encji, po kolejnym wyszukiwaniu integracji, ponownym uruchomieniu lub przez Konfiguruj → Wyszukaj instalację ponownie, a to powiadomienie zniknie. Może się to zdarzyć po zaniku zasilania lub aktualizacji oprogramowania sprzętowego instalacji grzewczej. Jeśli ustawienie nie wróci, sprawdź je na regulatorze lub w aplikacji; jeśli element sterowania nie jest już potrzebny, możesz usunąć jego encję."
+    },
+    "open_web_api_key_expires_soon": {
+      "title": "Klucz Open Web API wkrótce wygaśnie",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wymień klucz",
+            "description": "Według ważności podanej przy jego wprowadzeniu klucz dostępu Open Web API we wpisie \"{title}\" jest ważny jeszcze {days} dni. Potem dostęp nic nie wysyła, dopóki nie zostanie wprowadzony nowy klucz. Wymień go na czas; to powiadomienie zniknie po zapisaniu nowego klucza.\n\nUtwórz nowy klucz w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj; instalacje dostępu pozostają bez zmian. Wybierz \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem. Więcej: [dokumentacja]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Wprowadź nowy klucz",
+              "open_web_api_key_steps": "Uzyskaj klucz krok po kroku"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Uzyskaj klucz krok po kroku",
+            "description": "1. Potrzebujesz bramki K30/K30RF (MX300) lub K40/K40RF (MX400), zarejestrowanej w aplikacji do ogrzewania z Twoim własnym SingleKey ID i połączonej z internetem.\n2. Otwórz [portal deweloperski]({portal_url}) producenta.\n3. Zaloguj się tym samym SingleKey ID co w aplikacji.\n4. Zaakceptuj warunki użytkowania, jeśli portal o to poprosi: tylko do użytku prywatnego, tylko dla własnych instalacji lub instalacji, z których możesz korzystać, bez konfiguracji dla klientów.\n5. W menu \"Console\" otwórz \"API Keys\" ([otwórz bezpośrednio]({keys_url})). Konto może mieć do 10 aktywnych kluczy.\n6. W sekcji \"Create API key\" wpisz nazwę w polu \"Key name\". \"Read & write\" jest wybrane domyślnie: wybierz \"Read only\", jeśli Home Assistant ma tylko pokazywać wartości (zalecane); zostaw \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem (tryb pracy, wartość zadana pomieszczenia, ciepła woda, nieobecność).\n7. Wybierz ważność: \"7 days\", \"30 days\", \"90 days\" (domyślnie), \"180 days\", \"365 days\" lub \"No expiry\". Zalecane jest \"365 days\"; później nie można jej zmienić. Następnie naciśnij \"Create\".\n8. Zielony komunikat \"Copy your API key now. You will not see it again.\" oznacza: skopiuj klucz teraz, jest pokazywany tylko raz.\n9. Wklej go w Home Assistant i podaj wybraną ważność.\n\nWięcej szczegółów ze zrzutami ekranu komunikatów o błędach i opisem odnawiania klucza: [dokumentacja]({key_docs_url}).\n\nPrzycisk poniżej prowadzi z powrotem."
+          },
+          "open_web_api_key": {
+            "title": "Wprowadź klucz",
+            "description": "Wklej klucz utworzony w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}). Home Assistant przechowuje go jak hasło i nigdy więcej go nie pokazuje. Sprawdzenie zużywa 1–2 dzienne zapytania.\n\nPodaj ważność wybraną w portalu; Home Assistant przypomni Ci przed wygaśnięciem klucza.",
+            "data": {
+              "api_key": "Klucz",
+              "key_validity": "Ważność"
+            },
+            "data_description": {
+              "api_key": "Klucz Open Web API z portalu deweloperskiego, a nie hasło Twojego SingleKey ID.",
+              "key_validity": "Jak wybrano w \"Create API key\"; zalecane jest \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Nie znaleziono bramek",
+            "description": "Nowy klucz nie dociera do tych bramek dostępu: {missing}. Zapisać go mimo to? Pozostaną wtedy uśpione, dopóki jakiś klucz znów do nich nie dotrze; wymienia je powiadomienie o naprawie.",
+            "menu_options": {
+              "open_web_api_key_save": "Zapisz klucz mimo to",
+              "open_web_api_key": "← Wstecz do klucza"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Klucz zawiera znak końca wiersza lub inny znak, którego klucz nigdy nie zawiera. Skopiuj go ponownie z portalu deweloperskiego.",
+          "open_web_api_invalid_key": "Portal deweloperski nie akceptuje tego klucza. Sprawdź, czy skopiowałeś go w całości i czy jest nadal aktywny w sekcji \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Ten klucz nie dociera do żadnej bramki K30/K30RF ani K40/K40RF. Sprawdź, czy instalacja jest w aplikacji do ogrzewania z tym samym SingleKey ID, którego użyłeś w portalu deweloperskim.",
+          "open_web_api_gateway_not_in_account": "Ten klucz nie dociera do żadnej z bramek tego dostępu. Sprawdź, czy utworzyłeś go z tym samym SingleKey ID co poprzedni klucz; portal wyświetla bramki konta w sekcji \"Gateways\".",
+          "open_web_api_rate_limited": "Zbyt wiele sprawdzeń w krótkim czasie. Spróbuj ponownie za kilka sekund.",
+          "open_web_api_rate_limited_until": "Portal deweloperski prosi o przerwę. Spróbuj ponownie po {retry_time}.",
+          "cannot_connect": "Nie można połączyć się z Open Web API. Sprawdź połączenie z internetem, odczekaj chwilę i spróbuj ponownie."
+        },
+        "abort": {
+          "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje.",
+          "configuration_changed": "Dostęp zmienił się, gdy to okno było otwarte, albo nie używa już klucza. Niczego nie zapisano. Zamknij to okno i spróbuj ponownie.",
+          "open_web_api_key_replaced": "Nowy klucz jest zapisany i od teraz używany. Bramki, do których nie dociera: {count}; wymienia je powiadomienie o naprawie.\n\nJeśli żaden inny program nie używa starego klucza, unieważnij go w portalu deweloperskim: [otwórz listę kluczy]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_key_read_only": {
+      "title": "Klucz Open Web API może tylko odczytywać",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wymień klucz",
+            "description": "Portal deweloperski odrzucił zmianę wykonaną kluczem dostępu Open Web API we wpisie \"{title}\": klucz może tylko odczytywać. Wartości nadal napływają; ustawienia instalacji pozostają zablokowane. To powiadomienie zniknie po wprowadzeniu kolejnego klucza.\n\nUtwórz klucz z \"Read & write\" w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}) i wprowadź go tutaj albo wprowadź ponownie ten sam klucz, jeśli jego uprawnienia się zmieniły. Instalacje dostępu pozostają bez zmian. Więcej: [dokumentacja]({key_docs_url}).",
+            "menu_options": {
+              "open_web_api_key": "Wprowadź nowy klucz",
+              "open_web_api_key_steps": "Uzyskaj klucz krok po kroku"
+            }
+          },
+          "open_web_api_key_steps": {
+            "title": "Uzyskaj klucz krok po kroku",
+            "description": "1. Potrzebujesz bramki K30/K30RF (MX300) lub K40/K40RF (MX400), zarejestrowanej w aplikacji do ogrzewania z Twoim własnym SingleKey ID i połączonej z internetem.\n2. Otwórz [portal deweloperski]({portal_url}) producenta.\n3. Zaloguj się tym samym SingleKey ID co w aplikacji.\n4. Zaakceptuj warunki użytkowania, jeśli portal o to poprosi: tylko do użytku prywatnego, tylko dla własnych instalacji lub instalacji, z których możesz korzystać, bez konfiguracji dla klientów.\n5. W menu \"Console\" otwórz \"API Keys\" ([otwórz bezpośrednio]({keys_url})). Konto może mieć do 10 aktywnych kluczy.\n6. W sekcji \"Create API key\" wpisz nazwę w polu \"Key name\". \"Read & write\" jest wybrane domyślnie: wybierz \"Read only\", jeśli Home Assistant ma tylko pokazywać wartości (zalecane); zostaw \"Read & write\" tylko wtedy, gdy Home Assistant ma sterować ogrzewaniem (tryb pracy, wartość zadana pomieszczenia, ciepła woda, nieobecność).\n7. Wybierz ważność: \"7 days\", \"30 days\", \"90 days\" (domyślnie), \"180 days\", \"365 days\" lub \"No expiry\". Zalecane jest \"365 days\"; później nie można jej zmienić. Następnie naciśnij \"Create\".\n8. Zielony komunikat \"Copy your API key now. You will not see it again.\" oznacza: skopiuj klucz teraz, jest pokazywany tylko raz.\n9. Wklej go w Home Assistant i podaj wybraną ważność.\n\nWięcej szczegółów ze zrzutami ekranu komunikatów o błędach i opisem odnawiania klucza: [dokumentacja]({key_docs_url}).\n\nPrzycisk poniżej prowadzi z powrotem."
+          },
+          "open_web_api_key": {
+            "title": "Wprowadź klucz",
+            "description": "Wklej klucz utworzony w sekcji \"API Keys\" w [portalu deweloperskim]({keys_url}). Home Assistant przechowuje go jak hasło i nigdy więcej go nie pokazuje. Sprawdzenie zużywa 1–2 dzienne zapytania.\n\nPodaj ważność wybraną w portalu; Home Assistant przypomni Ci przed wygaśnięciem klucza.",
+            "data": {
+              "api_key": "Klucz",
+              "key_validity": "Ważność"
+            },
+            "data_description": {
+              "api_key": "Klucz Open Web API z portalu deweloperskiego, a nie hasło Twojego SingleKey ID.",
+              "key_validity": "Jak wybrano w \"Create API key\"; zalecane jest \"365 days\"."
+            }
+          },
+          "open_web_api_key_missing": {
+            "title": "Nie znaleziono bramek",
+            "description": "Nowy klucz nie dociera do tych bramek dostępu: {missing}. Zapisać go mimo to? Pozostaną wtedy uśpione, dopóki jakiś klucz znów do nich nie dotrze; wymienia je powiadomienie o naprawie.",
+            "menu_options": {
+              "open_web_api_key_save": "Zapisz klucz mimo to",
+              "open_web_api_key": "← Wstecz do klucza"
+            }
+          }
+        },
+        "error": {
+          "open_web_api_key_invalid_chars": "Klucz zawiera znak końca wiersza lub inny znak, którego klucz nigdy nie zawiera. Skopiuj go ponownie z portalu deweloperskiego.",
+          "open_web_api_invalid_key": "Portal deweloperski nie akceptuje tego klucza. Sprawdź, czy skopiowałeś go w całości i czy jest nadal aktywny w sekcji \"API Keys\".",
+          "open_web_api_no_supported_gateway": "Ten klucz nie dociera do żadnej bramki K30/K30RF ani K40/K40RF. Sprawdź, czy instalacja jest w aplikacji do ogrzewania z tym samym SingleKey ID, którego użyłeś w portalu deweloperskim.",
+          "open_web_api_gateway_not_in_account": "Ten klucz nie dociera do żadnej z bramek tego dostępu. Sprawdź, czy utworzyłeś go z tym samym SingleKey ID co poprzedni klucz; portal wyświetla bramki konta w sekcji \"Gateways\".",
+          "open_web_api_rate_limited": "Zbyt wiele sprawdzeń w krótkim czasie. Spróbuj ponownie za kilka sekund.",
+          "open_web_api_rate_limited_until": "Portal deweloperski prosi o przerwę. Spróbuj ponownie po {retry_time}.",
+          "cannot_connect": "Nie można połączyć się z Open Web API. Sprawdź połączenie z internetem, odczekaj chwilę i spróbuj ponownie."
+        },
+        "abort": {
+          "entry_not_found": "Dotyczący wpis Bosch/Buderus Home Comfort już nie istnieje.",
+          "configuration_changed": "Dostęp zmienił się, gdy to okno było otwarte, albo nie używa już klucza. Niczego nie zapisano. Zamknij to okno i spróbuj ponownie.",
+          "open_web_api_key_replaced": "Nowy klucz jest zapisany i od teraz używany. Bramki, do których nie dociera: {count}; wymienia je powiadomienie o naprawie.\n\nJeśli żaden inny program nie używa starego klucza, unieważnij go w portalu deweloperskim: [otwórz listę kluczy]({keys_url})."
+        }
+      }
+    },
+    "open_web_api_gateway_not_supported": {
+      "title": "Bramka nieobsługiwana przez Open Web API",
+      "description": "Open Web API nie obsługuje bramki kończącej się na {gateway} we wpisie \"{title}\": ponownie odpowiedziało \"nieobsługiwane\" przy sprawdzeniach po 15 minutach, 1 godzinie i 6 godzinach. Instalacja pozostaje skonfigurowana, ale przez ten dostęp nie otrzymuje bieżących wartości. Użyj dla niej konta aplikacji lub dostępu lokalnego: **Konfiguruj → Połączenia → Zmień dostęp przez chmurę instalacji**. Home Assistant sprawdza ponownie codziennie; to powiadomienie zniknie, gdy bramka odpowie lub instalacja zostanie odznaczona."
+    },
+    "open_web_api_access_ended": {
+      "title": "Open Web API już nie odpowiada",
+      "description": "Open Web API nie obsługuje już klucza wpisu \"{title}\": każda wartość była \"nie znaleziono\" w dwóch wyszukiwaniach w odstępie godziny, a lista klucza to potwierdziła. Open Web API mogło zostać wyłączone albo dostęp tego klucza został cofnięty. Przełącz instalacje na konto aplikacji: **Konfiguruj → Połączenia → Zmień dostęp przez chmurę instalacji**. To powiadomienie zniknie przy pierwszej poprawnej odpowiedzi."
     }
   },
   "exceptions": {
@@ -2150,6 +2746,9 @@
     },
     "holiday_dates_out_of_range": {
       "message": "Urlop musi mieścić się w latach 2000–2100. Nic nie wysłano."
+    },
+    "holiday_dates_before_first_day": {
+      "message": "W tym systemie urlop zaczyna się najwcześniej 1 stycznia 2009. Nic nie zostało wysłane."
     },
     "holiday_changes_unavailable": {
       "message": "Ta instalacja grzewcza obecnie nie pozwala na zmiany urlopów."
@@ -2214,6 +2813,9 @@
     "write_not_confirmed": {
       "message": "Zmiana została wysłana, ale instalacja grzewcza jej nie potwierdziła. Mogła już zacząć obowiązywać. Wartość zostanie zaktualizowana przy następnym odczycie."
     },
+    "write_not_confirmed_frost_above_reduced": {
+      "message": "Zmiana została wysłana, ale instalacja grzewcza jej nie potwierdziła. W niektórych regulatorach temperatura ochrony przed zamarzaniem nie może być wyższa niż temperatura obniżona; brama nie przyjmuje wtedy wartości. Wartość zostanie wkrótce odczytana ponownie."
+    },
     "rrc_write_pending_confirmation": {
       "message": "Zmiana została wysłana do regulatora pokojowego, ale jeszcze jej nie potwierdził. Regulator może zastosować ją z opóźnieniem; wartość zostanie zaktualizowana przy następnym odczycie."
     },
@@ -2229,6 +2831,36 @@
     "write_busy": {
       "message": "Instalacja grzewcza jest odczytywana albo trwa jeszcze inna zmiana. Nic nie wysłano. Spróbuj ponownie za chwilę."
     },
+    "blocked_by_access": {
+      "message": "Używany dostęp nie może wprowadzić tej zmiany. Niczego nie wysłano."
+    },
+    "key_read_only": {
+      "message": "Używany klucz może tylko odczytywać. Niczego nie wysłano; aby wprowadzać zmiany, wprowadź klucz z uprawnieniem do zapisu."
+    },
+    "write_throttled": {
+      "message": "Limit zapytań dostępu na dziś został wyczerpany, więc zmiany nie są wysyłane. Niczego nie wysłano; odczyt trwa dalej."
+    },
+    "path_not_offered": {
+      "message": "Używany dostęp nie oferuje tego ustawienia. Niczego nie wysłano."
+    },
+    "cloud_rate_limited": {
+      "message": "Chmura ogranicza zapytania. Niczego nie wysłano; następna zmiana jest możliwa od {time}."
+    },
+    "write_limited": {
+      "message": "To ustawienie można zmienić tylko ograniczoną liczbę razy. Niczego nie wysłano; następna zmiana od {time}."
+    },
+    "write_limited_later": {
+      "message": "To ustawienie można zmienić tylko ograniczoną liczbę razy. Niczego nie wysłano; spróbuj ponownie później."
+    },
+    "cloud_rate_limited_later": {
+      "message": "Chmura ogranicza zapytania. Niczego nie wysłano; spróbuj wprowadzić zmianę ponownie później."
+    },
+    "cloud_unavailable": {
+      "message": "Dostęp przez chmurę nie może teraz wysyłać zmian. Niczego nie wysłano. Spróbuj ponownie później."
+    },
+    "write_unconfirmed": {
+      "message": "Zmiana została wysłana, ale dostęp zmienił się, zanim można było ją potwierdzić. Pokazana wartość zostanie zaktualizowana przy następnym odczycie."
+    },
     "write_not_sent": {
       "message": "Zmiana nie została wysłana, ponieważ nie udało się nawiązać połączenia lub wcześniej nie powiodło się logowanie. Nic nie zostało zmienione; bieżąca wartość pozostaje wyświetlana. Spróbuj ponownie za chwilę."
     },
@@ -2239,7 +2871,7 @@
       "message": "Zmiana nie została wysłana: dostęp lokalny bramy nie może teraz zapisywać (wstrzymany, jeszcze nierozpoznany lub czeka na nowe hasła). Przez chmurę również nic nie wysłano."
     },
     "write_refused_precondition": {
-      "message": "Instalacja grzewcza odrzuciła zmianę, ponieważ brakuje warunku wstępnego. W przypadku strategii regulacji hybrydowej zwykle brakuje cen energii; najpierw wprowadź je w aplikacji. Nic nie zostało zmienione; nadal wyświetlana jest bieżąca wartość."
+      "message": "Instalacja grzewcza odrzuciła zmianę, ponieważ brakuje warunku wstępnego. W przypadku strategii regulacji hybrydowej zwykle brakuje cen energii; wprowadź je w aplikacji lub za pomocą encji cen energii tej integracji (domyślnie wyłączonych). Nic nie zostało zmienione; nadal wyświetlana jest bieżąca wartość."
     },
     "command_cloud_auth_required": {
       "message": "Teraz niemożliwe: dostęp przez chmurę wymaga nowego logowania. Nic nie wysłano."
@@ -2472,6 +3104,9 @@
     "switch_points_too_many_in_all": {
       "message": "Tydzień ma więcej punktów przełączenia, niż dopuszcza instalacja grzewcza ({total})."
     },
+    "switch_points_one_segment": {
+      "message": "Ten program ma jeden odcinek na dzień: każdy dzień zaczyna się o 00:00 na jednym poziomie i może raz przełączyć się na inny poziom, a potem wrócić do pierwszego."
+    },
     "switch_points_level_not_allowed": {
       "message": "Można używać tylko tych poziomów: {levels}."
     },
@@ -2565,6 +3200,9 @@
     "wallbox_charging_mode_incomplete": {
       "message": "Zmiana trybu ładowania zatrzymała się w połowie: pierwszy krok został potwierdzony, więc stacja ładowania ładuje teraz w trybie ręcznym, ale następny krok się nie powiódł. Niczego nie cofnięto; sprawdź tryb ładowania i prąd ładowania."
     },
+    "wallbox_strategy_incomplete": {
+      "message": "Boost został zakończony, ale powrót do normalnego ładowania się nie powiódł: stacja ładowania nadal ładuje energią słoneczną, teraz bez Boost. Niczego nie cofnięto; wybierz ponownie normalne ładowanie."
+    },
     "wallbox_charging_mode_limit_skipped": {
       "message": "Tryb ładowania jest teraz ręczny, ale prąd ładowania nie został ustawiony ponownie: stacja ładowania nie zgłosiła całkowitej wartości prądu od 6 do 63 A. Sprawdź prąd ładowania."
     },
@@ -2602,7 +3240,7 @@
       "message": "Kalibracja zaworu jest nadal sprawdzana (do jednej minuty). Nic nie wysłano."
     },
     "tbso_active": {
-      "message": "Taryfa SmartGrid (TBSO) jest aktywna. Wyłącz ją w sekcji SmartGrid w aplikacji EasyRemote lub IVT Anywhere."
+      "message": "Taryfa SmartGrid (TBSO) jest aktywna. Wyłącz ją w sekcji SmartGrid w aplikacji EasyRemote lub IVT Anywhere albo przełącznikiem „Optymalizacja taryfy SmartGrid” tej integracji (domyślnie wyłączonym)."
     },
     "hybrid_gateway_update_required": {
       "message": "Bramka wymaga aktualizacji oprogramowania układowego, zanim będzie można zmienić ustawienia hybrydowe. Nic nie wysłano."
@@ -2666,6 +3304,75 @@
     },
     "legacy_bus_holiday_not_activated": {
       "message": "Okres urlopu został ustawiony, ale nie udało się włączyć urlopu. Włącz go ponownie lub sprawdź w aplikacji."
+    },
+    "bacon_softener_regeneration_running": {
+      "message": "Trwa regeneracja. Tryb urlopowy i nową regenerację można zmienić po jej zakończeniu."
+    },
+    "tbso_no_tariff": {
+      "message": "SmartGrid można włączyć tylko przy wybranej taryfie. Najpierw wybierz taryfę w aplikacji. Nic nie zostało zmienione."
+    },
+    "tbso_circuits_not_manual": {
+      "message": "SmartGrid można włączyć tylko wtedy, gdy wszystkie obiegi grzewcze są ustawione na tryb ręczny. Najpierw ustaw obiegi grzewcze na tryb ręczny. Nic nie zostało zmienione."
+    },
+    "hybrid_reminder_date_required": {
+      "message": "Przypomnienie o cenach energii można włączyć tylko z datą przypomnienia od jutra. Najpierw ustaw datę. Nic nie zostało zmienione."
+    },
+    "hybrid_reminder_date_too_early": {
+      "message": "Data przypomnienia musi przypadać jutro lub później. Nic nie zostało zmienione."
+    },
+    "zone_assignment_outside_limits": {
+      "message": "System grzewczy nie akceptuje tej strefy dla urządzenia (poza zgłaszanymi granicami). Nic nie wysłano."
+    },
+    "isrc_one_gateway": {
+      "message": "Wybierz dokładnie jedno urządzenie bramki. Nic nie wysłano."
+    },
+    "isrc_no_target": {
+      "message": "Wybierz urządzenie bramki K30/K40 tej integracji."
+    },
+    "isrc_not_supported": {
+      "message": "Ta bramka nie zgłasza regulacji pomieszczeń, którą można tu zmienić. Nic nie wysłano."
+    },
+    "isrc_confirm_required": {
+      "message": "Włącz Potwierdź, aby wprowadzić tę zmianę. Nic nie wysłano."
+    },
+    "isrc_zone_not_listed": {
+      "message": "System grzewczy nie wymienia (już) tej strefy. Nic nie wysłano."
+    },
+    "isrc_device_not_listed": {
+      "message": "System grzewczy nie wymienia (już) tego urządzenia radiowego. Nic nie wysłano."
+    },
+    "isrc_device_unknown": {
+      "message": "Podaj urządzenie radiowe jako deviceN lub jego numer N (od 1 do 999). Nic nie wysłano."
+    },
+    "isrc_icon_unknown": {
+      "message": "System grzewczy nie oferuje tego symbolu dla swoich stref. Nic nie wysłano."
+    },
+    "isrc_name_coding_unknown": {
+      "message": "System grzewczy zgłasza nieznane kodowanie nazw swoich stref. Nic nie wysłano."
+    },
+    "isrc_list_unreadable": {
+      "message": "Nie udało się odczytać listy regulacji pomieszczeń. Nic nie wysłano."
+    },
+    "isrc_change_pending": {
+      "message": "Wcześniejsza zmiana regulacji pomieszczeń została wysłana, ale nie jest jeszcze potwierdzona. Nic nie wysłano; spróbuj ponownie, gdy będzie widoczna, lub za kilka minut."
+    },
+    "isrc_create_other_open": {
+      "message": "Wcześniejsze utworzenie strefy o innej nazwie lub symbolu zostało wysłane i nie jest jeszcze potwierdzone albo jest widoczne dopiero teraz. Nic nie wysłano; sprawdź strefy i spróbuj ponownie, gdy wcześniejsza strefa będzie widoczna, lub za kilka minut."
+    },
+    "isrc_zone_name_taken": {
+      "message": "Strefa z listy ma już tę nazwę. Nic nie wysłano; wybierz inną nazwę lub użyj istniejącej strefy."
+    },
+    "rrc_room_name_invalid": {
+      "message": "Nazwa pomieszczenia musi mieć od 1 do 32 bajtów drukowalnego tekstu (UTF-8)."
+    },
+    "rrc_room_name_changed": {
+      "message": "Nazwa pomieszczenia została w międzyczasie zmieniona w regulatorze lub nie jest już zapisywalna; nic nie wysłano. Sprawdź bieżącą nazwę i spróbuj ponownie."
+    },
+    "rrc_device_name_invalid": {
+      "message": "Nazwa urządzenia musi mieć od 1 do 32 bajtów drukowalnego tekstu (UTF-8)."
+    },
+    "rrc_device_name_changed": {
+      "message": "Nazwa urządzenia została w międzyczasie zmieniona w regulatorze lub nie jest już zapisywalna; nic nie wysłano. Sprawdź bieżącą nazwę i spróbuj ponownie."
     }
   },
   "selector": {
@@ -2769,7 +3476,10 @@
         "mixed_setpoints": "temperatury są zgłaszane zarówno jako tekst, jak i jako liczby",
         "unsupported_setpoint_property": "program nie odnosi się do poziomów temperatury swojego obiegu",
         "unsupported_schema": "program zgłasza postać, która nie jest tutaj zmieniana",
-        "program_over_limit": "program zawiera więcej punktów przełączenia, niż zachowuje zmiana"
+        "program_over_limit": "program zawiera więcej punktów przełączenia, niż zachowuje zmiana",
+        "dhw_temperature_points": "program ciepłej wody użytkowej zawiera temperatury zamiast poziomów",
+        "point_unknown_day": "punkt przełączenia ma nieznany dzień tygodnia",
+        "segment_day_shape": "dzień nie ma dokładnie jednego początku i jednego końca"
       }
     },
     "switch_program_save_note": {
@@ -2901,6 +3611,59 @@
         "empty_day": "Nie jest potwierdzone, co regulator robi w dniu bez punktów przełączenia.",
         "heat_pump_setback": "Punkt przełączenia różni się od pierwszego punktu przełączenia tygodnia o 2 K lub więcej. W przypadku pompy ciepła duże obniżenia mogą zmniejszać efektywność."
       }
+    },
+    "rrc_installer_setting": {
+      "options": {
+        "heating_type": "Typ instalacji grzewczej (obieg grzewczy 1)",
+        "ems_interface": "Interfejs EMS"
+      }
+    },
+    "rrc_heating_type": {
+      "options": {
+        "radiator": "Grzejniki",
+        "floor": "Ogrzewanie podłogowe",
+        "convector": "Konwektory"
+      }
+    },
+    "rrc_ems_interface": {
+      "options": {
+        "true": "Włączony",
+        "false": "Wyłączony"
+      }
+    },
+    "access_guide_gateway": {
+      "options": {
+        "k40": "K40 lub K40RF (MX400)",
+        "k30": "K30 lub K30RF (MX300)",
+        "k21": "K21 lub K21RF",
+        "icom": "Bramka iCom (na przykład KM200, IP inside, MB LAN 2 lub moduł IP)",
+        "unknown": "Nie wiem"
+      }
+    },
+    "access_guide_answer": {
+      "options": {
+        "yes": "Tak",
+        "no": "Nie",
+        "unknown": "Nie wiem"
+      }
+    },
+    "key_validity": {
+      "options": {
+        "7": "7 dni",
+        "30": "30 dni",
+        "90": "90 dni",
+        "180": "180 dni",
+        "365": "365 dni (zalecane)",
+        "never": "Bez wygaśnięcia (No expiry)",
+        "unknown": "Nie wiem"
+      }
+    },
+    "cloud_change_kind": {
+      "options": {
+        "singlekey_cloud": "Konto aplikacji",
+        "open_web_api": "Open Web API (własny klucz)",
+        "none": "Bez chmury (tylko dostęp lokalny)"
+      }
     }
   },
   "entity": {
@@ -2919,6 +3682,9 @@
       },
       "ventilation_summer_bypass_duration": {
         "name": "Czas trwania obejścia letniego"
+      },
+      "ventilation_level_air_flow": {
+        "name": "Przepływ powietrza stopnia wentylacji"
       },
       "heating_temperature": {
         "name": "Temperatura grzania"
@@ -3160,11 +3926,71 @@
       "legacy_bus_level_exception": {
         "name": "Temperatura wyjątku"
       },
+      "legacy_bus_level_frost": {
+        "name": "Temperatura ochrony przed zamarzaniem"
+      },
+      "legacy_bus_level_low": {
+        "name": "Temperatura obniżona"
+      },
+      "legacy_bus_level_high": {
+        "name": "Temperatura komfortowa"
+      },
       "legacy_bus_dhw_level": {
         "name": "Poziom ciepłej wody użytkowej"
       },
+      "legacy_bus_dhw_level_on": {
+        "name": "Temperatura ciepłej wody (wł.)"
+      },
+      "legacy_bus_dhw_level_off": {
+        "name": "Temperatura ciepłej wody (wył.)"
+      },
       "legacy_bus_extra_dhw_hours": {
         "name": "Dodatkowa ciepła woda (godziny)"
+      },
+      "bacon_purifier_switch_on_in": {
+        "name": "Włącz za"
+      },
+      "bacon_purifier_switch_off_in": {
+        "name": "Wyłącz za"
+      },
+      "bacon_dry_switch_on_in": {
+        "name": "Włącz za"
+      },
+      "bacon_dry_switch_off_in": {
+        "name": "Wyłącz za"
+      },
+      "bacon_dry_laundry_end_in": {
+        "name": "Tryb prania kończy się za"
+      },
+      "bacon_softener_salt_alarm_threshold": {
+        "name": "Próg alarmu soli"
+      },
+      "bacon_softener_scheduled_regeneration": {
+        "name": "Zaplanuj regenerację"
+      },
+      "hybrid_bivalence_point": {
+        "name": "Punkt biwalentny"
+      },
+      "fuel_tank_level": {
+        "name": "Poziom w zbiorniku"
+      },
+      "fuel_tank_minimum": {
+        "name": "Minimalny poziom w zbiorniku"
+      },
+      "fuel_tank_maximum": {
+        "name": "Maksymalny poziom w zbiorniku"
+      },
+      "fuel_correction_factor": {
+        "name": "Współczynnik korekcji"
+      },
+      "fuel_consumption": {
+        "name": "Zużycie (monitorowanie energii)"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Współczynnik korekty wartości kotła"
+      },
+      "gateway_led_switch_off_time": {
+        "name": "Czas wyłączenia diod LED"
       }
     },
     "select": {
@@ -3245,6 +4071,12 @@
           "freefct": "Funkcja dowolna"
         }
       },
+      "ventilation_demand_air_quality": {
+        "name": "Zapotrzebowanie wg jakości powietrza"
+      },
+      "ventilation_demand_humidity": {
+        "name": "Zapotrzebowanie wg wilgotności"
+      },
       "summer_winter_switching": {
         "name": "Przełączanie lato/zima",
         "state": {
@@ -3270,6 +4102,15 @@
           "isrc": "Regulacja poszczególnych pomieszczeń (iSRC)",
           "vbh": "VBH",
           "external": "Regulacja zewnętrzna"
+        }
+      },
+      "heating_circuit_program_b_release": {
+        "name": "Zwolnienie programu czasowego B",
+        "state": {
+          "on": "Zwolniony",
+          "off": "Niezwolniony",
+          "true": "Zwolniony",
+          "false": "Niezwolniony"
         }
       },
       "cooling_operation_mode": {
@@ -3493,6 +4334,64 @@
           "eco": "Eco",
           "comfort": "Komfort"
         }
+      },
+      "legacy_bus_active_dhw_program": {
+        "name": "Aktywny program ciepłej wody użytkowej"
+      },
+      "hot_water_disinfection_mode": {
+        "name": "Tryb dezynfekcji termicznej",
+        "state": {
+          "on": "Włączony",
+          "off": "Wyłączony"
+        }
+      },
+      "zone_icon": {
+        "name": "Symbol strefy"
+      },
+      "zone_assignment": {
+        "name": "Przypisanie strefy"
+      },
+      "rrc_device_room": {
+        "name": "Pomieszczenie"
+      },
+      "rrc_splash_screen": {
+        "name": "Wygaszacz ekranu",
+        "state": {
+          "off": "Wyłączony",
+          "weather": "Pogoda",
+          "clock": "Zegar"
+        }
+      },
+      "rrc_time_zone": {
+        "name": "Strefa czasowa"
+      },
+      "rrc_room_icon": {
+        "name": "Ikona pomieszczenia",
+        "state": {
+          "living_room": "Salon",
+          "kitchen": "Kuchnia",
+          "dining_room": "Jadalnia",
+          "storage": "Schowek",
+          "tv_room": "Pokój telewizyjny",
+          "bedroom": "Sypialnia",
+          "guest_room": "Pokój gościnny",
+          "kids_room": "Pokój dziecięcy",
+          "study": "Gabinet",
+          "bathroom": "Łazienka",
+          "others": "Inne",
+          "library": "Biblioteka",
+          "hobby_room": "Pokój hobby",
+          "laundry": "Pralnia"
+        }
+      },
+      "rrc_room_control_type": {
+        "name": "Typ regulacji pomieszczenia"
+      },
+      "rrc_building_heatup": {
+        "name": "Prędkość nagrzewania"
+      },
+      "gateway_time_zone": {
+        "name": "Strefa czasowa"
       }
     },
     "switch": {
@@ -3631,6 +4530,12 @@
       "wallbox_locked": {
         "name": "Stacja ładowania zablokowana"
       },
+      "wallbox_require_authentication": {
+        "name": "Wymagaj uwierzytelnienia"
+      },
+      "wallbox_rfid_lock": {
+        "name": "Blokada RFID"
+      },
       "aircon_full_power": {
         "name": "Pełna moc"
       },
@@ -3684,6 +4589,27 @@
       },
       "wddw2_safety_temperature": {
         "name": "Temperatura bezpieczeństwa"
+      },
+      "bacon_softener_holiday_mode": {
+        "name": "Tryb urlopowy"
+      },
+      "tbso_enable": {
+        "name": "Optymalizacja taryfy SmartGrid"
+      },
+      "hybrid_price_reminder": {
+        "name": "Przypomnienie o cenach energii"
+      },
+      "rrc_whisper_mode": {
+        "name": "Cicha praca zaworu"
+      },
+      "rrc_presence_sensor": {
+        "name": "Czujnik obecności"
+      },
+      "rrc_heat_source_connected": {
+        "name": "Źródło ciepła podłączone"
+      },
+      "firmware_auto_update": {
+        "name": "Automatyczne aktualizacje bramki"
       }
     },
     "sensor": {
@@ -3754,6 +4680,23 @@
           "defrosting": "Odszranianie",
           "idle": "Bezczynny",
           "off": "Wyłączony"
+        }
+      },
+      "calculated_air_quality_level": {
+        "name": "Poziom jakości powietrza (obliczony)",
+        "state": {
+          "good": "Dobra",
+          "moderate": "Umiarkowana",
+          "poor": "Zła"
+        }
+      },
+      "calculated_solar_state": {
+        "name": "Stan instalacji solarnej (obliczony)",
+        "state": {
+          "tank_maximum_reached": "Osiągnięto maksymalną temperaturę zasobnika",
+          "hot_water_ready_heating_up": "Ciepła woda gotowa, zasobnik się dogrzewa",
+          "heating_up": "Nagrzewa",
+          "hot_water_ready": "Ciepła woda gotowa"
         }
       },
       "calculated_last_defrost": {
@@ -4176,7 +5119,10 @@
         "state": {
           "not_supported": "Nieobsługiwane",
           "supported": "Obsługiwane",
-          "active": "Aktywne"
+          "active": "Aktywne",
+          "vta_gateway": "Dostępne",
+          "blocked": "Zablokowane",
+          "in_evaluation": "W ocenie"
         }
       },
       "update_status": {
@@ -4380,7 +5326,7 @@
         "name": "Dni do zaplanowanej regeneracji"
       },
       "bacon_softener_regeneration_enabled": {
-        "name": "Regeneracja (wartość surowa)"
+        "name": "Regeneracja aktywna (wartość surowa)"
       },
       "bacon_purifier_filter_life": {
         "name": "Pozostała żywotność filtra"
@@ -4723,8 +5669,15 @@
         "state": {
           "wired": "Przewodowe",
           "wireless": "Bezprzewodowe",
-          "none": "Brak"
+          "none": "Brak",
+          "not_configured": "Jeszcze nieskonfigurowane"
         }
+      },
+      "rrc_heat_source_modulation": {
+        "name": "Modulacja źródła ciepła"
+      },
+      "rrc_heat_source_eco_value": {
+        "name": "Wartość eco źródła ciepła"
       },
       "rrc_hybrid_compressor_status": {
         "name": "Stan sprężarki (hybryda)",
@@ -4844,6 +5797,27 @@
       "name_part_setback_temperature": {
         "name": "Temperatura obniżona"
       },
+      "name_part_level_high": {
+        "name": "Temperatura komfortowa"
+      },
+      "name_part_level_low": {
+        "name": "Temperatura obniżona"
+      },
+      "name_part_level_frost": {
+        "name": "Temperatura ochrony przed zamarzaniem"
+      },
+      "name_part_level_day": {
+        "name": "Temperatura dzienna"
+      },
+      "name_part_level_night": {
+        "name": "Temperatura nocna"
+      },
+      "name_part_level_normal": {
+        "name": "Temperatura normalna"
+      },
+      "name_part_level_exception": {
+        "name": "Temperatura wyjątku"
+      },
       "name_part_start_threshold_eco_plus": {
         "name": "Próg startu Eco+"
       },
@@ -4925,6 +5899,9 @@
       "name_part_program_hot_water": {
         "name": "Program czasowy ciepłej wody użytkowej"
       },
+      "name_part_program_can_hot_water": {
+        "name": "Program czasowy {program} ciepłej wody użytkowej (magistrala CAN)"
+      },
       "wallbox_last_session_cost": {
         "name": "Koszt ostatniego ładowania"
       },
@@ -4979,6 +5956,67 @@
           "active_energy_manager": "Steruje stacją ładowania"
         }
       },
+      "wallbox_solar_surplus": {
+        "name": "Nadwyżka solarna",
+        "state": {
+          "available": "Dostępna",
+          "not_available": "Niedostępna"
+        }
+      },
+      "wallbox_brand": {
+        "name": "Marka"
+      },
+      "wallbox_gateway_brand": {
+        "name": "Marka bramki"
+      },
+      "wallbox_temperature": {
+        "name": "Zgłaszana temperatura"
+      },
+      "wallbox_charge_permission": {
+        "name": "Zezwolenie na ładowanie"
+      },
+      "wallbox_phases": {
+        "name": "Fazy"
+      },
+      "wallbox_meter_source": {
+        "name": "Źródło licznika"
+      },
+      "wallbox_connected_phases": {
+        "name": "Podłączone fazy"
+      },
+      "wallbox_mid_expiry_date": {
+        "name": "Data ważności licznika MID"
+      },
+      "wallbox_serial_number": {
+        "name": "Numer seryjny"
+      },
+      "wallbox_hcb_part_number": {
+        "name": "Numer części HCB"
+      },
+      "wallbox_hcb_serial_number": {
+        "name": "Numer seryjny HCB"
+      },
+      "wallbox_hcb_date": {
+        "name": "Data produkcji HCB"
+      },
+      "wallbox_hmi_part_number": {
+        "name": "Numer części HMI"
+      },
+      "wallbox_hmi_serial_number": {
+        "name": "Numer seryjny HMI"
+      },
+      "wallbox_hmi_date": {
+        "name": "Data produkcji HMI"
+      },
+      "wallbox_external_meter_product": {
+        "name": "Licznik zewnętrzny – produkt"
+      },
+      "wallbox_external_meter_vendor": {
+        "name": "Licznik zewnętrzny – producent"
+      },
+      "wallbox_external_meter_software": {
+        "name": "Licznik zewnętrzny – wersja oprogramowania"
+      },
       "aircon_switch_program": {
         "name": "Program czasowy {number}",
         "state": {
@@ -4989,6 +6027,12 @@
           "dry": "Osuszanie",
           "fan_only": "Tylko wentylator"
         }
+      },
+      "aircon_pv_commissioning_state": {
+        "name": "Stan uruchomienia PV"
+      },
+      "aircon_pv_commissioning_enable": {
+        "name": "Uruchomienie PV włączone"
       },
       "name_part_program_aircon": {
         "name": "Program czasowy {number}"
@@ -5089,6 +6133,12 @@
       "rrc_energy_currency": {
         "name": "Waluta"
       },
+      "rrc_energy_export_status": {
+        "name": "Stan eksportu EcoDesign"
+      },
+      "rrc_energy_export_coefficient": {
+        "name": "Współczynnik eksportu EcoDesign"
+      },
       "name_part_energy_history_environmental_energy_heating": {
         "name": "Energia otoczenia – grzanie (obliczone, kWh, niepotwierdzone)"
       },
@@ -5138,6 +6188,83 @@
       },
       "legacy_bus_dhw_switch_program": {
         "name": "Program czasowy ciepłej wody użytkowej (magistrala CAN)"
+      },
+      "bacon_gateway_firmware": {
+        "name": "Oprogramowanie modułu radiowego"
+      },
+      "bacon_signal_strength": {
+        "name": "Siła sygnału"
+      },
+      "bacon_signal_quality": {
+        "name": "Jakość sygnału"
+      },
+      "bacon_dhw_vacation_start": {
+        "name": "Początek urlopu"
+      },
+      "bacon_dhw_vacation_end": {
+        "name": "Koniec urlopu"
+      },
+      "bacon_dhw_disinfection_temperature": {
+        "name": "Temperatura dezynfekcji termicznej"
+      },
+      "bacon_purifier_switch_on_time": {
+        "name": "Czas włączenia"
+      },
+      "bacon_purifier_switch_off_time": {
+        "name": "Czas wyłączenia"
+      },
+      "bacon_dry_switch_on_time": {
+        "name": "Czas włączenia"
+      },
+      "bacon_dry_switch_off_time": {
+        "name": "Czas wyłączenia"
+      },
+      "bacon_dry_laundry_end": {
+        "name": "Koniec trybu prania"
+      },
+      "softener_capacity": {
+        "name": "Pojemność"
+      },
+      "tbso_hour_price": {
+        "name": "Cena SmartGrid w bieżącej godzinie"
+      },
+      "price_level": {
+        "name": "Bieżący poziom cen",
+        "state": {
+          "low": "Niski",
+          "neutral": "Neutralny",
+          "high": "Wysoki"
+        }
+      },
+      "price_indication": {
+        "name": "Poziom cen",
+        "state": {
+          "low": "Niski",
+          "neutral": "Neutralny",
+          "high": "Wysoki"
+        }
+      },
+      "price_status": {
+        "name": "Status ceny",
+        "state": {
+          "ok": "OK",
+          "missing": "Brak",
+          "out_of_range": "Poza zakresem",
+          "not_processed": "Nieprzetworzone",
+          "unknown": "Nieznany"
+        }
+      },
+      "hot_water_state_calculated": {
+        "name": "Stan ciepłej wody (obliczony)",
+        "state": {
+          "heating_up": "Nagrzewanie",
+          "on": "Włączony",
+          "off": "Wyłączony",
+          "unknown": "Nieznany"
+        }
+      },
+      "gateway_part_number": {
+        "name": "Numer części bramki"
       }
     },
     "binary_sensor": {
@@ -5260,7 +6387,25 @@
         "name": "Stan bezczynności"
       },
       "bacon_dry_device_error": {
-        "name": "Zgłoszony błąd urządzenia"
+        "name": "Zgłoszony błąd urządzenia",
+        "state_attributes": {
+          "display_code": {
+            "name": "Kod na wyświetlaczu"
+          },
+          "cause_code": {
+            "name": "Kod przyczyny"
+          },
+          "severity": {
+            "name": "Waga",
+            "state": {
+              "locking": "Blokująca z ryglowaniem",
+              "blocking": "Blokująca",
+              "warning": "Ostrzeżenie",
+              "maintenance": "Konserwacja",
+              "general": "Usterka ogólna"
+            }
+          }
+        }
       },
       "rrc_window_open": {
         "name": "Okno otwarte"
@@ -5270,6 +6415,9 @@
       },
       "rrc_coming_home": {
         "name": "Oczekiwany powrót do domu"
+      },
+      "rrc_user_away": {
+        "name": "Użytkownik {user} nieobecny"
       },
       "rrc_hydraulic_balancing": {
         "name": "Zrównoważenie hydrauliczne"
@@ -5328,8 +6476,64 @@
       "wallbox_authentication_required": {
         "name": "Wymagane uwierzytelnienie"
       },
+      "wallbox_rfid_lock_active": {
+        "name": "Blokada RFID aktywna"
+      },
+      "wallbox_light": {
+        "name": "Światło"
+      },
+      "wallbox_mid_available": {
+        "name": "Licznik MID obecny"
+      },
+      "wallbox_rfid_available": {
+        "name": "Czytnik RFID obecny"
+      },
+      "wallbox_plc_available": {
+        "name": "Powerline (PLC) obecny"
+      },
       "aircon_solar_operation": {
         "name": "Praca solarna"
+      },
+      "bacon_fault": {
+        "name": "Usterka",
+        "state_attributes": {
+          "display_code": {
+            "name": "Kod na wyświetlaczu"
+          },
+          "cause_code": {
+            "name": "Kod przyczyny"
+          },
+          "severity": {
+            "name": "Waga",
+            "state": {
+              "locking": "Blokująca z ryglowaniem",
+              "blocking": "Blokująca",
+              "warning": "Ostrzeżenie",
+              "maintenance": "Konserwacja",
+              "general": "Usterka ogólna"
+            }
+          }
+        }
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneracja aktywna"
+      },
+      "bacon_dhw_boost": {
+        "name": "Boost aktywny"
+      },
+      "bacon_dhw_manual_disinfection": {
+        "name": "Ręczna dezynfekcja termiczna"
+      },
+      "bacon_purifier_schedule": {
+        "name": "Program czasowy",
+        "state_attributes": {
+          "active_schedule": {
+            "name": "Aktywny program czasowy"
+          },
+          "schedules": {
+            "name": "Programy czasowe"
+          }
+        }
       }
     },
     "calendar": {
@@ -5422,6 +6626,18 @@
             "name": "Kalibracja sprawdzona o"
           }
         }
+      },
+      "bacon_softener_forced_regeneration": {
+        "name": "Rozpocznij regenerację"
+      },
+      "wddw2_recirculation_start": {
+        "name": "Uruchom recyrkulację"
+      },
+      "variable_tariff_sign_off": {
+        "name": "Wyrejestruj taryfę zmienną"
+      },
+      "gateway_update_start": {
+        "name": "Uruchom aktualizację bramki"
       }
     },
     "water_heater": {
@@ -5672,6 +6888,20 @@
       },
       "wallbox_label": {
         "name": "Nazwa wyświetlana"
+      },
+      "zone_name": {
+        "name": "Nazwa strefy"
+      },
+      "rrc_room_name": {
+        "name": "Nazwa pomieszczenia"
+      },
+      "rrc_device_name": {
+        "name": "Nazwa urządzenia"
+      }
+    },
+    "date": {
+      "hybrid_price_reminder_date": {
+        "name": "Data przypomnienia o cenach energii"
       }
     }
   },
@@ -5679,7 +6909,8 @@
     "info": {
       "cloud_accesses": "Dostępy do chmury",
       "local_accesses": "Dostępy lokalne",
-      "last_successful_update": "Ostatnia udana aktualizacja"
+      "last_successful_update": "Ostatnia udana aktualizacja",
+      "open_web_api_budget": "Budżet Open Web API"
     }
   },
   "services": {
@@ -5747,7 +6978,7 @@
     },
     "get_wallbox_charge_log": {
       "name": "Pobierz dziennik ładowania stacji ładowania",
-      "description": "Odpowiada sesjami ładowania stacji ładowania z wybranego okresu (najwyżej sześć miesięcy; bez dat ostatnie 30 dni): początek, koniec, czas ładowania, energia i obliczona średnia moc każdej sesji. Dane kart, użytkowników i uwierzytelniania nigdy nie są dołączane. Działa tylko przy włączonej opcji stacji ładowania Odczytuj historię ładowania; jedno żądanie na wywołanie.",
+      "description": "Odpowiada sesjami ładowania stacji ładowania z wybranego okresu (najwyżej sześć miesięcy; bez dat ostatnie 30 dni): początek, koniec, czas ładowania, energia i obliczona średnia moc każdej sesji. Jeśli stacja ładowania je podaje, każda sesja zawiera też koszt z walutą. Dane kart, użytkowników i uwierzytelniania nigdy nie są dołączane. Działa tylko przy włączonej opcji stacji ładowania Odczytuj historię ładowania; jedno żądanie na wywołanie.",
       "fields": {
         "device_id": {
           "name": "Urządzenie",
@@ -5786,6 +7017,64 @@
         "active": {
           "name": "Urlop włączony",
           "description": "Włączone ustawia okres i włącza urlop; wyłączone kończy urlop i zachowuje okres."
+        }
+      }
+    },
+    "create_room_zone": {
+      "name": "Utwórz strefę regulacji pomieszczeń",
+      "description": "Tworzy nową strefę regulacji indywidualnej pomieszczeń bramki K30/K40 (na przykład z MX400). Lista stref jest najpierw odczytywana na nowo; strefa jest tworzona dokładnie jednym żądaniem i potwierdzana, gdy lista ją pokaże; nic nie jest wysyłane ponownie. Nazwa jest kodowana tak, jak bramka zgłasza ją dla swoich stref. Urządzenia radiowe paruje się w aplikacji. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa nowej strefy."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Opcjonalnie: jeden z symboli, które bramka oferuje dla swoich stref."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: strefa zostanie utworzona w systemie grzewczym."
+        }
+      }
+    },
+    "delete_room_zone": {
+      "name": "Usuń strefę regulacji pomieszczeń",
+      "description": "Usuwa jedną strefę regulacji indywidualnej pomieszczeń bramki K30/K40 wraz z jej ustawieniami i programem czasowym; nie można tego cofnąć z Home Assistant. Lista stref jest najpierw odczytywana na nowo, a strefa, której na niej nie ma, jest odrzucana. Żądanie jest wysyłane raz i potwierdzane, gdy lista nie pokazuje już strefy; nic nie jest wysyłane ponownie. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "zone": {
+          "name": "Strefa",
+          "description": "Numer strefy jak na liście stref, na przykład 3."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: strefa i jej ustawienia zostaną trwale usunięte."
+        }
+      }
+    },
+    "remove_room_device": {
+      "name": "Usuń radiowe urządzenie pomieszczenia",
+      "description": "Usuwa jedno radiowe urządzenie pomieszczenia (na przykład termostat) z regulacji indywidualnej pomieszczeń bramki K30/K40; ponowne parowanie wymaga aplikacji. Lista urządzeń jest najpierw odczytywana na nowo, a urządzenie, którego na niej nie ma, jest odrzucane. Żądanie jest wysyłane raz i potwierdzane, gdy lista nie pokazuje już urządzenia; nic nie jest wysyłane ponownie. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki."
+        },
+        "radio_device": {
+          "name": "Urządzenie radiowe",
+          "description": "Urządzenie jako deviceN lub jego numer N, jak w identyfikatorach jego encji."
+        },
+        "confirm": {
+          "name": "Potwierdź",
+          "description": "Musi być włączone: urządzenie zostanie usunięte z regulacji pomieszczeń."
         }
       }
     }

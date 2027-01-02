@@ -1,0 +1,98 @@
+{
+  "package": "OA-CS",
+  "note": "Killer mutants of package OA-CS (coordinator.py back under the line limit of G-R, RV-W5 W-1): the Open Web API parts moved out of the coordinator without a change of behaviour. The probe while unavailable is an override of OpenWebApiCoordinator (the coordinator keeps an empty hook; tests/test_open_web_api_read_cycle.py borrows the override for the plant with the plan of the Open Web API), the bulk query with its subset retry and the explicit refresh in place of the next cycle are ReadCycle.read and ReadCycle.explicit_cycle. No mutant of another package targeted the moved lines (M-OA-5a-41, M-OA-5a-18 target the call sites, which stay). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-CS-1",
+      "description": "the override of the probe while unavailable is gone: the empty hook of the coordinator runs and the cycles go on as planned",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    async def _async_probe_while_unavailable(\n",
+      "replace": "    async def _async_probe_while_unavailable_gone(\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-CS-2",
+      "description": "while unavailable a probe is read in every wake-up, not once per main interval",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        if PollGroup.FAST not in due_groups:\n            self._cycle_idle = True\n            raise IdleAfterFailure(\"Unavailable: the probe waits for the main interval\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-CS-3",
+      "description": "a probe without an answer ends the state unavailable (the full cycle follows); since OA-5a-N3 the probe is a single GET whose failure is an error",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if getattr(err, \"status\", None) not in PROBE_ANSWERED:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s19_an_unavailable_gateway_costs_one_probe_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-CS-4",
+      "description": "an explicit request of settings alone that the level holds back is not asked again with the subset settings",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "                if subset is None:\n                    raise\n",
+      "replace": "                if True:\n                    raise\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_cs_s02_a_bulk_query_carries_its_purpose_and_mark",
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
+      ]
+    },
+    {
+      "id": "M-OA-CS-5",
+      "description": "a bulk query of the cycle loses the purpose of its groups (main readings ask as settings)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        with self.request(groups, chunk):\n            try:\n",
+      "replace": "        with self.request((), chunk):\n            try:\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_cs_s02_a_bulk_query_carries_its_purpose_and_mark"
+      ]
+    },
+    {
+      "id": "M-OA-CS-6",
+      "description": "the explicit refresh is never asked for: it runs as a regular cycle",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        self.explicit_pending = True\n        try:\n            await refresh()\n",
+      "replace": "        try:\n            await refresh()\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_cs_s01_an_explicit_refresh_no_cycle_takes_up_lapses",
+        "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-CS-7",
+      "description": "an explicit refresh no cycle took up stays asked for and makes the next regular cycle explicit",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "            # Not taken up (a pause, a discovery cycle): it lapses.\n            self.explicit_pending = False\n",
+      "replace": "            # Not taken up (a pause, a discovery cycle): it lapses.\n            pass\n",
+      "killers": [
+        "tests/test_read_cycle.py::test_oa_cs_s01_an_explicit_refresh_no_cycle_takes_up_lapses"
+      ]
+    },
+    {
+      "id": "M-OA-CS-8",
+      "description": "the coordinator runs an explicit refresh of the Open Web API as a plain refresh (not in place of the next cycle)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "            await self.read_cycle.explicit_cycle(self.async_refresh)\n",
+      "replace": "            await self.async_refresh()\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_p13_explicit_refreshes_every_minute_read_once_per_main_interval"
+      ]
+    },
+    {
+      "id": "M-OA-CS-9",
+      "description": "the bulk query of the coordinator bypasses the read cycle (no subset retry in level low)",
+      "file": "custom_components/bosch_buderus_heating/coordinator.py",
+      "search": "        return await self.read_cycle.read(\n            self.client, self.gateway.gateway_id, chunk, groups\n        )\n",
+      "replace": "        return await self.client.get_resources_bulk(self.gateway.gateway_id, chunk)\n",
+      "killers": [
+        "tests/test_open_web_api_read_cycle.py::test_oa_5a_s20_an_explicit_refresh_in_level_low_reads_only_settings"
+      ]
+    }
+  ]
+}

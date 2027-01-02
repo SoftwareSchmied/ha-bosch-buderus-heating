@@ -212,6 +212,9 @@ def test_the_heating_circuit_keeps_the_earlier_rule() -> None:
         rrc_contract_circuit.SETPOINT_OPTIMIZATION_POLICY,
         rrc_contract_circuit.CONTROL_POLICY,
         rrc_contract_circuit.HUMIDITY_SYNC_POLICY,
+        # R-08: the listed settings follow the general rule as well.
+        rrc_contract_circuit.ROOM_CONTROL_TYPE_POLICY,
+        rrc_contract_circuit.BUILDING_HEATUP_POLICY,
     }
     for policy in (
         *rrc_contract_circuit.ENUM_POLICIES,

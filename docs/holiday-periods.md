@@ -52,7 +52,9 @@ Holidays lie between 2000 and 2100. The dialog and the calendar refuse a
 holiday with a day outside these years with their own message before anything
 is sent, as such a holiday could not be read back. A stored holiday outside
 these years, for example one with the open end 9999-12-31, counts as
-unreadable; the other holidays of the list stay.
+unreadable; the other holidays of the list stay. A date with a one-digit
+month or day (such as `2026-1-5`) is read like its two-digit form, also with
+a time or 24:00; dates are always written with two digits.
 
 ## Create a holiday period
 
@@ -157,9 +159,16 @@ merely that it accepted the request.
 2. Select the holiday to open its details directly.
 3. Change the prefilled name, start, or end. Heating settings can be adjusted
    on the same form. The name is optional: leave it empty, or clear it, to
-   store the heating system's default name (expected, untested).
+   store the heating system's default name (expected, untested). An empty
+   name is sent as an empty text where the gateway reports a name format,
+   otherwise as null.
 4. Choose the form’s submit button. If an input needs correction, the entered values remain
    in the form. Times use quarter-hour steps, with no automatic rounding.
+
+A holiday stored without a fixed temperature stays changeable: the fixed
+temperature is left out of the change unless you enter one. An empty heating
+or hot water mode of a stored holiday counts as none and is left out of the
+change as well; the mode the gateway then keeps is accepted.
 
 With clock times the end is exclusive. For example, an all-day holiday from
 August 1 through August 8 ends on August 9 at 00:00. On a date-only gateway
@@ -238,6 +247,10 @@ Deletion is also confirmed by reading the holiday list back from PointT.
   one. An entry without an ID of its own, or an ID listed twice, blocks all
   changes.
 - Location and description are not stored by PointT.
+- While a holiday or an extra hot water charge is active, the controls of the
+  heating circuits and of the hot water stay usable and a change is sent as
+  usual; the appliance can apply it only after the holiday has ended. The
+  binary sensor **Holiday mode active** shows whether a holiday is running.
 - A calendar event with clock times on a gateway that stores whole days
   only, and a changed title on a gateway that keeps no holiday name, are
   refused with their own message before anything is sent.

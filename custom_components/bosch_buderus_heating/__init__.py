@@ -25,6 +25,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from . import entry_reloads, rrc_platforms
+
+# E16 (OA-11b): the one cleanup path of local single entities, started by the
+# sensor setup; loaded with the integration, never late in the event loop.
+from . import local_only_cleanup as local_only_cleanup
 from .access_precondition import forget_entry_access
 from .aircon import AirconCoordinator, is_aircon_gateway
 from .auth_diagnostics import async_load_auth_histories
@@ -66,6 +70,7 @@ from .discovery_inventory import (
     is_transient_result,
 )
 from .entity_id_names import async_start_entity_id_names
+from .gateway_admin import OPT_IN_PATHS as GATEWAY_OPT_IN_PATHS
 from .ha_compat import device_by_identifier, identifier_owned_elsewhere
 from .holiday_ui import (
     async_setup_controls_ui,
@@ -84,6 +89,7 @@ from .pointt import (
     PointTError,
     RateLimited,
 )
+from .request_gate_store import async_sweep_request_gate, gate_store
 from .resource_catalog import (
     FLAME_STATUS_PATH,
     SOURCE_TOTAL_PATHS,
@@ -135,6 +141,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     )
     from .cloud_auth_flow import async_setup_sign_in_sketches
     from .gateway_clock_action import async_setup_actions as async_setup_clock_action
+    from .isrc_zone_admin import async_setup_actions as async_setup_zone_admin
     from .rrc_boost_action import async_setup_actions as async_setup_boost_action
     from .switch_point_action import async_setup_actions
     from .wallbox_charge_log_action import (
@@ -151,6 +158,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     async_setup_charge_log_action(hass)
     # P17b (P17.2 k): the holiday of a heating circuit on a CAN bus.
     async_setup_can_holiday_action(hass)
+    # R-19: create and delete zones, remove radio devices (K30/K40).
+    async_setup_zone_admin(hass)
     # P13.2: the sketches of the sign-in dialogs.
     await async_setup_sign_in_sketches(hass)
     from .local_identity import install_local_support
@@ -164,6 +173,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     # STORE-5: files left by entries removed earlier, before any entry starts.
     await async_sweep_orphaned_stores(hass)
+    # OA-2b (OA-M-19): the same for the state of the request gate.
+    await async_sweep_request_gate(hass)
     return True
 
 
@@ -549,6 +560,11 @@ async def async_remove_entry(
     elif entry.version == 4:
         await ConnectionInventory(hass, entry).remove_owner()
     forget_entry_auth(hass, entry)
+    try:
+        # OA-2b (OA-M-18): its accesses and plants in the request gate store.
+        await gate_store(hass).async_remove_owner(entry.entry_id)
+    except Exception:  # the rest is still cleaned up
+        _LOGGER.warning("The saved state of the request gate could not be updated")
     await async_remove_discovery_inventory(hass, entry.entry_id)
     from .gateway_exchange import (
         async_remove_exchange_journal,
@@ -708,14 +724,17 @@ async def async_migrate_entry(
 ) -> bool:
     """Keep dispatch aligned with the version advertised by the setup flow."""
     from .config_flow import BoschBuderusConfigFlow
+    from .storage_compat import KNOWN_MAX_MINOR
 
     if entry.version > BoschBuderusConfigFlow.VERSION:
         return False
     if BoschBuderusConfigFlow.VERSION == 4 and entry.version == 4:
-        if entry.minor_version > BoschBuderusConfigFlow.MINOR_VERSION:
+        if entry.minor_version > KNOWN_MAX_MINOR:
             # A newer minor version is read like this version's format where
             # it can be (docs/configuration-storage.md): unknown fields stay
-            # stored and unused, and the stored data and version stay.
+            # stored and unused, and the stored data and version stay. A
+            # known minor version above the advertised one (K06) is no
+            # migration: nothing is rewritten.
             _LOGGER.warning(
                 "The configuration was saved by a newer version of this "
                 "integration; settings this version does not know are kept "
@@ -904,7 +923,7 @@ def _remove_unconfigured_gateway_entries(
     Nothing happens when a system's gateway cannot be told.
     """
     from .configuration import load_configuration
-    from .connection_runtime import plant_gateway
+    from .plant_access import plant_gateway
 
     try:
         snapshot = load_configuration(
@@ -1070,7 +1089,14 @@ def _remove_retired_entities(
                 is CapabilityMaturity.OBSERVED
             ):
                 semantic_path = resource.path.strip("/").replace("/", ":")
-                if unknown_never_entity(resource):
+                if (
+                    unknown_never_entity(resource)
+                    # R-39: the network and terms readings of a gateway are
+                    # private, but opt-in sensors of their own; removing
+                    # them here would remove and add them again at every
+                    # start.
+                    and resource.path not in GATEWAY_OPT_IN_PATHS
+                ):
                     # Private data, a structure or configuration: never an
                     # entity. Any other unknown resource keeps its entity
                     # (create-all), also while its value is missing, invalid

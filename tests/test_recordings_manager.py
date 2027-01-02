@@ -28,13 +28,13 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceForbidden,
     ResourceNotFound,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings import (
     Period,
     recordings_view,
 )
 from custom_components.bosch_buderus_heating.recordings.manager import (
     _MANAGERS,
-    CLOUD_BUDGET,
     OPTION_IMPORT,
     RecordingsManager,
     statistic_id,
@@ -44,6 +44,9 @@ from custom_components.bosch_buderus_heating.recordings.measures import (
     RECORDING,
 )
 from custom_components.bosch_buderus_heating.recordings.parse import Rate
+from custom_components.bosch_buderus_heating.recordings.periods import (
+    STANDARD_PERIODS,
+)
 from custom_components.bosch_buderus_heating.recordings.series import (
     BY_KEY,
     BY_PATH,
@@ -152,6 +155,7 @@ class Coordinator:
         self.gateway = SimpleNamespace(gateway_id=GW)
         self.local_selection = SimpleNamespace(running_sources=lambda: tuple(drivers))
         self.client = cloud
+        self.read_plan = APP_READ_PLAN
         self._down = cloud_down
         self.resources = {"/heatSources/emon/totalConsumption": object()}
 
@@ -173,9 +177,7 @@ async def manager(hass, clock, drivers=(), cloud=None, **kwargs):
 
 
 def module_backfill() -> int:
-    from custom_components.bosch_buderus_heating.recordings import manager as module
-
-    return module.CLOUD_BACKFILL
+    return APP_READ_PLAN.recordings.backfill_per_run
 
 
 def key(measure: str, period: Period, method: str = RECORDING) -> str:
@@ -292,7 +294,7 @@ async def test_without_the_local_access_the_cloud_reads_the_energy_paths(
     assert later[0] == (heat, "2026-11-13")
     assert {path for path, _ in later} == {heat}
     assert len(later) == 1 + module_backfill()
-    assert len(later) <= CLOUD_BUDGET
+    assert len(later) <= APP_READ_PLAN.recordings.reads_per_run
 
 
 async def test_the_cloud_reads_yesterday_only_until_it_is_final(
@@ -441,7 +443,7 @@ async def test_entities_default_and_comparison_methods(hass: HomeAssistant) -> N
     assert enabled == sorted(
         key(measure, period)
         for measure in ("total_heat", "total_electricity")
-        for period in Period
+        for period in STANDARD_PERIODS
     )
     # Not the parts of the electricity, not a mode, not a comparison copy.
     assert key("total_compressor", Period.CURRENT_MONTH) not in enabled

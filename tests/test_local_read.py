@@ -301,7 +301,7 @@ async def test_status_categories_do_not_return_error_bodies_or_follow_redirects(
         assert len(seen) == 1
 
 
-async def test_long_pause_survives_client_and_token_replacement(gateways, clock):
+async def test_long_pause_survives_client_and_key_replacement(gateways, clock):
     responses = [429, 200]
 
     async def reply(raw, writer):
@@ -447,7 +447,7 @@ async def test_same_key_renewal_halts_before_any_http(gateways, certificates, cl
         assert transport_client.metrics.tls_inspections == 1
 
 
-async def test_certificate_swap_between_inspection_and_http_never_sends_token(
+async def test_certificate_swap_between_inspection_and_http_never_sends_key(
     gateways, clock, monkeypatch
 ):
     server, seen, _, binding = await gateways(success)
@@ -854,8 +854,11 @@ async def test_proxy_cookies_and_ambient_auth_are_not_used(
     )
 
 
-@pytest.mark.parametrize("token", [None, "", "bad\nheader", "ä", "x" * 8193])
-def test_invalid_credentials_never_create_a_session(clock, token):
+@pytest.mark.parametrize(
+    "token",
+    [None, "", "bad\nheader", "ä", pytest.param("x" * 8193, id="oversized")],
+)
+def test_invalid_access_data_never_create_a_session(clock, token):
     binding = CertificateBinding(CONTEXT, PortRole.RESOURCES, b"a" * 32)
     with pytest.raises(ValueError, match="invalid_local_token"):
         client(binding, clock, token=token)
@@ -1032,7 +1035,7 @@ async def test_reads_after_the_first_need_one_tls_connection_each(
         assert len(seen) == 3 and len(connections) == 4
 
 
-async def test_changed_certificate_without_inspection_sends_no_token(
+async def test_changed_certificate_without_inspection_sends_no_key(
     gateways, clock, connections
 ):
     server, seen, _, binding = await gateways(success)

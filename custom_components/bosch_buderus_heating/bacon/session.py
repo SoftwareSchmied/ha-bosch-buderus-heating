@@ -22,7 +22,17 @@ import aiomqtt
 from ..cloud_hold import GRACE_MAX_SECONDS, CloudHold
 from ..pointt.transport import MAX_TRACE_STEPS
 from ..write_trace import KIND_COMMAND, KIND_SETTING, WriteTraces
-from . import availability_report, dhw, dry, history, purifier, rac, softener
+from . import (
+    availability_report,
+    dhw,
+    dry,
+    history,
+    info,
+    purifier,
+    rac,
+    schedule,
+    softener,
+)
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
 from .models import (
@@ -589,6 +599,8 @@ class BaconAccount:
                         if not last_sync or await self._resync_membership():
                             for serial in sorted(self._claimed):
                                 await self._publish(serial, "shadows/state/get", b"")
+                                if schedule.offered(self.devices[serial]):
+                                    await self._publish(serial, schedule.GET, b"")
                         last_sync = now
                     if not last_live or now - last_live >= LIVE_REPORT_INTERVAL:
                         last_live = now
@@ -780,6 +792,8 @@ class BaconAccount:
                 device.sensor_generation = self.generation
             if device.metadata_generation == previous:
                 device.metadata_generation = self.generation
+            if device.schedule_generation == previous:
+                device.schedule_generation = self.generation
 
     def _set_membership(self, offered: tuple[str, ...]) -> None:
         self._claimed = set(offered).intersection(self.selected)
@@ -787,6 +801,7 @@ class BaconAccount:
             if serial not in self._claimed:
                 device.generation = device.state_generation = 0
                 device.sensor_generation = device.metadata_generation = 0
+                device.schedule_generation = 0
                 device.online = None
         self._notify()
 
@@ -827,6 +842,18 @@ class BaconAccount:
                 reader.set_exception(BaconError("request_rejected"))
             self._notify(serial)
             return
+        if suffix in schedule.TOPICS:
+            # L-35: the schedule configuration; never a sign of life.
+            if retained:
+                return
+            config = schedule.configuration(object_payload(payload))
+            if config is None:
+                raise BaconError("invalid_schedule")
+            if suffix.startswith(schedule.UPDATE) and device.schedule is not None:
+                config = {**device.schedule, **config}
+            device.schedule, device.schedule_generation = config, self.generation
+            self._notify(serial)
+            return
         if suffix not in {
             "topics/info",
             "topics/meta",
@@ -837,60 +864,7 @@ class BaconAccount:
             return
         data = object_payload(payload)
         if suffix == "topics/info":
-            stamp, online = data.get("timestamp"), data.get("online")
-            if type(stamp) is not int or stamp < 0 or type(online) is not bool:
-                raise BaconError("invalid_information")
-            # A reconnect is our own connection event, not device silence: the
-            # redelivered information returns the device to this connection.
-            # Its online state is all the availability needs.
-            device.generation = self.generation
-            self._device_confirmed()
-            # A re-added device or regained membership starts without an online
-            # state; the redelivered information with the same timestamp may set
-            # it once. It never counts as a sign of life.
-            repeated = stamp == device.info_timestamp and device.online is None
-            if stamp <= device.info_timestamp and not repeated:
-                return
-            device.info_timestamp = stamp
-            # The information timestamp's unit is not established. Use it only
-            # for ordering; a retained message cannot prove a live connection.
-            device.online = online
-            # Preserve only presence, not private/unknown error codes or text.
-            # Missing or retained information cannot clear a reported error.
-            # X80: the stored information is the last one the unit sent, so
-            # after a restart it gives the fault state at once: an error object
-            # is a fault and an explicit null is none, unless a fault is known.
-            device.error_present = (
-                None
-                if "error" not in data
-                else (device.error_present is True if retained else False)
-                if data["error"] is None
-                else True
-                if isinstance(data["error"], dict)
-                else None
-            )
-            if not retained and not repeated:
-                device.info_received_at = monotonic()
-                self._alive(device)
-            appliance = data.get("appliance")
-            model = appliance.get("type") if isinstance(appliance, dict) else None
-            # C53: information without a usable type keeps the known model.
-            if isinstance(model, str) and 0 < len(model) <= 80:
-                if device.model is not None and model != device.model:
-                    # Never combine a replacement model with its predecessor's data.
-                    device.state = None
-                    device.sensor = {}
-                    device.metadata = {}
-                    device.sensor_fields_received_at.clear()
-                    device.state_fields_received_at.clear()
-                    device.state_fields_version.clear()
-                    device.state_fields_pushed.clear()
-                    device.state_snapshot_version = -1
-                    device.sensor_timestamp = -1
-                    device.state_generation = 0
-                    device.sensor_generation = device.metadata_generation = 0
-                    self._refresh.add(serial)
-                device.model = model
+            self._ingest_information(device, serial, data, retained=retained)
         elif suffix == "topics/meta":
             device.metadata = data
             # Retained capability metadata is valid for this subscription.
@@ -937,6 +911,71 @@ class BaconAccount:
                     reader.set_result(current)
         device.received_at = monotonic()
         self._notify(serial)
+
+    def _ingest_information(
+        self, device: Device, serial: str, data: dict[str, Any], *, retained: bool
+    ) -> None:
+        """S-41: each field of the information is read on its own (``info``)."""
+        raw_stamp, online = data.get("timestamp"), data.get("online")
+        stamp = raw_stamp if type(raw_stamp) is int and raw_stamp >= 0 else None
+        # A reconnect is our own connection event, not device silence: the
+        # redelivered information returns the device to this connection.
+        # Its online state is all the availability needs.
+        device.generation = self.generation
+        self._device_confirmed()
+        # A re-added device or regained membership starts without an online
+        # state; the redelivered information with the same timestamp may set
+        # it once. It never counts as a sign of life.
+        repeated = (
+            stamp is not None
+            and stamp == device.info_timestamp
+            and device.online is None
+        )
+        if stamp is not None:
+            if stamp <= device.info_timestamp and not repeated:
+                return
+            # The information timestamp's unit is not established. Use it only
+            # for ordering; a retained message cannot prove a live connection.
+            device.info_timestamp = stamp
+        # Without a usable online state the known one stays.
+        if type(online) is bool:
+            device.online = online
+        appliance = data.get("appliance")
+        model = appliance.get("type") if isinstance(appliance, dict) else None
+        # C53: information without a usable type keeps the known model.
+        if isinstance(model, str) and 0 < len(model) <= 80:
+            if device.model is not None and model != device.model:
+                # Never combine a replacement model with its predecessor's data.
+                device.state = None
+                device.sensor = {}
+                device.metadata = {}
+                device.sensor_fields_received_at.clear()
+                device.state_fields_received_at.clear()
+                device.state_fields_version.clear()
+                device.state_fields_pushed.clear()
+                device.state_snapshot_version = -1
+                device.sensor_timestamp = -1
+                device.state_generation = 0
+                device.sensor_generation = device.metadata_generation = 0
+                device.schedule, device.schedule_generation = None, 0
+                for attribute in info.DETAILS:
+                    setattr(device, attribute, None)
+                self._refresh.add(serial)
+            device.model = model
+        for attribute, value in info.details(data).items():
+            setattr(device, attribute, value)
+        # F-06: the fault of ``errorInfo``, with its codes and class. X80: the
+        # stored information is the last one the unit sent, so after a restart
+        # it gives the fault state at once; there a missing or null fault never
+        # clears a fault that is already known, only a live message does. A
+        # malformed fault field leaves the fault unknown.
+        present, fault = info.fault(data)
+        if present is False and retained and device.error_present is True:
+            present, fault = True, device.fault
+        device.error_present, device.fault = present, fault
+        if not retained and not repeated:
+            device.info_received_at = monotonic()
+            self._alive(device)
 
     def _alive(self, device: Device) -> None:
         """Record a device-originated, non-retained message on any channel."""

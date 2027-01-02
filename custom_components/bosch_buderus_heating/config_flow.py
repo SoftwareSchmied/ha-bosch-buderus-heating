@@ -6,7 +6,7 @@ import hashlib
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -41,6 +41,9 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .access_guide_flow import AccessGuideSteps, access_guide_entry
+from .access_steps import AccessSteps
+from .access_types import access_type, offered_cloud_kinds
 from .auth_lifecycle import clear_answer_lost_issue, entry_auth
 from .bacon import flow as bacon_flow
 from .bacon.models import CONF_BACON_ACCOUNT, CONF_BACON_IDS, BaconError
@@ -56,7 +59,7 @@ from .cloud_configuration import (
 from .cloud_options_flow import CloudOptionsFlow
 from .component_devices import offered as component_devices_offered
 from .component_devices_flow import ComponentDevicesOptionsFlow
-from .configuration import CLOUD_KIND, ConfigurationError, load_configuration
+from .configuration import ConfigurationError, load_configuration
 from .configuration_access import CredentialContext, EntryConfiguration
 from .configuration_management import (
     ConfigurationManagement,
@@ -87,6 +90,7 @@ from .entry_reloads import REAUTH as RELOAD_REAUTH
 from .entry_reloads import note_cause
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
+    HOLIDAYS,
     notification_gateways,
     pointt_coordinators,
     without_cloud_account,
@@ -140,9 +144,10 @@ from .icom_profile import is_icom_gateway
 from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots, is_icom_slot
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
-from .local_token_flow import LocalTokenFlow
+from .local_key_flow import LocalTokenFlow
 from .markdown_text import markdown_literal
 from .name_match import same_name
+from .new_entry_flow import CheckedNewEntryFlow
 from .notifications import (
     gateway_notification_key,
     installation_name,
@@ -150,6 +155,7 @@ from .notifications import (
     notification_includes_notices,
     notification_policy,
 )
+from .open_web_api_flow import OpenWebApiSetupSteps
 from .options_navigation import BACK, BACK_CHOICE, NAVIGATION
 from .pointt import (
     AuthenticationError,
@@ -173,6 +179,7 @@ from .recordings_flow import RecordingsOptionsFlow
 from .rrc import GATEWAY_DEVICE_TYPE
 from .rrc_devices import CONTROLLER_TYPE, TYPE_LABELS
 from .rrc_flow import RrcScheduleOptionsFlow
+from .rrc_installer_flow import RrcInstallerOptionsFlow
 from .runtime import BoschBuderusRuntimeData
 from .switch_program_flow import SwitchProgramOptionsFlow
 from .wallbox_flow import WallboxOptionsFlow, wallboxes_of
@@ -240,7 +247,14 @@ _CONFIG_NEXT_STEPS = frozenset(
 
 
 class BoschBuderusConfigFlow(
-    LocalSetupFlow, CloudAuthorizationFlow, ConfigFlow, domain=DOMAIN
+    CheckedNewEntryFlow,
+    AccessGuideSteps,
+    OpenWebApiSetupSteps,
+    AccessSteps[ConfigFlowResult],
+    LocalSetupFlow,
+    CloudAuthorizationFlow,
+    ConfigFlow,
+    domain=DOMAIN,
 ):
     """Configure a PointT account and its gateways."""
 
@@ -289,9 +303,12 @@ class BoschBuderusConfigFlow(
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose the accesses: cloud, cloud and local, or local only."""
+        """Choose the accesses: cloud, cloud and local, or local only (or ask
+        the guide, while it is shown)."""
+        self.first_page_again()
         return self.async_show_menu(
-            step_id="user", menu_options=["cloud", "cloud_local", "local_only"]
+            step_id="user",
+            menu_options=["cloud", "cloud_local", "local_only", *access_guide_entry()],
         )
 
     async def async_step_cloud_local(
@@ -493,7 +510,10 @@ class BoschBuderusConfigFlow(
     async def async_step_cloud(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Select the application brand."""
+        """Select the application brand (the Open Web API asks first how to
+        sign in, while it is offered)."""
+        if (kind := await self.cloud_kind_first(user_input)) is not None:
+            return kind
         try:
             claim_cloud_setup(
                 self.hass, self.flow_id, cast(dict[str, Any], self.context)
@@ -508,6 +528,7 @@ class BoschBuderusConfigFlow(
             self._brand = Brand(user_input[CONF_BRAND])
             # P13.2: a first setup runs before the integration started.
             await async_setup_sign_in_sketches(self.hass)
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
         return self.async_show_form(step_id="cloud", data_schema=BRAND_SCHEMA)
 
@@ -515,14 +536,23 @@ class BoschBuderusConfigFlow(
         """Start reauthentication for an existing entry."""
         self._reauth_entry = self._get_reauth_entry()
         connection_id = self.context.get("connection_id")
+        # An entry before version 4 has only its app account.
+        step: Callable[[], Awaitable[ConfigFlowResult]] = self.async_step_reauth_confirm
+        branded = True
         if self._reauth_entry.version == 4:
             if not isinstance(connection_id, str):
                 return self.async_abort(reason="connection_required")
             try:
                 management = ConfigurationManagement(self.hass, self._reauth_entry)
                 self._managed_edit = management.edit(connection_id)
-                if management.current().connections[connection_id].kind != CLOUD_KIND:
+                kind = management.current().connections[connection_id].kind
+                found = self.access_step(kind, "reauth")
+                if found is None:
                     return self.async_abort(reason="connection_settings_required")
+                step = found
+                # Only a kind stored with a brand has one (not a key).
+                access = access_type(kind)
+                branded = access is not None and bool(access.brands)
             except ConfigurationError:
                 return self.async_abort(reason="configuration_changed")
         configuration = EntryConfiguration(
@@ -531,14 +561,16 @@ class BoschBuderusConfigFlow(
         )
         if self._managed_edit is None:
             self._configuration_context = configuration.dialog_context()
-        self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
-        return await self.async_step_reauth_confirm()
+        if branded:
+            self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
+        return await step()
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Confirm that the user wants to sign in again."""
         if user_input is not None:
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
         return self.async_show_form(step_id="reauth_confirm")
 
@@ -554,7 +586,13 @@ class BoschBuderusConfigFlow(
             # older format, and Home Assistant starts a reconfigure flow for
             # it without checking that. That path below therefore stays.
             if self._reconfigure_entry.version == 4:
-                return self.async_abort(reason="connection_settings_required")
+                # OA-UX2 (Plan 6.5, Prio 2): with a choice of clouds the text
+                # names the entries of the access menu.
+                return self.async_abort(
+                    reason="reconfigure_access_menu"
+                    if len(offered_cloud_kinds()) > 1
+                    else "connection_settings_required"
+                )
             configuration = EntryConfiguration(self._reconfigure_entry)
             self._configuration_context = configuration.dialog_context()
             self._brand = Brand(configuration.cloud_data()[CONF_BRAND])
@@ -581,6 +619,7 @@ class BoschBuderusConfigFlow(
         self._pending_polling_profile = PollingProfile(user_input[CONF_POLLING_PROFILE])
         if brand is not self._brand:
             self._brand = brand
+            await self._async_prepare_sign_in()  # L-49
             return self._start_authorization()
 
         return self._finish_reconfigure(selected)
@@ -631,6 +670,7 @@ class BoschBuderusConfigFlow(
         if self._auth_retry_at > monotonic():
             return self._show_auth_wait()
         self._auth_retry_at = 0.0
+        await self._async_prepare_sign_in()  # L-49
         return self._start_authorization()
 
     async def async_step_retry(
@@ -1199,6 +1239,7 @@ class BoschBuderusOptionsFlow(
     LocalSetupFlow,
     ControlsOptionsFlow,
     RrcScheduleOptionsFlow,
+    RrcInstallerOptionsFlow,
     SwitchProgramOptionsFlow,
     RecordingsOptionsFlow,
     ComponentDevicesOptionsFlow,
@@ -1301,6 +1342,8 @@ class BoschBuderusOptionsFlow(
                     or self._rrc_admin_choices()
                     else []
                 ),
+                # R-11, L-18: the confirmed installer settings.
+                *(["rrc_installer"] if self._rrc_installer_choices() else []),
                 *(
                     ["recordings"]
                     if managers_of(self.hass, self._entry.entry_id)
@@ -1613,7 +1656,7 @@ class BoschBuderusOptionsFlow(
 
     def _holiday_mode_choices(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
         """WDDW2 provides one mode and cannot supply calendar placeholders."""
-        coordinators = pointt_coordinators(self._entry)
+        coordinators = pointt_coordinators(self._entry, HOLIDAYS)
         if coordinators is None:
             return {}
         choices = {}
@@ -1926,12 +1969,10 @@ class BoschBuderusOptionsFlow(
                         current.thermal_disinfection,
                         choice.configuration.thermal_disinfection_modes,
                     ),
-                    fix_temperature=float(
-                        user_input.get(
-                            CONF_HOLIDAY_FIX_TEMPERATURE, current.fix_temperature
-                        )
-                    )
+                    fix_temperature=float(entered)
                     if fixed
+                    and (entered := user_input.get(CONF_HOLIDAY_FIX_TEMPERATURE))
+                    is not None
                     else current.fix_temperature,
                 )
                 holiday_id = holiday_period_id(choice.period)
@@ -2038,7 +2079,7 @@ class BoschBuderusOptionsFlow(
         )
 
     def _holiday_choices(self) -> dict[str, _HolidayChoice] | None:
-        coordinators = pointt_coordinators(self._entry)
+        coordinators = pointt_coordinators(self._entry, HOLIDAYS)
         if coordinators is None:
             return None
         choices: dict[str, _HolidayChoice] = {}
@@ -2127,7 +2168,7 @@ class BoschBuderusOptionsFlow(
     def _holiday_capacities(self) -> dict[str, HolidayCapacity]:
         """P08.1/P08.8: per gateway that creates holidays, how many it stores."""
         capacities: dict[str, HolidayCapacity] = {}
-        for coordinator in pointt_coordinators(self._entry) or ():
+        for coordinator in pointt_coordinators(self._entry, HOLIDAYS) or ():
             snapshots = {
                 path: snapshot
                 for path, snapshot in (coordinator.data or {}).items()
@@ -2285,13 +2326,19 @@ class BoschBuderusOptionsFlow(
         ):
             temperature_default = (
                 current.fix_temperature
-                if configuration.fix_temperature_min
+                if current.fix_temperature is not None
+                and configuration.fix_temperature_min
                 <= current.fix_temperature
                 <= configuration.fix_temperature_max
                 else vol.UNDEFINED
             )
+            # S-36: a holiday read without a fixed temperature keeps none
+            # unless one is entered.
+            temperature_key = (
+                vol.Optional if current.fix_temperature is None else vol.Required
+            )
             fields[
-                vol.Required(
+                temperature_key(
                     CONF_HOLIDAY_FIX_TEMPERATURE,
                     default=temperature_default,
                 )

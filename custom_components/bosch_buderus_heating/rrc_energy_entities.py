@@ -59,6 +59,8 @@ from .rrc_contract_energy import (
     CURRENCY,
     CURRENCY_POLICY,
     DAY_AVERAGE,
+    EXPORT_COEFFICIENT,
+    EXPORT_STATUS,
     MONTH_AVERAGE,
     NIGHT_ENABLE,
     NIGHT_ENABLE_POLICY,
@@ -75,7 +77,9 @@ from .rrc_platforms import Tracker
 from .write_policies import ControlContext, EnumWritePolicy, NumberWritePolicy
 from .writes import assess_control
 
-type SensorKind = Literal["energy", "percent", "currency"]
+type SensorKind = Literal["energy", "percent", "currency", "text", "number"]
+# The longest text shown of a status (R-13).
+_MAX_TEXT: Final = 32
 
 # The energy units of the electricity values, in any case; none means kWh.
 _ENERGY_UNITS: Final[Mapping[str, str]] = MappingProxyType(
@@ -161,6 +165,26 @@ SENSORS: Final[tuple[EnergySensorDescription, ...]] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
+    # R-13: the EcoDesign export status as reported and its coefficient, a
+    # plain number without a guessed unit or class; read only, disabled.
+    EnergySensorDescription(
+        key=f"{_key(EXPORT_STATUS)}:sensor",
+        translation_key="rrc_energy_export_status",
+        resource_path=EXPORT_STATUS,
+        kind="text",
+        icon=rrc_contracts.icon(EXPORT_STATUS),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
+    EnergySensorDescription(
+        key=f"{_key(EXPORT_COEFFICIENT)}:sensor",
+        translation_key="rrc_energy_export_coefficient",
+        resource_path=EXPORT_COEFFICIENT,
+        kind="number",
+        icon=rrc_contracts.icon(EXPORT_COEFFICIENT),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
 )
 
 
@@ -172,6 +196,11 @@ def sensor_value(
         return None
     if description.kind == "currency":
         return decode_currency(resource.value)
+    if description.kind == "text":
+        value = resource.value
+        if not isinstance(value, str) or not value.strip().isprintable():
+            return None
+        return value.strip()[:_MAX_TEXT] or None
     number = _number(resource.value)
     if number is None or (description.kind == "energy" and not energy_unit(resource)):
         return None

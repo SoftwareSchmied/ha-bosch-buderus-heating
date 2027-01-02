@@ -1,0 +1,1343 @@
+# Contract facts of k40-local (v16.00.01), extracted from the
+# pinned specification (PIN.json, NOTICE); descriptions and examples removed.
+openapi: 3.0.0
+info:
+  title: K 40 RF | MX400 Open Local API
+  version: v16.00.01
+servers:
+- url: https://{gatewayAddress}:9443
+  variables:
+    gatewayAddress:
+      default: gateway.local
+x-rate-limits: []
+error_codes:
+  get:
+  - 401
+  - 403
+  - 404
+paths:
+  "/devices": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/devices/{deviceId}": {get: {headers: [], params: [DeviceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/devices/inclusionTime": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/devices/inclusionWhitelist": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/InclusionWhitelist'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/rhc": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/devices/rhc/assignedTo": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {properties: {value: {enum: [unassigned, hc1, hc2, hc3, hc4], type: string}}, type: object}]}, status: 200}}
+  "/devices/uhc": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/devices/uhc/assignedTo": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {properties: {value: {enum: [unassigned, hc1, hc2, hc3, hc4], type: string}}, type: object}]}, status: 200}}
+  "/dhwCircuits": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/dataProcessing": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/eth": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/eth/ip": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/tzInfo": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/update": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/wifi": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/wifi/ip": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/gateway/brand": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/dataProcessing/progress": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/dataProcessing/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [in_progress, completed], type: string}}, type: object}]}, status: 200}}
+  "/gateway/eth/ip/ipv4": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/eth/mac": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/internetTimeStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/tzInfo/timeZone": {get: {headers: [], schema: {$ref: '#/components/schemas/TimezoneStringValue'}, status: 200}}
+  "/gateway/update/status": {get: {headers: [], schema: {oneOf: [{allOf: [{$ref: '#/components/schemas/BaseResource'}, {$ref: '#/components/schemas/UpdateStatus'}]}, {allOf: [{$ref: '#/components/schemas/BaseResource'}, {$ref: '#/components/schemas/UpdateStatusStringValue'}]}]}, status: 200}}
+  "/gateway/update/report": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BaseResource'}, {$ref: '#/components/schemas/UpdateReport'}]}, status: 200}}
+  "/gateway/versionFirmware": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/versionHardware": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/apList": {get: {headers: [], params: [{in: query, name: refresh, schema: {type: boolean}}], schema: {allOf: [{$ref: '#/components/schemas/ApList'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/hotspotRemainingTime": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/ip/ipv4": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/mac": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/pairingStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/WifiPairingStatus'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/gateway/wifi/ssid": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ApList'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/openWindowDetection": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/additionalHeater": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/additionalHeater/primary": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/compressor": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/dhw": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/eHeater": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/emon": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs/input1": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs/input2": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs/input3": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs/input4": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/externalInputs/status": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/fallbackOperation": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/hs1/brineCircuit": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/hs1/safetyBoard": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/hs2/emon": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/hybrid": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/sensors": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/smartFunction": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/Source": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/Source/eHeater": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/workingTime": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/{heatSourceId}": {get: {headers: [], params: [HeatSourceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant": {get: {headers: [], params: [HeatSourceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/heatSources/actualHeatDemand": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ArrayData'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/actualModulation": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/actualSupplyTemperature": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/compressor/powerElecActual": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/currentSupplySetpoint": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/dhw/cylinderTemperature": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/additionalHeater/flowTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/additionalHeater/primary/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/eHeater/powerElecActual": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/eHeater/powerElecActualLowResolution": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emon/chConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emon/coolingConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emon/dhwConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emon/poolConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emon/totalConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/emStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {allowedValues: {items: {enum: [notConnected, inactive, activeCh, activeDhw], type: string}, type: array}, value: {enum: [notConnected, inactive, activeCh, activeDhw]}}, type: object}]}, status: 200}}
+  "/heatSources/externalInputs/input1/state": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/externalInputs/input2/state": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/externalInputs/input3/state": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/externalInputs/input4/state": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/externalInputs/status/coolingBlock": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/fallbackOperation/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/flameStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/numberOfRefrigerantCircuitsOnline": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/hybrid/activeHeatSource": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/numberOfStarts": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/pvContactState": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/returnTemperature": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/sensors/evaporatorTemp_tl1": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/sensors/evaporatorTemp_tl2": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/smartFunction/active": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ReadableResource'}, {$ref: '#/components/schemas/BinaryStringValue'}]}, status: 200}}
+  "/heatSources/Source/eHeater/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/systemPressure": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/workingTime/totalSystem": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/dhw/cylinderUpperTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/notifications": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ErrorList'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/pool": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/pool/currentTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/recordings": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/dhwCircuits": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/dhwCircuits/{dhwCircuitId}": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [DhwCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatingCircuits": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatingCircuits/{heatingCircuitId}": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [HeatingCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/ch": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/cooling": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/dhw": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/pool": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/total": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/emon/ventilation": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/hs2/emon/ch": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/hs2/emon/dhw": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/total": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/system": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/system/sensors": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/system/sensors/temperatures": {get: {errors: [400, 401, 403, 404, 500], headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/recordings/heatSources/actualSupplyTemperature": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/burner": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/eheater": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/electricity": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ch/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/cooling/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/cooling/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/cooling/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/cooling/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/burner": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/eheater": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/electricity": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/dhw/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/pool/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/pool/eheater": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/pool/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/pool/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/pool/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/burner": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/eheater": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/electricity": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/solar": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/total/ventilation": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/emon/ventilation/heatRecovered": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/system/sensors/temperatures/outdoor_t1": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/solarCircuits": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/solarCircuits/{solarCircuitId}": {get: {headers: [], params: [SolarCircuitIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/signals": {get: {errors: [401, 403, 404, 500], headers: [], schema: {allOf: [{$ref: '#/components/schemas/RefEnum'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/signals/{signalId}": {get: {errors: [400, 401, 403, 404], headers: [], params: [SignalIdParameter], schema: {$ref: '#/components/schemas/SignalValue'}, status: 200}}
+  "/system": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/iSRC": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/affectedDomain": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/dhwReduceTempOnAlarm": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/additionalHeaterBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/appliancePowerBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/appliancePowerLimit": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/coolingBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/dhwBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/heatingBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/externalInputs/pv": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/highSourceTempStopCooling": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/highSourceTempStopHeating": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/lowSourceTempStopCooling": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/lowSourceTempStopHeating": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/maintenanceMode": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/powerElecDesired": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/powerElecLimitation": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/powerGuard": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/silentMode": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerConstraints/userAdditionalHeaterBlock": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerGuard": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/sensors": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/sensors/temperatures": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/update": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/variableTariff": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/variableTariff/ch": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/variableTariff/dhw": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/basicInfo": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/SystemBasicInfo'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/bus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/type": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [unknown, heatpump_cascade, heatpump_single, eHybrid, hybman, hybridBoiler, boiler]}}, type: object}]}, status: 200}}
+  "/system/iSRC/installationStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/iSRC/supportStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/additionalHeaterCh": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/additionalHeaterDhwTank": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/additionalHeaterPrimaryCircuit": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/ch": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/cooling": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/dhw": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/pool": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/affectedDomain/refrigerantCircuit": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/dhwReduceTempOnAlarm/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/additionalHeaterBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/appliancePowerBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/appliancePowerLimit/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/coolingBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/dhwBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/heatingBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/externalInputs/pv/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/highSourceTempStopCooling/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/highSourceTempStopHeating/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/lowSourceTempStopCooling/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/lowSourceTempStopHeating/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/maintenanceMode/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/powerElecDesired/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/powerElecLimitation/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/powerGuard/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/silentMode/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerConstraints/userAdditionalHeaterBlock/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerGuard/active": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/powerLimitation": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/system/powerLimitation/active": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/sensors/temperatures/outdoor_t1": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/update/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BaseResource'}, {$ref: '#/components/schemas/UpdateStatus'}]}, status: 200}}
+  "/system/update/report": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BaseResource'}, {$ref: '#/components/schemas/UpdateReport'}]}, status: 200}}
+  "/system/variableTariff/ch/currentSetpoint": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/variableTariff/ch/highPriceDelta": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/system/variableTariff/ch/lowPriceDelta": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/system/variableTariff/ch/midPriceSetpoint": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/system/variableTariff/ch/optimization": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: ['off', 'on']}}, type: object}]}, status: 200}}
+  "/system/variableTariff/ch/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/variableTariff/currentPriceCatagorization": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/variableTariff/dhw/currentOpmode": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [low, high, eco]}}, type: object}]}, status: 200}}
+  "/system/variableTariff/dhw/highPriceEnable": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: ['yes', 'no']}}, type: object}]}, status: 200}}
+  "/system/variableTariff/dhw/lowPriceEnable": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: ['yes', 'no']}}, type: object}]}, status: 200}}
+  "/system/variableTariff/dhw/optimization": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: ['off', 'on']}}, type: object}]}, status: 200}}
+  "/system/variableTariff/dhw/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/variableTariff/supportStatus": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ArrayData'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/system/variableTariff/tariffId": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/ventilation": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/ventilation/{ventilationZoneId}": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/ventilation/{ventilationZoneId}/filter": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/ventilation/{ventilationZoneId}/summerBypass": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/zones": {get: {headers: [], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/zones/configuration": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/ConfigData'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/zones/{zoneId}": {get: {headers: [], params: [ZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/devices/{deviceId}/actualHumidity": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/actuatorModulation": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/actuatorPower": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/assignedHC": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/battery": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/currentRoomSetpoint": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/errors": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/DeviceErrors'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/name": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/operationMode": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [auto, manual, party], type: string}}, type: object}]}, status: 200}}
+  "/devices/{deviceId}/rfConnectionStatus": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [OFFLINE, ONLINE], type: string}}, type: object}]}, status: 200}}
+  "/devices/{deviceId}/rfErrorCause": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [INVALID_CONFIGURATION, MAX_DEVICES_REACHED, NO_ERROR, PAIRING_TIMEOUT], type: string}}, type: object}]}, status: 200}}
+  "/devices/{deviceId}/rfPairedStatus": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [NOT_PAIRED, IN_PAIRING, PAIRED, EXCLUDED], type: string}}, type: object}]}, status: 200}}
+  "/devices/{deviceId}/rfTimeofConnectionLost": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/roomtemperature": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/sgtin": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/signal": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/signalIcon": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/type": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/versionFirmware": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/devices/{deviceId}/zoneId": {get: {headers: [], params: [DeviceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/currentFriwaSupplyTemperature": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/friwaPrimaryPumpModulation": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/actualTemp": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/chargeRemainingTime": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/currentSetpoint": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/currentTemperatureLevel": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/outTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/overallStatus": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [dhw_enabled, dhw_disabled, floor_drying, td, extra, away, holiday, manual_on_high, manual_on_low, manual_on_eco, manual_off, auto]}}, type: object}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/tdrunningStatus": {get: {headers: [], params: [DhwCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/BinaryStringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/dhwCircuits/{dhwCircuitId}/volumeFlow": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/actualHumidity": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/boostRemainingTime": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/currentRoomSetpoint": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/currentSuWiMode": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [forced, 'off', cooling]}}, type: object}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/maxFlowTemp": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/mixerPosition": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/openWindowDetection/status": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [closed, opened]}}, type: object}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/overallStatus": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {value: {enum: [ch_enabled, ch_disabled, emergency_mode, floor_drying, summer_idle, boost, away, holiday, cooling_manual_on, cooling_manual_off, heating_manual_on, heating_manual_off, heating_auto]}}, type: object}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/pumpStatus": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatingCircuits/{heatingCircuitId}/roomtemperature": {get: {headers: [], params: [HeatingCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/numberOfStarts": {get: {headers: [], params: [numberOfStarts], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/oduFanSpeed": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/pumpVolumeFlow": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/hs1/refrigerant/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {allowedValues: {items: {enum: ['off', heating, cooling, dhw, pool, pool_heat, defrost, alarm, idle, startup, passive_defrost, shutoff, test_mode], type: string}, type: array}, value: {enum: ['off', heating, cooling, dhw, pool, pool_heat, defrost, alarm, idle, startup, passive_defrost, shutoff, test_mode]}}, type: object}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/status": {get: {headers: [], params: [RefrigerantStatusHeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}, {properties: {allowedValues: {items: {enum: [idle, startup, heating, cooling, defrost, passive_defrost, shutoff, alarm, test_mode], type: string}, type: array}, value: {enum: [idle, startup, heating, cooling, defrost, passive_defrost, shutoff, alarm, test_mode]}}, type: object}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/compressorElecPowerActual": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/compressorTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/heatCarrierPumpSpeed": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/liquidPipeCoolingTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/liquidPipeHeatingTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/lowPressureTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/highPressureTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/hotGasTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/suctionGasTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/returnFlowTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/refrigerant/compressorActualSpeed": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/supplyFlowCondenserTemp": {get: {headers: [], params: [HeatSourceIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/workingTime": {get: {headers: [], params: [workingTime], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/safetyBoard/status": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/brineCircuit/collectorInflowTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/brineCircuit/collectorOutflowTemp": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/brineCircuit/pressure": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/brineCircuit/pumpSpeed": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/brineCircuit/volumeFlow": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/IntegerValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/heatPumpType": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/emon/chConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/emon/dhwConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/heatSources/{heatSourceId}/emon/totalConsumption": {get: {headers: [], schema: {allOf: [{$ref: '#/components/schemas/EmonValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/recordings/dhwCircuits/{dhwCircuitId}/actualTemp": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [DhwCircuitIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatingCircuits/{heatingCircuitId}/roomtemperature": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [HeatingCircuitIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/ch/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/ch/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/ch/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/ch/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/dhw/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/dhw/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/dhw/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/dhw/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/total/compressor": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/total/numberOfStarts": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/total/outputProduced": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/recordings/heatSources/{heatSourceId}/emon/total/workingTime": {get: {errors: [400, 401, 403, 404, 500], headers: [], params: [RecordingHeatSourceIdParameter, RecordingSampleRate, RecordingStartDate, RecordingEndDate], schema: {$ref: '#/components/schemas/yRecordingExtended'}, status: 200}}
+  "/solarCircuits/{solarCircuitId}/collectorTemperature": {get: {headers: [], params: [SolarCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/solarCircuits/{solarCircuitId}/dhwTankBottomTemperature": {get: {headers: [], params: [SolarCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/solarCircuits/{solarCircuitId}/pumpModulation": {get: {headers: [], params: [SolarCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/solarCircuits/{solarCircuitId}/solarYield": {get: {headers: [], params: [SolarCircuitIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/applianceRunTime": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/elAuxHeaterPower": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/electricalAuxHeaterPower": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/exhaustFanLevel": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/ReadableResource'}, {$ref: '#/components/schemas/VentilationExhaustFanLevelValues'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/exhaustFanPower": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/exhaustFanSpeed": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/filter/remainingTime": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/maxIndoorAirQuality": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/maxRelativeHumidity": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/exhaustTemp": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/externalAirQuality": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/externalHumidity": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/extractTemp": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/internalAirQuality": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/internalHumidity": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/outdoorTemp": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/supplyFanRotation": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/sensors/supplyTemp": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/summerBypass/flapPower": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/ventilation/{ventilationZoneId}/supplyFanPower": {get: {headers: [], params: [VentilationZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/zones/{zoneId}/averageActualHumidity": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/zones/{zoneId}/averageCurrentTemperature": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/zones/{zoneId}/childLock": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: [inactive, active]}}, type: object}]}, status: 200}}
+  "/zones/{zoneId}/cooling": {get: {headers: [], params: [ZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/zones/{zoneId}/cooling/manualRoomSetpoint": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/zones/{zoneId}/cooling/temporaryRoomSetpoint": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/zones/{zoneId}/cooling/operationMode": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: [auto, manual, 'off']}}, type: object}]}, status: 200}}
+  "/zones/{zoneId}/currentRoomSetpoint": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/ReadableResource'}]}, status: 200}}
+  "/zones/{zoneId}/heating": {get: {headers: [], params: [ZoneIdParameter], schema: {$ref: '#/components/schemas/RefEnum'}, status: 200}}
+  "/zones/{zoneId}/heating/manualRoomSetpoint": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/zones/{zoneId}/heating/operationMode": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}, {properties: {value: {enum: [auto, manual, 'off']}}, type: object}]}, status: 200}}
+  "/zones/{zoneId}/heating/temporaryRoomSetpoint": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/FloatValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/zones/{zoneId}/icon": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/StringValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+  "/zones/{zoneId}/name": {get: {headers: [], params: [ZoneIdParameter], schema: {allOf: [{$ref: '#/components/schemas/CustomNameStringValue'}, {$ref: '#/components/schemas/WriteableResource'}]}, status: 200}}
+components:
+  parameters:
+    DeviceIdParameter:
+      in: path
+      name: deviceId
+      schema:
+        type: string
+        enum:
+        - device1
+        - device2
+        - device3
+        - device4
+        - device5
+        - device6
+        - device7
+        - device8
+        - device9
+        - device10
+        - device11
+        - device12
+        - device13
+        - device14
+        - device15
+        - device16
+        - device17
+        - device18
+        - device19
+        - device20
+        - device21
+        - device22
+        - device23
+        - device24
+        - device25
+        - device26
+        - device27
+        - device28
+        - device29
+        - device30
+        - device31
+        - device32
+      required: true
+    DhwCircuitIdParameter:
+      in: path
+      name: dhwCircuitId
+      schema:
+        type: string
+        enum:
+        - dhw1
+        - dhw2
+      required: true
+    HeatingCircuitIdParameter:
+      in: path
+      name: heatingCircuitId
+      schema:
+        type: string
+        enum:
+        - hc1
+        - hc2
+        - hc3
+        - hc4
+      required: true
+    HeatSourceIdParameter:
+      in: path
+      name: heatSourceId
+      schema:
+        type: string
+        enum:
+        - hs1
+        - hs2
+        - hs3
+        - hs4
+        - hs5
+        - hs6
+      required: true
+    RecordingHeatSourceIdParameter:
+      in: path
+      name: heatSourceId
+      schema:
+        type: string
+        enum:
+        - hs2
+        - hs3
+        - hs4
+        - hs5
+        - hs6
+      required: true
+    RecordingSampleRate:
+      in: query
+      name: sampleRate
+      required: true
+      schema:
+        $ref: '#/components/schemas/RecordingSampleRate'
+    RecordingStartDate:
+      in: query
+      name: startDate
+      required: false
+      schema:
+        $ref: '#/components/schemas/RecordingStartDate'
+    RecordingEndDate:
+      in: query
+      name: endDate
+      required: false
+      schema:
+        $ref: '#/components/schemas/RecordingEndDate'
+    SolarCircuitIdParameter:
+      in: path
+      name: solarCircuitId
+      required: true
+      schema:
+        type: string
+        enum:
+        - sc1
+    SignalIdParameter:
+      in: path
+      name: signalId
+      required: true
+      schema:
+        type: string
+    VentilationZoneIdParameter:
+      in: path
+      name: ventilationZoneId
+      schema:
+        type: string
+        enum:
+        - zone1
+      required: true
+    ZoneIdParameter:
+      in: path
+      name: zoneId
+      schema:
+        type: string
+        enum:
+        - zone1
+        - zone2
+        - zone3
+        - zone4
+        - zone5
+        - zone6
+        - zone7
+        - zone8
+        - zone9
+        - zone10
+        - zone11
+        - zone12
+        - zone13
+        - zone14
+        - zone15
+        - zone16
+      required: true
+    numberOfStarts:
+      in: path
+      name: heatSourceId
+      schema:
+        type: string
+        enum:
+        - hs1
+        - hs2
+        - hs3
+        - hs4
+        - hs5
+        - hs6
+      required: true
+    RefrigerantStatusHeatSourceIdParameter:
+      in: path
+      name: heatSourceId
+      schema:
+        type: string
+        enum:
+        - hs2
+        - hs3
+        - hs4
+        - hs5
+        - hs6
+      required: true
+    workingTime:
+      in: path
+      name: heatSourceId
+      schema:
+        type: string
+        enum:
+        - hs1
+        - hs2
+        - hs3
+        - hs4
+        - hs5
+        - hs6
+      required: true
+  schemas:
+    BaseResource:
+      type: object
+      required:
+      - id
+      - type
+      - writeable
+      properties:
+        id:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+        writeable:
+          type: integer
+          readOnly: true
+          enum:
+          - 0
+          - 1
+        recordable:
+          type: integer
+          readOnly: true
+          enum:
+          - 0
+          - 1
+    Reference:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - uri
+      properties:
+        id:
+          type: string
+          readOnly: true
+        uri:
+          type: string
+          readOnly: true
+    RefEnum:
+      type: object
+      required:
+      - id
+      - type
+      - references
+      properties:
+        id:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          readOnly: true
+          enum:
+          - refEnum
+        references:
+          type: array
+          readOnly: true
+          items:
+            $ref: '#/components/schemas/Reference'
+    StringValue:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - stringValue
+            readOnly: true
+          value:
+            type: string
+          allowedValues:
+            type: array
+            items:
+              type: string
+            readOnly: true
+    ReadableResource:
+      type: object
+      properties:
+        writeable:
+          type: integer
+          enum:
+          - 0
+    FloatValue:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - floatValue
+          value:
+            type: number
+            format: float
+          unitOfMeasure:
+            type: string
+            readOnly: true
+          minValue:
+            type: number
+            format: float
+            readOnly: true
+          maxValue:
+            type: number
+            format: float
+            readOnly: true
+          state:
+            type: array
+            readOnly: true
+            items:
+              type: object
+              additionalProperties:
+                type: number
+          stepSize:
+            type: number
+            format: float
+            readOnly: true
+          valueConfig:
+            type: array
+            readOnly: true
+            items:
+              required:
+              - referenceSensor
+              properties:
+                referenceSensor:
+                  type: string
+    WriteableResource:
+      type: object
+      properties:
+        writeable:
+          type: integer
+          enum:
+          - 1
+    InclusionWhitelist:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - inclusionWhitelist
+            readOnly: true
+          value:
+            type: array
+            items:
+              type: object
+              required:
+              - assignedHC
+              - actualDevices
+              - maxSupportedDevices
+              - sgtinPattern
+              properties:
+                assignedHC:
+                  type: string
+                actualDevices:
+                  type: integer
+                maxSupportedDevices:
+                  type: integer
+                sgtinPattern:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - type
+                    - pattern
+                    properties:
+                      type:
+                        type: string
+                      pattern:
+                        type: string
+    StringConfig:
+      type: object
+      readOnly: true
+      required:
+      - charset
+      - codingType
+      - maxLength
+      properties:
+        charset:
+          type: string
+        codingType:
+          type: string
+        maxLength:
+          type: integer
+    BinaryStringValue:
+      allOf:
+      - $ref: '#/components/schemas/StringValue'
+      - type: object
+        properties:
+          value:
+            type: string
+            enum:
+            - 'on'
+            - 'off'
+    CustomNameStringValue:
+      allOf:
+      - $ref: '#/components/schemas/StringValue'
+      - type: object
+        required:
+        - valueConfig
+        properties:
+          value:
+            type: string
+          valueConfig:
+            $ref: '#/components/schemas/StringConfig'
+    IntegerValue:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - integerValue
+          value:
+            type: integer
+          unitOfMeasure:
+            type: string
+            readOnly: true
+          minValue:
+            type: integer
+            readOnly: true
+          maxValue:
+            type: integer
+            readOnly: true
+          stepSize:
+            type: integer
+            readOnly: true
+          state:
+            type: array
+            readOnly: true
+            items:
+              type: object
+              additionalProperties:
+                type: integer
+    TimezoneStringValue:
+      allOf:
+      - $ref: '#/components/schemas/StringValue'
+      - type: object
+        properties:
+          value:
+            type: string
+    UpdateStatus:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - updateStatus
+          value:
+            readOnly: true
+            properties:
+              recipeId:
+                type: string
+              reciepeId:
+                type: string
+              updateId:
+                type: string
+              status:
+                type: object
+                properties:
+                  value:
+                    type: string
+                    enum:
+                    - idle
+                    - start
+                    - run
+                    - download
+                    - in_progress
+                    - success
+                    - failure
+                    - done
+                  allowedValues:
+                    type: array
+                    items:
+                      type: string
+              progress:
+                type: object
+                properties:
+                  nsteps:
+                    type: number
+                    minimum: 0
+                  cur_step:
+                    type: number
+                    minimum: 0
+                  cur_percent:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  percent:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  cur_stepName:
+                    type: string
+                  cur_stepType:
+                    type: object
+                    properties:
+                      value:
+                        type: string
+                      allowedValues:
+                        type: array
+                        items:
+                          type: string
+    UpdateStatusStringValue:
+      allOf:
+      - $ref: '#/components/schemas/StringValue'
+      - type: object
+        properties:
+          value:
+            type: string
+            enum:
+            - inprogress
+            - completed
+            - interrupted
+    UpdateReport:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - timeStamp
+        - recipeId
+        - status
+        - gatewayId
+        - values
+        properties:
+          type:
+            enum:
+            - updateReport
+          timeStamp:
+            type: string
+          recipeId:
+            type: string
+          status:
+            type: string
+            enum:
+            - ''
+            - SUCCESS
+            - ERROR
+          gatewayId:
+            type: string
+          logs:
+            type: array
+            items:
+              type: object
+              required:
+              - msg
+              - timeStampMs
+              properties:
+                msg:
+                  type: string
+                timeStampMs:
+                  type: string
+          values:
+            type: array
+            items:
+              type: object
+              required:
+              - moduleId
+              - status
+              - timeStamp
+              properties:
+                moduleId:
+                  type: string
+                distributionSetId:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                  - SUCCESS
+                  - ERROR
+                  - CANCELLED
+                previousSwVersion:
+                  type: string
+                statusCode:
+                  type: number
+                  minimum: 0
+                timeStamp:
+                  type: string
+                logs:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      msg:
+                        type: string
+                      timeStampMs:
+                        type: string
+    ApList:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - apList
+          values:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - ssid
+              - strength
+              - secType
+              properties:
+                ssid:
+                  type: string
+                strength:
+                  type: string
+                secType:
+                  type: string
+    WifiPairingStatus:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          type:
+            enum:
+            - stringValue
+            readOnly: true
+          value:
+            type: string
+            enum:
+            - 'OFF'
+            - WPS
+            - HOTSPOT
+          allowedValues:
+            type: array
+            items:
+              type: string
+              enum:
+              - 'OFF'
+              - WPS
+              - HOTSPOT
+            readOnly: true
+    ArrayData:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - arrayData
+          values:
+            type: array
+            items:
+              type: string
+          allowedValues:
+            type: array
+            items:
+              type: string
+            readOnly: true
+    EmonValue:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - emonValue
+          unit:
+            type: string
+          values:
+            type: array
+            items:
+              type: object
+              maxProperties: 1
+              properties:
+                outputProduced:
+                  type: number
+                eheater:
+                  type: number
+                compressor:
+                  type: number
+                solar:
+                  type: number
+                burner:
+                  type: number
+                electricity:
+                  type: number
+                ventilation:
+                  type: number
+                ventilationHeatRecovered:
+                  type: number
+                ch:
+                  type: number
+                dhw:
+                  type: number
+                pool:
+                  type: number
+                cooling:
+                  type: number
+                total:
+                  type: number
+    ConfigData:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - configData
+          values:
+            type: object
+            readOnly: true
+    ErrorList:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - errorList
+          values:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - dcd
+              - ccd
+              - orig
+              - dlv
+              - fc
+              properties:
+                dcd:
+                  type: string
+                ccd:
+                  type: number
+                orig:
+                  type: string
+                dlv:
+                  type: string
+                fc:
+                  type: string
+    RecordingSampleRate:
+      type: string
+      enum:
+      - PT1H
+      - P1D
+      - P1M
+      - all
+    RecordingStartDate:
+      type: string
+      format: date
+    RecordingEndDate:
+      type: string
+      format: date
+    yRecordingExtended:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - recordedResource
+        - recordingType
+        - values
+        properties:
+          type:
+            enum:
+            - yRecordingExtended
+          unitOfMeasure:
+            type: string
+          recordedResource:
+            type: object
+            required:
+            - id
+            - uri
+            properties:
+              id:
+                type: string
+              uri:
+                type: string
+          recordingType:
+            type: string
+            enum:
+            - actual
+          values:
+            type: array
+            items:
+              type: object
+              required:
+              - sampleRate
+              - startTime
+              - endTime
+              - recording
+              properties:
+                sampleRate:
+                  type: string
+                  enum:
+                  - PT1H
+                  - P1D
+                  - P1M
+                startTime:
+                  type: string
+                  format: date-time
+                endTime:
+                  type: string
+                  format: date-time
+                recording:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - y
+                    - c
+                    properties:
+                      y:
+                        type: number
+                      c:
+                        type: number
+    SignalValue:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - value
+        properties:
+          unitOfMeasure:
+            type: string
+            readOnly: true
+          state:
+            type: object
+            readOnly: true
+            additionalProperties:
+              type: number
+        oneOf:
+        - type: object
+          properties:
+            type:
+              enum:
+              - integerValue
+            value:
+              type: integer
+        - type: object
+          properties:
+            type:
+              enum:
+              - floatValue
+            value:
+              type: number
+              format: float
+        - type: object
+          properties:
+            type:
+              enum:
+              - stringValue
+            value:
+              type: string
+    SystemBasicInfo:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - status
+        - timeStamp
+        - gatewayId
+        - values
+        properties:
+          type:
+            enum:
+            - systeminfo
+          status:
+            type: string
+          timeStamp:
+            type: string
+            pattern: ^(?:\d{10})?$
+          gatewayId:
+            type: string
+          values:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - Tok
+              - Id
+              - Ver
+              properties:
+                Tok:
+                  type: string
+                Id:
+                  type: string
+                Ver:
+                  type: string
+                ModuleSerialNumber:
+                  type: string
+                ProductSerialNumber:
+                  type: string
+                ModuleHwIdentStr:
+                  type: string
+                ProductName:
+                  type: string
+    DeviceErrors:
+      allOf:
+      - $ref: '#/components/schemas/BaseResource'
+      - type: object
+        required:
+        - values
+        properties:
+          type:
+            enum:
+            - deviceErrors
+          values:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required:
+              - errorType
+              - occurrenceId
+              - value
+              - allowedValues
+              properties:
+                errorType:
+                  type: string
+                occurrenceId:
+                  type: number
+                value:
+                  type: string
+                allowedValues:
+                  type: array
+                  items:
+                    type: string
+    VentilationExhaustFanLevelValues:
+      allOf:
+      - $ref: '#/components/schemas/StringValue'
+      - type: object
+        properties:
+          value:
+            type: string
+            enum:
+            - 'off'
+            - min
+            - red
+            - nom
+            - max
+            - dem
+          allowedValues:
+            type: array
+            items:
+              type: string
+  responses:
+    BadRequest: {}
+    Unauthorized: {}
+    Forbidden: {}
+    NotFound: {}
+    InternalServerError: {}

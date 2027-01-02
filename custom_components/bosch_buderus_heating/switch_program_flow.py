@@ -53,8 +53,10 @@ from .aircon_program_rules import (
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import grouped_entity_name
+from .entry_runtime import runtime_of
 from .entry_sources import (
     CLOUD_ACCOUNT_ABORT,
+    SWITCH_PROGRAMS,
     pointt_coordinators,
     without_cloud_account,
 )
@@ -127,6 +129,8 @@ _ISSUE_ERRORS = {
     "value_off_step": "switch_program_value",
     "off_not_offered": "switch_program_value",
     "day_emptied": "switch_program_day_emptied",
+    # R-06: the hot water program of a CAN system holds one segment a day.
+    "one_segment_per_day": "switch_program_one_segment",
 }
 _ACTIONS = ("edit", "copy", "review")
 # P06.5: the choice that leads from the level to the temperature of a point
@@ -175,7 +179,7 @@ def _read_only_reason(
 
 def aircons_of(entry: ConfigEntry[Any]) -> tuple[AirconCoordinator, ...]:
     """The air conditioners the entry currently runs."""
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     legacy = getattr(runtime, "aircons", None)
     if isinstance(legacy, tuple):
         return legacy
@@ -259,7 +263,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
     _sp_mode_target: str | None = None
 
     def _switch_program_choices(self) -> dict[str, ProgramChoice]:
-        coordinators = pointt_coordinators(self._entry) or ()
+        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()
         result: dict[str, ProgramChoice] = {}
         for number, coordinator in enumerate(coordinators, 1):
             data = coordinator.data or {}
@@ -358,7 +362,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         """P06.6: the heating circuits whose program type may be changed: a
         fresh reading of ``switchProgramMode`` that lists a type of the other
         kind, and programs a device profile does not keep as they are."""
-        coordinators = pointt_coordinators(self._entry) or ()
+        coordinators = pointt_coordinators(self._entry, SWITCH_PROGRAMS) or ()
         result: dict[str, ModeChoice] = {}
         for number, coordinator in enumerate(coordinators, 1):
             data = coordinator.data or {}

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -303,7 +303,7 @@ def test_named_classes_and_unknown_fields_are_tolerated() -> None:
         FaultSeverity.CRITICAL,
         FaultSeverity.MAINTENANCE,
         FaultSeverity.WARNING,
-        FaultSeverity.FAULT,
+        FaultSeverity.WARNING,  # R-33: a general message
         FaultSeverity.FAULT,
     ]
     # U-02: only the class that is no known name and no number is marked.
@@ -565,8 +565,16 @@ def test_unknown_summaries_and_numeric_timestamps() -> None:
     no_code = parsed.faults[2]
     assert fault_summary(no_code, "de") == "Information"
     assert fault_summary(no_code, None) == "Information"
+    # S-23: a room controller entry without a display level is information.
     unknown = parse_fault_resource(
         _notifications({"occurrenceId": "o1"}), observed_at=NOW, room_controller=True
+    ).faults[0]
+    assert fault_summary(unknown, "de") == "Information"
+    assert fault_summary(unknown, None) == "Information"
+    unknown = parse_fault_resource(
+        _notifications({"occurrenceId": "o1", "dlv": 8}),
+        observed_at=NOW,
+        room_controller=True,
     ).faults[0]
     assert fault_summary(unknown, "de") == "Unbekannte Störung"
     assert fault_summary(unknown, None) == "Unknown fault"
@@ -742,9 +750,10 @@ HOMECOM_FAMILIES = [
         ("17", "maintenance", FaultSeverity.MAINTENANCE),
         ("19", "maintenance", FaultSeverity.MAINTENANCE),
         (20, "maintenance", FaultSeverity.MAINTENANCE),
-        ("21", "generic_error", FaultSeverity.FAULT),
-        ("21.0", "generic_error", FaultSeverity.FAULT),
-        (250, "generic_error", FaultSeverity.FAULT),
+        # R-33: class 21 and above is a general message, a warning.
+        ("21", "generic_error", FaultSeverity.WARNING),
+        ("21.0", "generic_error", FaultSeverity.WARNING),
+        (250, "generic_error", FaultSeverity.WARNING),
     ],
 )
 def test_numeric_classes_of_the_homecom_family(
@@ -780,14 +789,23 @@ def test_an_unusable_class_is_a_marked_warning(family, item) -> None:
 
 
 @pytest.mark.parametrize("item", [{}, {"fc": "-3"}, {"fc": "abc"}])
-def test_a_room_controller_keeps_an_unusable_class_unknown(item) -> None:
+def test_a_room_controller_reads_an_unusable_class_at_level_8_as_a_fault(
+    item,
+) -> None:
+    """S-23: like the controller app (a missing class is a minor fault)."""
     (fault,) = parse_fault_resource(
         _notifications({"ccd": "4711", "dlv": "8", **item}),
         observed_at=NOW,
         family=FaultFamily.ROOM_CONTROLLER,
     ).faults
-    assert fault.severity is FaultSeverity.UNKNOWN
+    assert fault.severity is FaultSeverity.FAULT
     assert not fault.class_unknown
+    (below,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "dlv": "4", **item}),
+        observed_at=NOW,
+        family=FaultFamily.ROOM_CONTROLLER,
+    ).faults
+    assert below.severity is FaultSeverity.INFO
 
 
 @pytest.mark.parametrize(
@@ -1140,18 +1158,40 @@ def test_single_room_groups_are_warnings_with_a_summary(
     assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
 
 
-@pytest.mark.parametrize("code", [1299, 1305, 1310, 1315, 1325, 1345, 1355])
-def test_codes_between_the_single_room_groups_keep_their_class(code) -> None:
-    fault = _one({"ccd": code, "fc": "3"})
+@pytest.mark.parametrize("code", [1305, 1310, 1315, 1320, 1325, 1335, 1345, 1350])
+@pytest.mark.parametrize("fc", ["3", "15", "21", None])
+def test_codes_between_the_single_room_groups_are_warnings_on_a_k40(code, fc) -> None:
+    """S-32: on the HomeCom family the whole range 1300-1354 is a warning;
+    a code between the groups has a summary without a text of its own."""
+    fault = _one({"ccd": code, **({"fc": fc} if fc else {})})
+    assert fault.severity is FaultSeverity.WARNING
+    assert fault_summary(fault, "en") == f"Single-room control: message (code {code})"
+    assert fault_summary(fault, "de") == f"Einzelraumregelung: Meldung (Code {code})"
+    assert fault_summary(fault, "cs").endswith(f"{code})")
+    assert fault_summary(fault, "cs") != fault_summary(fault, "en")
+
+
+@pytest.mark.parametrize("code", [1305, 1310, 1315, 1325, 1345])
+def test_codes_between_the_single_room_groups_keep_their_class_on_icom(code) -> None:
+    fault = _one({"ccd": code, "fc": "3"}, FaultFamily.ICOM)
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault_summary(fault, "en") == f"Unknown fault (code {code})"
+
+
+@pytest.mark.parametrize("code", [1299, 1355, 13050])
+@pytest.mark.parametrize("family", [FaultFamily.HOMECOM, FaultFamily.ICOM])
+def test_codes_outside_the_single_room_range_keep_their_class(code, family) -> None:
+    fault = _one({"ccd": code, "fc": "3"}, family)
     assert fault.severity is FaultSeverity.FAULT
     assert fault_summary(fault, "en") == f"Unknown fault (code {code})"
 
 
 def test_single_room_groups_only_on_heating_gateways() -> None:
     for family in (FaultFamily.ROOM_CONTROLLER, FaultFamily.WATER_HEATER):
-        fault = _one({"ccd": 1351, "fc": "3", "dlv": "8"}, family)
-        assert fault.severity is FaultSeverity.FAULT
-        assert "Single-room" not in fault_summary(fault, "en")
+        for code in (1351, 1310):
+            fault = _one({"ccd": code, "fc": "3", "dlv": "8"}, family)
+            assert fault.severity is FaultSeverity.FAULT
+            assert "Single-room" not in fault_summary(fault, "en")
 
 
 @pytest.mark.parametrize("display", sorted(fault_texts.WATER_SOFTENER))
@@ -1315,3 +1355,148 @@ def test_the_summary_alarm_ends_after_two_readings_without_it(
     )
     assert [item.event_type for item in resolved] == [FaultEventType.RESOLVED]
     assert tracker.active_faults == ()
+
+
+# RV-OA-LL round 19: the described paths of a wave (X150) beside the list of
+# the faults; a wave needs at least three of them answering 404.
+_WAVE_PATHS = (
+    "/heatSources/actualSupplyTemperature",
+    "/heatingCircuits/hc1/roomTemperature",
+    "/system/sensors/temperatures/outdoor_t1",
+)
+
+
+async def _loaded(hass: HomeAssistant, stored: object = None) -> FaultTracker:
+    """A tracker of the gateway with a validity limit of an hour, loaded
+    from ``stored``."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    tracker.state_limit = lambda _at: timedelta(hours=1)
+    tracker._store.async_load = AsyncMock(return_value=stored)
+    tracker._store.async_save = AsyncMock()
+    await tracker.async_load()
+    return tracker
+
+
+async def _confirmed(hass: HomeAssistant) -> FaultTracker:
+    """A loaded tracker that confirmed one fault of the list of the faults
+    now."""
+    tracker = await _loaded(hass)
+    active = _notifications({"ccd": "6249", "fc": "12"})
+    tracker.process_resources({active.path: active}, observed_at=datetime.now(UTC))
+    assert len(tracker.active_faults) == 1
+    return tracker
+
+
+@pytest.mark.parametrize("ended", [False, True])
+async def test_oa_ll_s40_an_ended_fault_state_goes_to_no_next_source(
+    hass: HomeAssistant, ended: bool
+) -> None:
+    """OA-LL-S40 (RV-OA-LL round 19 H-4, 0f Nr. 27, P2, P4): a hand-over
+    passes the confirmed state of the faults to the next source of the
+    gateway, which holds it within its validity (round 18 F-1). A state an
+    explicit answer ended (a 404 of the list of the faults) is not handed
+    over: the next source holds nothing and shows no state until its own
+    read of the faults. Neither does a source after a new start of Home
+    Assistant (P47, test_p86_icom_handover_outage): the stored baseline
+    carries no held state."""
+    source = await _confirmed(hass)
+    if ended:
+        source.record_results(
+            (BatchItemResult("gateway", "/notifications", 404),),
+            observed_at=datetime.now(UTC),
+        )
+        assert not source.held
+    await source.async_hand_over()
+    stored = source._serialize()
+    taking = await _loaded(hass, stored)
+    assert taking.held is not ended
+    assert taking.has_supported_source is not ended
+    # A new start: the same baseline, no hand-over in this run.
+    assert not (await _loaded(hass, stored)).held
+
+
+@pytest.mark.parametrize("data", [False, True])
+async def test_oa_ll_s41_a_404_of_the_faults_in_a_wave_is_no_answer(
+    hass: HomeAssistant, data: bool
+) -> None:
+    """OA-LL-S41 (RV-OA-LL round 19 (a), X150, P4, P8): a 404 of the list of
+    the faults together with 404 for at least three described paths and no
+    data in the whole read is a wave (the rule of ``without_waves``): it
+    is no answer, the confirmed state stays held within its validity (the
+    fault entities show it). With data in the same read the 404 is an
+    explicit answer and ends the state as before."""
+    tracker = await _confirmed(hass)
+    described = {"/notifications", *_WAVE_PATHS}
+    results = [
+        BatchItemResult("gateway", path, 404)
+        for path in ("/notifications", *_WAVE_PATHS)
+    ]
+    if data:
+        outdoor = Resource(path="/system/sensors/temperatures/outdoor_t1", value=1.5)
+        results[-1] = BatchItemResult("gateway", outdoor.path, 200, resource=outdoor)
+    tracker.record_results(results, observed_at=datetime.now(UTC), held=described)
+    assert tracker.held is not data
+    assert len(tracker.active_faults) == 1
+
+
+async def test_oa_ll_s43_a_confirmation_never_loaded_ends_with_the_state(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S43 (RV-OA-LL round 20 A-1, M-RV20-1; P4): a hand-over whose
+    taking source never loaded the baseline (its start failed, the source
+    took the baseline back) left its confirmation for the next source. An
+    explicit answer then ends the state; the next hand-over replaces that
+    confirmation, so the source after it holds nothing."""
+    owner = object()
+    source = await _confirmed(hass)
+    await source.async_hand_over(owner)
+    await source.async_resume(owner)
+    source.record_results(
+        (BatchItemResult("gateway", "/notifications", 404),),
+        observed_at=datetime.now(UTC),
+    )
+    assert not source.held
+    await source.async_hand_over()
+    taking = await _loaded(hass, source._serialize())
+    assert not taking.held
+    assert not taking.has_supported_source
+
+
+async def test_oa_ll_s44_a_held_state_goes_on_along_a_chain_of_sources(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S44 (RV-OA-LL round 20 A-1, M-RV20-2; 0f Nr. 27, K-4): a source
+    that took a confirmed state over holds it (no read of its own yet) and
+    hands over again before its first read of the faults: the state goes on
+    to the next source, still within the validity of the first
+    confirmation."""
+    first = await _confirmed(hass)
+    await first.async_hand_over()
+    second = await _loaded(hass, first._serialize())
+    assert second.held
+    await second.async_hand_over()
+    third = await _loaded(hass, second._serialize())
+    assert third.held
+    assert third.held_until() == second.held_until()
+    assert third.has_supported_source
+
+
+async def test_oa_ll_s45_a_404_of_the_faults_without_a_state_is_an_answer(
+    hass: HomeAssistant,
+) -> None:
+    """OA-LL-S45 (RV-OA-LL round 20 A-1, M-RV20-3; X150, P4): the wave rule
+    of the faults (S41) applies only while the tracker has a state to hold.
+    A source without one takes the 404 of the list of the faults as the
+    answer it is, also in a read that is a wave for the described paths."""
+    tracker = await _loaded(hass)
+    assert not tracker.has_known_state
+    described = {"/notifications", *_WAVE_PATHS}
+    tracker.record_results(
+        [
+            BatchItemResult("gateway", path, 404)
+            for path in ("/notifications", *_WAVE_PATHS)
+        ],
+        observed_at=datetime.now(UTC),
+        held=described,
+    )
+    assert tracker.diagnostics()["resource_results"]["/notifications"] == "404"

@@ -26,6 +26,7 @@ from custom_components.bosch_buderus_heating.local_only import (
 )
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     BoschBuderusLocalOnlySensor,
+    keeps_local_entity,
     local_only_unique_id,
     track_local_only_sensors,
 )
@@ -232,7 +233,11 @@ async def test_nothing_without_a_local_access(hass: HomeAssistant) -> None:
     await coordinator.async_shutdown()
 
 
-async def test_removed_local_access_removes_the_entities(hass: HomeAssistant) -> None:
+async def test_a_removed_local_access_keeps_the_entities(hass: HomeAssistant) -> None:
+    """Changed by BA-1 (OA-11b, plan 3.16 rule 7): after the local access was
+    removed its local-only entries stay (an entry in use as an object without
+    a source, LO-3); only the button of the repair notice of entities without
+    a source removes one nobody uses (local_only_cleanup)."""
     coordinator = coordinator_with(hass, standard_readings(), target="other-target")
     registry = er.async_get(hass)
     entry = coordinator.config_entry
@@ -242,14 +247,14 @@ async def test_removed_local_access_removes_the_entities(hass: HomeAssistant) ->
         "gateway-one:heatSources:returnTemperature",
         config_entry=entry,
     )
-    gone = registry.async_get_or_create(
+    stays = registry.async_get_or_create(
         "sensor",
         DOMAIN,
         local_only_unique_id("gateway-one", SETPOINT),
         config_entry=entry,
     )
     assert track(coordinator) == []
-    assert registry.async_get(gone.entity_id) is None
+    assert registry.async_get(stays.entity_id) is not None  # BA-1
     assert registry.async_get(kept.entity_id) is not None
     await coordinator.async_shutdown()
 
@@ -458,6 +463,7 @@ def test_identifier_signals_are_never_offered() -> None:
 
 
 GENERIC_PATH = "/heatingCircuits/hc1/mixerPosition"
+GENERIC_IN_USE = "/heatingCircuits/hc2/mixerPosition"
 
 
 def _watts(path: str, value: float) -> Resource:
@@ -491,7 +497,8 @@ async def test_a_reviewed_entity_stays_when_the_cloud_offers_its_reading(
     ).entity_id
     (entity,) = track(coordinator)
     assert entity.available and entity.native_value == 810.0
-    assert entity.extra_state_attributes is None  # local only: no source yet
+    # 0f no. 26: under a cloud a reading only the local access has names it.
+    assert entity.extra_state_attributes == {"source": "local"}
     resource = _watts(COMPRESSOR, 800.0)
     coordinator.resources[COMPRESSOR] = resource
     coordinator.data[COMPRESSOR] = ResourceSnapshot(resource, True, datetime.now(UTC))
@@ -521,8 +528,15 @@ async def test_a_reviewed_entity_stays_when_the_cloud_offers_its_reading(
     await coordinator.async_shutdown()
 
 
-async def test_a_generic_entity_is_still_handed_over(hass: HomeAssistant) -> None:
-    """Without a reviewed definition the cloud's sensor takes over (8C-c)."""
+@pytest.mark.parametrize("stored_unit", [True, False])
+async def test_a_generic_entity_is_still_handed_over(
+    hass: HomeAssistant, stored_unit: bool
+) -> None:
+    """Without a reviewed definition the cloud's sensor takes over (8C-c)
+    when it can continue the entry. Changed by BA-3 (OA-11b, plan 3.16 rule
+    7, D12, D19): without a stored unit there is no unique successor, and
+    the entry in use is no longer removed: it stays the entity of its
+    reading with the cloud reading as its second source."""
     coordinator = coordinator_with(
         hass, [number(GENERIC_PATH, 40, unit="%", kind="integerValue")]
     )
@@ -535,6 +549,8 @@ async def test_a_generic_entity_is_still_handed_over(hass: HomeAssistant) -> Non
     ).entity_id
     (entity,) = track(coordinator)
     assert entity.available
+    if stored_unit:
+        registry.async_update_entity_options(entity_id, DOMAIN, {"native_unit": "%"})
     coordinator.resources[GENERIC_PATH] = Resource(
         GENERIC_PATH,
         value=40,
@@ -542,23 +558,46 @@ async def test_a_generic_entity_is_still_handed_over(hass: HomeAssistant) -> Non
         metadata=ResourceMetadata(resource_type="integerValue", unit="%"),
     )
     coordinator.async_update_listeners()
-    # Handed over while running (8C-c); without a stored unit: removed.
     await hass.async_block_till_done()
-    assert registry.async_get(entity_id) is None
+    if stored_unit:
+        # Handed over while running (8C-c): the same entry continues.
+        assert registry.async_get(entity_id).unique_id != local_only_unique_id(
+            "gateway-one", GENERIC_PATH
+        )
+    else:
+        # BA-3: kept, the cloud reading is its second source.
+        assert registry.async_get(entity_id).unique_id == local_only_unique_id(
+            "gateway-one", GENERIC_PATH
+        )
+        assert keeps_local_entity(coordinator, GENERIC_PATH)
     await coordinator.async_shutdown()
 
 
 async def test_setup_removes_generic_entries_the_cloud_offers_now(
     hass: HomeAssistant,
 ) -> None:
+    """Changed by BA-3 (OA-11b, plan 3.16 rule 7, D12, D19): a generic entry
+    the cloud offers now is removed only when nobody uses it; one in use
+    without a unique successor (no stored unit) stays the entity of its
+    reading and shows the cloud's reading (no second sensor)."""
     generic = Resource(
         GENERIC_PATH,
         value=40,
         has_value=True,
         metadata=ResourceMetadata(resource_type="integerValue", unit="%"),
     )
+    in_use_resource = Resource(
+        GENERIC_IN_USE,
+        value=7,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="integerValue", unit="%"),
+    )
     coordinator = coordinator_with(
-        hass, [number(SETPOINT, 30.0)], _watts(COMPRESSOR, 800.0), generic
+        hass,
+        [number(SETPOINT, 30.0)],
+        _watts(COMPRESSOR, 800.0),
+        generic,
+        in_use_resource,
     )
     registry = er.async_get(hass)
     entry = coordinator.config_entry
@@ -566,6 +605,13 @@ async def test_setup_removes_generic_entries_the_cloud_offers_now(
         "sensor",
         DOMAIN,
         local_only_unique_id("gateway-one", GENERIC_PATH),
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
+    in_use = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        local_only_unique_id("gateway-one", GENERIC_IN_USE),
         config_entry=entry,
     )
     reviewed = registry.async_get_or_create(
@@ -583,11 +629,13 @@ async def test_setup_removes_generic_entries_the_cloud_offers_now(
     added = by_path(track(coordinator))
     assert registry.async_get(orphan.entity_id) is None
     assert registry.async_get(kept.entity_id) is not None
+    assert registry.async_get(in_use.entity_id) is not None  # BA-3
     # A reviewed reading keeps its entry and its entity, also before its
     # first local reading: it shows the cloud's.
     assert registry.async_get(reviewed.entity_id) is not None
-    assert set(added) == {SETPOINT, COMPRESSOR}
+    assert set(added) == {SETPOINT, COMPRESSOR, GENERIC_IN_USE}
     assert added[COMPRESSOR].native_value == 800.0
+    assert added[GENERIC_IN_USE].native_value == 7
     await coordinator.async_shutdown()
 
 
@@ -651,8 +699,8 @@ async def test_local_only_readings_are_reused_while_unchanged(
         "X.IPAddress",
         "X.Fingerprint",
         "X.Key",
-        "X.Token",
-        "X.Password",
+        pytest.param("X.Token", id="X.AccessKey"),
+        pytest.param("X.Password", id="X.Passcode"),
         "X.CertHash",
     ],
 )
@@ -973,9 +1021,14 @@ async def test_a_registered_documented_reading_stays_served(
     await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize("in_use", [False, True])
 async def test_a_cloud_resource_still_takes_over_a_registered_reading(
-    hass: HomeAssistant,
+    hass: HomeAssistant, in_use: bool
 ) -> None:
+    """Changed by BA-3 (OA-11b, plan 3.16 rule 7, D12, D19): the cloud's
+    sensor still takes over a registered reading nobody uses; one in use
+    without a unique successor (no stored unit) stays the entity of its
+    reading."""
     cloud = Resource(
         ROOM,
         value=21.0,
@@ -984,8 +1037,18 @@ async def test_a_cloud_resource_still_takes_over_a_registered_reading(
     )
     coordinator = coordinator_with(hass, [number(ROOM, 21.25)], cloud)
     entry = register_local_only(hass, coordinator, ROOM)
-    assert ROOM not in by_path(track(coordinator))
-    assert er.async_get(hass).async_get(entry.entity_id) is None
+    registry = er.async_get(hass)
+    if not in_use:
+        registry.async_update_entity(
+            entry.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+        )
+    added = by_path(track(coordinator))
+    if in_use:
+        assert ROOM in added
+        assert registry.async_get(entry.entity_id) is not None
+    else:
+        assert ROOM not in added
+        assert registry.async_get(entry.entity_id) is None
     await coordinator.async_shutdown()
 
 

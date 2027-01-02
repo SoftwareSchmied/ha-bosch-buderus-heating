@@ -381,7 +381,7 @@ def test_default_endpoint_is_the_history_service():
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_a_401_renews_the_token_once_and_a_second_one_is_rejected_quietly():
+async def test_a_401_renews_the_key_once_and_a_second_one_is_rejected_quietly():
     calls = []
     tokens = provider()
     tokens.get_access_token.side_effect = [token(), token(signature="renewed")]
@@ -494,7 +494,7 @@ async def test_429_starts_the_shared_pause_for_every_cloud_request():
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_the_clients_own_pause_blocks_before_a_token_is_requested():
+async def test_the_clients_own_pause_blocks_before_a_key_is_requested():
     calls = []
 
     async def graphql(request):

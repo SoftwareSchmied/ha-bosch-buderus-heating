@@ -27,9 +27,9 @@ from custom_components.bosch_buderus_heating.local_identity import CONTRACT
 from custom_components.bosch_buderus_heating.local_only_sensor import (
     local_only_unique_id,
 )
-from custom_components.bosch_buderus_heating.managed_cloud import CloudDriverFactory
 from custom_components.bosch_buderus_heating.managed_local_plant import (
     LocalPlantCoordinator,
+    PlantViewFactory,
 )
 from tests.test_connection_runtime import settle
 from tests.test_local_backed import (
@@ -49,7 +49,7 @@ from tests.test_local_plant_mode import (
     retained,
     shown,
 )
-from tests.test_managed_platforms import NUMBER, native
+from tests.test_managed_platforms import NUMBER, native, stand_in
 from tests.test_managed_pointt import binding_for, eventually, running, source_for
 
 INVENTORY = importlib.import_module(
@@ -156,7 +156,8 @@ async def test_removing_a_running_cloud_keeps_the_local_entities(hass) -> None:
         await shown(hass, owner, readings(current=22.5))
         assert native(owner, "sensor", SENSOR).entity_id == entity_id
         assert native(owner, "sensor", SENSOR).coordinator is view
-        await eventually(lambda: native(owner, "number", NUMBER) is None)
+        # OA-11a: the control stays an object without a source.
+        await eventually(lambda: stand_in(owner, "number", NUMBER))
         publish_local(owner, 23.0)
         await eventually(lambda: state(hass, owner) == "23.0")
         await settle(hass)
@@ -174,14 +175,22 @@ async def test_removing_a_running_cloud_keeps_the_local_entities(hass) -> None:
         inventory = INVENTORY.discovery_inventory(hass, owner.entry.entry_id)
         assert inventory.templates(GATEWAY)
         assert not inventory.templates("gateway-b")  # no local access: pruned
-        # Read-only: only sensor, binary sensor and event platforms attach.
+        # Read-only: only sensor, binary sensor and event platforms build
+        # entities. OA-11a (rule of existence): on the others the view only
+        # stands in for the registered entities, as objects without a source.
         key = "\0target:" + target_of(owner)
-        attached = {
+        building = {
             platform
             for platform, controller in owner.platforms._platforms.items()
-            if key in controller._active
+            if key in controller._active and controller._active[key].source.builds
         }
-        assert {str(item) for item in attached} == {"sensor", "binary_sensor", "event"}
+        assert {str(item) for item in building} == {"sensor", "binary_sensor", "event"}
+        assert all(
+            getattr(entity, "sourceless", False) is True
+            for platform, controller in owner.platforms._platforms.items()
+            if platform not in building and key in controller._active
+            for entity in controller._active[key].entities
+        )
         unique_ids = [
             item.unique_id
             for item in er.async_entries_for_config_entry(
@@ -610,7 +619,13 @@ async def test_adding_the_cloud_again_takes_over_the_same_entities(
         assert view.faults._handed_over  # the cloud continues its baseline
         await eventually(lambda: native(owner, "sensor", SENSOR) is not None)
         assert native(owner, "sensor", SENSOR).entity_id == entity_id
-        await eventually(lambda: native(owner, "sensor", SENSOR).coordinator is current)
+        # A stand-in without a source (OA-11a) may hold the entity while
+        # the cloud builds it: it has no coordinator yet.
+        await eventually(
+            lambda: (
+                getattr(native(owner, "sensor", SENSOR), "coordinator", None) is current
+            )
+        )
         assert owner.inventory.healthy
     assert "inventory_identity_conflict" not in caplog.text
 
@@ -618,7 +633,7 @@ async def test_adding_the_cloud_again_takes_over_the_same_entities(
 @bounded
 async def test_a_change_during_the_build_drops_the_view(hass) -> None:
     gate, entered = asyncio.Event(), asyncio.Event()
-    original = CloudDriverFactory.target_plant_view
+    original = PlantViewFactory.build
 
     async def slow(self, target_id, gateway_id):
         entered.set()
@@ -626,7 +641,7 @@ async def test_a_change_during_the_build_drops_the_view(hass) -> None:
         return await original(self, target_id, gateway_id)
 
     backend = ReadingBackend()
-    with patch.object(CloudDriverFactory, "target_plant_view", slow):
+    with patch.object(PlantViewFactory, "build", slow):
         async with running(hass, backend, configure=local_values()) as (
             _,
             cloud,

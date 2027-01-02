@@ -446,6 +446,10 @@ def test_measured_zone_temperatures_without_a_unit_are_celsius(leaf: str) -> Non
         ("°c", "°C"),
         ("ºc", "°C"),
         ("c", "°C"),
+        # S-35: the degree sign alone, as the ordinal sign or the degree sign.
+        ("º", "°C"),
+        ("°", "°C"),
+        (" º ", "°C"),
         ("fahrenheit", "°F"),
         ("DEGF", "°F"),
         ("°f", "°F"),
@@ -483,6 +487,8 @@ def test_the_table_lists_each_spelling_once() -> None:
         "°C",
         "ºC",
         "Celsius",
+        "º",
+        "°",
         "F",
         "degF",
         "°F",
@@ -490,7 +496,7 @@ def test_the_table_lists_each_spelling_once() -> None:
         "Fahrenheit",
         "K",
     ]
-    assert len(unit_contracts.TEMPERATURE_UNITS) == 11
+    assert len(unit_contracts.TEMPERATURE_UNITS) == 13
     assert unit_contracts.TEMPERATURE_UNITS["K"] == "K"
 
 

@@ -162,8 +162,10 @@ der Integration ist nicht nötig.
 5. Bestätige die Rückfrage von Home Assistant mit **OK**.
 6. Wähle, wie Home Assistant die Anlage verbindet:
 
-   - **Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung,
-     Zeitprogramme, Urlaube und Systeminformationen.
+   - **Cloud-Zugang** verbindet über die Hersteller-Cloud, mit dem App-Konto
+     (SingleKey ID) oder mit der Open Web API (nächste Seite). Mit dem
+     App-Konto bietet er Bedienung, Zeitprogramme, Urlaube und
+     Systeminformationen.
    - **Cloud und lokaler Zugang** (empfohlen, wenn beides möglich ist) richtet
      zuerst den Cloud-Zugang ein und macht dann direkt mit dem lokalen Zugang
      zum Gateway in deinem Heimnetz weiter. Bei einem iCom-Gateway geht es mit
@@ -178,6 +180,12 @@ der Integration ist nicht nötig.
      Gateway meldet. Ein so eingerichtetes iCom-Gateway wird vollständig vom
      Gateway gelesen und über seinen lokalen Zugang bedient ([ohne
      Cloud-Konto](icom-local-access.de.md#ohne-cloud-konto)).
+   - **Unsicher, welcher Zugang? Hier klicken** stellt drei kurze Fragen und
+     empfiehlt einen Weg; ein Klick führt in seine Einrichtung
+     ([Welcher Zugang passt zu mir?](access-guide.de.md)).
+
+   Die Seiten des Assistenten, der Wahl des Cloud-Wegs und der Open Web API
+   bieten **← Zurück**; das Schließen des Dialogs mit X speichert nichts.
 
    Wird die lokale Einrichtung abgebrochen, bleibt der Eintrag bestehen, und ein
    Reparaturhinweis bittet darum, sie mit **Lokalen Zugang einrichten** in den
@@ -187,7 +195,24 @@ der Integration ist nicht nötig.
    abgeglichen und dann als dieselbe Anlage weitergeführt (siehe [Cloud später
    hinzufügen](source-selection.de.md#die-cloud-später-hinzufügen)).
 
-Für den Cloud-Zugang:
+Mit **Cloud-Zugang** oder **Cloud und lokaler Zugang** fragt die nächste Seite
+**Wie soll sich Home Assistant bei der Hersteller-Cloud anmelden?**
+
+- **Mit meinem App-Konto (empfohlen)** geht unten mit der Marke und der
+  Anmeldung mit SingleKey ID weiter.
+- **Mit einem eigenen Schlüssel (Open Web API, nur K30/K40 = MX300/MX400)**
+  fragt nach dem Gateway und dann nach dem Schlüssel aus dem Entwicklerportal
+  des Herstellers: **Ich habe K30/K40 und einen Schlüssel** öffnet das
+  Formular, **Ich habe K30/K40, Schritt für Schritt: Schlüssel holen** zeigt,
+  wie du einen anlegst, und **Mein Gerät ist ein anderes (iCom, K21) oder ich
+  weiß es nicht** empfiehlt stattdessen das App-Konto oder den lokalen Zugang.
+  Siehe [Schlüssel für die Open Web API holen](open-web-api.de.md#schlüssel-für-die-open-web-api-holen).
+  Bei **Cloud und lokaler Zugang** folgt bei einem K40 die lokale Einrichtung;
+  ein K30 hat keinen lokalen Zugang.
+
+Beide Cloud-Wege brauchen eine SingleKey ID und die Anlage in der Heizungs-App.
+
+Für das App-Konto:
 
 ![Einrichtungsdialog mit dem früheren Anzeigenamen Bosch/Buderus Heating](images/setup/02-start-integration.jpg)
 
@@ -205,6 +230,10 @@ Inneneinheit allein reicht nicht.
 ## Mit SingleKey ID anmelden
 
 <a id="sign-in-with-singlekey-id"></a>
+
+Diese Anmeldung gehört zum App-Konto. Die Open Web API, der zweite Cloud-Weg,
+braucht hier keine Anmeldung; du fügst stattdessen einen Schlüssel ein
+([Schlüssel für die Open Web API holen](open-web-api.de.md#schlüssel-für-die-open-web-api-holen)).
 
 Home Assistant zeigt jetzt einen Link **SingleKey ID** und darunter ein leeres
 Eingabefeld.
@@ -237,9 +266,10 @@ Skizzen):
 6. Füge die vollständige Adresse in den Dialog ein und wähle **OK**. Die ganze
    Zeile aus der Konsole geht auch; Home Assistant entnimmt ihr die Adresse.
 
-In Firefox, oder wenn Chrome sich mit einem gespeicherten Passkey anmeldet und
-keine App-Adresse zeigt, nutze stattdessen die
-[Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
+In Firefox, wenn Chrome sich mit einem gespeicherten Passkey anmeldet und keine
+App-Adresse zeigt, oder wenn die Meldung nur das Schema zeigt, etwa
+`Failed to launch 'com.bosch.tt.dashtt.pointt:'` ohne Pfad und Code, nutze
+stattdessen die [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 
 Es folgen die ausführlichen Schritte. Verwende dafür Google Chrome auf einem
 Computer. Öffne die Entwicklertools vor der Anmeldung und behalte ihre Meldungen
@@ -282,6 +312,12 @@ Computer. Öffne die Entwicklertools vor der Anmeldung und behalte ihre Meldunge
 
    - Bosch: `com.bosch.tt.dashtt.pointt://app/login?code=...`
    - Buderus: `com.buderus.tt.dashtt://app/login?code=...`
+
+   Manche Chrome-Versionen zeigen nur das Schema, etwa
+   `Failed to launch 'com.bosch.tt.dashtt.pointt:'` oder
+   `Failed to launch 'com.buderus.tt.dashtt:'`, ohne Pfad und Code. Diese
+   Zeile ist nicht verwendbar; melde dich mit der
+   [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome) erneut an.
 
    ![Chrome-Konsole: Rechtsklick auf die App-Adresse und Copy link address wählen](images/setup/05-copy-link-address.png)
 
@@ -388,6 +424,13 @@ an einem K40RF mit Firmware 15.00.01 dauerte es bei der ersten lokalen
 Einrichtung etwa neun Minuten. Warte einige Minuten und versuche die Leseprüfung
 erneut; du musst nicht von vorn beginnen.
 
+Die Einrichtung wartet so lange auf das Gateway wie die regelmäßigen
+Lesevorgänge: Eine neue Verbindung hat 6 Sekunden und jede Anfrage 10 Sekunden,
+ein langsam antwortendes Gateway an einem schwachen WLAN kommt also trotzdem
+durch die Schritte. Antwortet das Gateway gar nicht, zeigt der Dialog den Fehler
+nach etwa 6 Sekunden; die Leseprüfung braucht höchstens etwa 40 Sekunden, bis
+sie einen meldet.
+
 Zeigt Home Assistant mehr als eine Karte „Entdeckt“ für das Gateway, öffne die
 von Bosch/Buderus Home Comfort.
 
@@ -401,7 +444,7 @@ lokale Werte angezeigt, egal was diese Option sagt. Details stehen unter
 
 ### Last auf dem Gateway
 
-Die lokale API-Dokumentation des Herstellers nennt keine Last- oder
+Die Dokumentation des Herstellers zum lokalen Zugang nennt keine Last- oder
 Ratengrenzen, deshalb taktet sich die Integration selbst. Sie liest in zwei
 Spuren, eine für die Reglersignale und eine für alle anderen Werte. Jede Spur
 startet den nächsten Lesevorgang erst nach der mittleren Antwortzeit ihrer
@@ -528,6 +571,11 @@ Reparaturmeldung daran und kann den Neustart für dich auslösen. Lade den Brows
 nach einem Update neu, das die Dialoge ändert. Die Integration neu zu
 installieren oder vorhandene Entitäten zu löschen ist nicht nötig.
 
+Bevor du zu einer älteren Version zurückgehst: Eine ältere Version kennt die
+Open Web API nicht. Stelle deshalb vorher jede Anlage, die sie nutzt, auf das
+App-Konto zurück und lege eine Sicherung an
+([Zurück zu einer älteren Version](open-web-api.de.md#zurück-zu-einer-älteren-version)).
+
 <a id="beta-versions"></a>
 
 ### Testversionen (Vorabversionen)
@@ -611,13 +659,21 @@ Was das Entfernen bewirkt und was nicht:
 - **Wärmezähler fallen beim Abtauen kurz.** Die erzeugte Wärme einer Wärmepumpe
   sinkt während einer Abtauung kurz; siehe
   [Energie-Dashboard](entities.md#energy-dashboard).
-- **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
-  ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten, auch
-  nicht in einem weiteren Eintrag: Seine Einrichtung endet, sobald
-  **Cloud-Zugang** oder **Cloud und lokaler Zugang** gewählt ist, noch vor der
-  Frage nach der Marke. Weitere Gateways und Geräte des Kontos wählst du unter
-  **Konfigurieren → Verbindungen →** Cloud-Zugang
-  **→ Geräte suchen und auswählen** aus.
+- **Ein App-Konto je Home Assistant.** Ein zweites App-Konto, etwa für ein
+  zweites Haus, kannst du noch nicht einrichten, auch nicht in einem weiteren
+  Eintrag: Seine Einrichtung endet noch vor der Frage
+  nach der Marke. Weitere Gateways und Geräte des Kontos wählst du unter
+  **Konfigurieren → Verbindungen →** App-Konto
+  **→ Geräte suchen und auswählen** aus. Ein Eintrag kann das App-Konto und die
+  Open Web API nebeneinander haben; jede Anlage nutzt einen Cloud-Zugang, und
+  jedes Gateway gehört zu einem Eintrag
+  ([Welche Anlagen](open-web-api.de.md#welche-anlagen)).
+- **Open Web API: seltener und weniger Einstellungen.** Die Open Web API
+  bedient nur K30/K30RF- und K40/K40RF-Gateways. Sie liest seltener als das
+  App-Konto, weil alle Programme mit eigenem Schlüssel am selben Gateway seine
+  Anfragen des Tages teilen, und sie ändert bis zu 10 Haupteinstellungen;
+  Zeitprogramme und Urlaube sind darunter nicht verfügbar
+  ([Grenzen der Open Web API](open-web-api.de.md#open-web-api-grenzen-schlüssel-erneuern-fehlerbilder)).
 - **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration eine
   Verbindungsklasse, und diese Integration ist als *Cloud-Abfrage* (cloud
   polling) eingetragen. Ein K40/MX400- oder iCom-Gateway funktioniert auch nur
@@ -763,7 +819,10 @@ abgelaufenen Token zu erkennen.
 4. Suche nach **Failed to launch** oder **Connecting to** und der Adresse
    `com.bosch...://` beziehungsweise `com.buderus...://`. Erscheint sie, nutze
    **Link-Adresse kopieren** (**Copy link address**) und füge die vollständige
-   Adresse in den noch geöffneten Dialog von Home Assistant ein.
+   Adresse in den noch geöffneten Dialog von Home Assistant ein. Zeigt die
+   Meldung nur das Schema, etwa `Failed to launch 'com.bosch.tt.dashtt.pointt:'`
+   ohne Pfad und Code, nutze die
+   [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 5. Andere Browser, etwa Firefox oder Edge, zeigen diese Meldung manchmal gar
    nicht. Nutze dort die
    [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome); sie funktioniert in
@@ -801,8 +860,8 @@ beschrieben.
 
 Die App-Adresse ist auch das Ziel einer Weiterleitung, die der Browser in seinem
 Tab **Netzwerk** (**Network**) festhält. Das funktioniert in Firefox und Chrome,
-auch wenn die Konsole nichts oder nur ein blockiertes Absenden eines Formulars
-zeigt (zum Beispiel mit einem in Chrome gespeicherten Passkey).
+auch wenn die Konsole nichts, nur das Schema der Adresse oder nur ein
+blockiertes Absenden eines Formulars zeigt (zum Beispiel mit einem in Chrome gespeicherten Passkey).
 
 1. Starte in Home Assistant einen neuen Anmeldeversuch. Lass diesen Dialog
    geöffnet und öffne seinen Link **SingleKey ID** in einem neuen Tab.
@@ -868,6 +927,9 @@ sofort ein.
   Chrome-Konsole.
 - Die ganze Meldungszeile, zum Beispiel `Failed to launch '…' because …`, kann
   unverändert eingefügt werden; Home Assistant entnimmt ihr die App-Adresse.
+- Eine Zeile nur mit dem Schema, etwa
+  `Failed to launch 'com.bosch.tt.dashtt.pointt:'`, enthält keine Adresse.
+  Nutze die [Netzwerk-Methode](#netzwerk-methode-firefox-und-chrome).
 - Ein Code, dessen abschließendes `-1` beim Kopieren verloren ging, wird
   ergänzt; der Rest der Adresse muss vollständig sein.
 - Nur der Code ohne die Adresse reicht nicht: Die Adresse trägt auch den Zustand
@@ -899,6 +961,16 @@ Prüfe die Internetverbindung von Home Assistant und warte kurz. Zeigt Home
 Assistant **Gateway-Suche wiederholen**, wähle erneut **OK**; eine neue
 Anmeldung ist nicht nötig. Dasselbe gilt, wenn der Schritt meldet, dass die
 Cloud um eine Pause gebeten hat: Warte und wähle dann **OK**.
+
+### Open Web API
+
+Ein abgelehnter Schlüssel, ein Schlüssel, der kein Gateway erreicht, Werte, die
+pausieren, ein Bedienelement, das über diesen Zugang gesperrt ist, eine
+Entität, die unter der Open Web API nicht verfügbar ist, oder
+**nächste Änderung ab** mit einer Uhrzeit: Ursachen und was hilft, stehen unter
+[Fehlerbilder](open-web-api.de.md#fehlerbilder). Ein abgelaufener oder
+widerrufener Schlüssel zeigt **Open Web API: neuer Schlüssel nötig**
+([Schlüssel erneuern](open-web-api.de.md#schlüssel-erneuern)).
 
 <!-- site:ts-sign-in -->
 
@@ -1104,11 +1176,18 @@ Anfragebegrenzung (HTTP 429) oder ein Serverfehler kann bis 600 Sekunden
 wachsen. Endet eine Pause, prüft ein einzelner Lesevorgang das Gateway. Erst
 wenn das Gateway darauf antwortet, gilt der Zugang wieder als verfügbar
 (Protokollzeile *The local access is available again after N s*, **Gateway
-erreichbar** an), und beide Lesespuren lesen wie gewohnt. Es zählt ein
-gelungener Lesevorgang und auch eine andere HTTP-Antwort wie 404 für einen
-Pfad, den das Gateway nicht hat; keine Antwort in der Zeit, ein Serverfehler,
-429, 401 und 403 zählen nicht. Werte bleiben drei Intervalle lang gültig, eine
-kurze Pause zeigt also keine Lücke.
+erreichbar** an). Es zählt ein gelungener Lesevorgang und auch eine andere
+HTTP-Antwort wie 404 für einen Pfad, den das Gateway nicht hat; keine Antwort
+in der Zeit, ein Serverfehler, 429, 401 und 403 zählen nicht. Danach läuft der
+Zugang langsam an: drei weitere Lesevorgänge laufen einzeln nacheinander, über
+die Verbindung der Prüfung, solange sie offen ist, und erst dann lesen beide
+Lesespuren wie gewohnt. Die Pausen beginnen erst nach zehn gelungenen
+Lesevorgängen in Folge, frühestens eine Minute nach der Prüfung, wieder bei
+60 Sekunden; eine Verbindung, die zwischen zwei Fehlschlägen nur wenige
+Sekunden antwortet, behält also die längere Pause. Eine neue Verbindung hat
+6 Sekunden und ein Lesevorgang insgesamt 10 Sekunden; dieselben Zeiten nutzen
+die Apps. Werte
+bleiben drei Intervalle lang gültig, eine kurze Pause zeigt also keine Lücke.
 
 Häufige Pausen mit dem Grund `connection` (Attribut `local_pause_reason` von
 **Gateway erreichbar**) kommen meist vom Netzwerk zwischen Home Assistant und

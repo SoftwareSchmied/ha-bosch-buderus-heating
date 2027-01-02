@@ -22,7 +22,12 @@ from .configuration import (
 )
 from .configuration_migration import legacy_cloud_connection_id
 from .const import PollingProfile, polling_profile_from_options
-from .data import tokens_from_data, tokens_to_data
+from .data import (
+    CONF_TOKEN_ENDPOINT,
+    merge_token_data,
+    tokens_from_data,
+    tokens_to_data,
+)
 from .icom_profile import ICOM_PROFILE_KEY, ICOM_PROFILE_REVISION
 from .pointt import AuthTokens
 
@@ -161,7 +166,10 @@ class EntryConfiguration:
         credentials["token_type"] = data.get("token_type", "Bearer")
         credentials["scope"] = data.get("scope", [])
         validate_cloud_credentials(json_object(credentials))
-        return tokens_from_data(credentials)
+        # L-49: the token address of the sign-in, where one is stored.
+        return tokens_from_data(
+            {**credentials, CONF_TOKEN_ENDPOINT: data.get(CONF_TOKEN_ENDPOINT)}
+        )
 
     def context(self) -> CredentialContext:
         """Capture the login epoch without requiring usable credentials."""
@@ -224,7 +232,7 @@ class EntryConfiguration:
         return {
             key: value
             for key, value in self.cloud_data().items()
-            if key not in TOKEN_KEYS
+            if key not in TOKEN_KEYS and key != CONF_TOKEN_ENDPOINT
         }
 
     def dialog_context(
@@ -242,6 +250,9 @@ class EntryConfiguration:
         data = {**deepcopy(dict(self.entry.data)), **deepcopy(dict(updates))}
         if TOKEN_KEYS.intersection(updates):
             data[AUTH_EPOCH] = self.context().auth_epoch + 1
+            # L-49: a token address of the old sign-in goes with its tokens.
+            if CONF_TOKEN_ENDPOINT not in updates:
+                data.pop(CONF_TOKEN_ENDPOINT, None)
         return data
 
     def rotated_data(
@@ -259,13 +270,12 @@ class EntryConfiguration:
             credentials = tokens_to_data(updated)
             validate_cloud_credentials(json_object(credentials))
             if self.legacy:
-                return {**deepcopy(dict(self.entry.data)), **credentials}
+                return merge_token_data(deepcopy(dict(self.entry.data)), updated)
             connections = dict(_mapping(self.entry.data.get("connections")))
             connection = dict(self._connection())
-            connection["credentials"] = {
-                **_mapping(connection.get("credentials")),
-                **credentials,
-            }
+            connection["credentials"] = merge_token_data(
+                _mapping(connection.get("credentials")), updated
+            )
             connections[self.connection_id] = connection
             return {
                 **deepcopy(dict(self.entry.data)),

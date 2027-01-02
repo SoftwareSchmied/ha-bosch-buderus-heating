@@ -31,6 +31,9 @@ from custom_components.bosch_buderus_heating.coordinator import (
     Freshness,
     ResourceSnapshot,
 )
+from custom_components.bosch_buderus_heating.gateway_part_number import (
+    GatewayPartNumberSensor,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
@@ -772,7 +775,15 @@ def test_enum_translates_single_value_list_resource(hass: HomeAssistant) -> None
     assert sensor.native_value == "not_supported"
     assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
     assert sensor.entity_description.translation_key == "support_status"
-    assert sensor.entity_description.options == ["not_supported", "supported", "active"]
+    # L-45: the states of the apps first, the earlier ones kept.
+    assert sensor.entity_description.options == [
+        "not_supported",
+        "supported",
+        "active",
+        "vta_gateway",
+        "blocked",
+        "in_evaluation",
+    ]
 
 
 _DEMAND_ALLOWED = ("", "ch", "dhw", "frost")
@@ -1954,7 +1965,7 @@ async def test_platform_adds_every_discovered_safe_scalar(
     hass: HomeAssistant,
 ) -> None:
     safe = Resource(path="/system/brand", value="Buderus", has_value=True)
-    private = Resource(path="/gateway/wifi/mac", value="secret", has_value=True)
+    private = Resource(path="/gateway/wifi/ssid", value="secret", has_value=True)
     sensor = _sensor(hass, safe)
     sensor.coordinator.resources = {safe.path: safe, private.path: private}
     entry = SimpleNamespace(
@@ -1970,7 +1981,9 @@ async def test_platform_adds_every_discovered_safe_scalar(
 
     await async_setup_entry(hass, entry, added.extend)
 
-    assert len(added) == 6
+    # B-08: the part number of the gateway joins them (disabled, read once).
+    assert len(added) == 7
+    assert sum(isinstance(entity, GatewayPartNumberSensor) for entity in added) == 1
     metric_sensors = [
         entity
         for entity in added

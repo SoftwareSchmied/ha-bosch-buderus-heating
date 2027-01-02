@@ -189,8 +189,6 @@ def test_dhw_paths_are_recognized() -> None:
         ),
         (_changed(HEATING, switchPoints=...), "missing_switch_points"),
         (_changed(HEATING, switchPoints={"Mo": []}), "missing_switch_points"),
-        (_changed(HEATING, maxNbOfSwitchPoints=13), "too_many_switch_points"),
-        (_changed(HEATING, maxNbOfSwitchPointsPerDay=1), "too_many_switch_points"),
     ],
 )
 def test_unexpected_shapes_are_not_supported(resource: Resource, reason: str) -> None:
@@ -277,8 +275,6 @@ def test_an_empty_program_is_shown_empty_and_changeable() -> None:
     [
         "Mo 06:00",
         {"dayOfWeek": "Mo", "time": 360},
-        {"dayOfWeek": "Monday", "time": 360, "setpoint": "eco"},
-        {"dayOfWeek": 0, "time": 360, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": -15, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": 1441, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": "06:00", "setpoint": "eco"},

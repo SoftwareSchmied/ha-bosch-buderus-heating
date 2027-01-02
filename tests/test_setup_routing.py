@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.local_transport import (
     CertificateObservation,
 )
 from custom_components.bosch_buderus_heating.pointt import Brand, Gateway
+from tests.helpers.cloud_kind import app_account
 from tests.test_cloud_setup import _redirect_from_result
 from tests.test_cloud_setup import backend as backend
 from tests.test_local_auth import LABEL
@@ -61,6 +62,7 @@ async def _cloud_and_local(hass, selected):
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "cloud_local"}
     )
+    result = await app_account(hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"brand": "buderus"}
     )
@@ -151,7 +153,7 @@ async def test_the_k40_setup_lists_no_icom_plant(hass, supported, journal) -> No
 # ----------------------------------------------- a gateway of a known plant
 
 
-async def test_a_typed_token_for_a_known_plant_ends_the_dialog(
+async def test_a_typed_key_for_a_known_plant_ends_the_dialog(
     hass, supported, journal, monkeypatch
 ) -> None:
     entry, management, _, _ = registered(hass)
@@ -209,14 +211,30 @@ async def _label_attempt(hass, entry, auth_gateway, monkeypatch):
         ("clear", RevokeState.REVOKED, "local_plant_known_revoked", "fresh"),
         ("clear", RevokeState.ACCESS_ENDED, "local_plant_known_revoked", "fresh"),
         # The gateway kept it: the note says so.
-        ("clear", RevokeState.REJECTED, "local_plant_known_token_kept", "fresh"),
+        pytest.param(
+            "clear",
+            RevokeState.REJECTED,
+            "local_plant_known_token_kept",
+            "fresh",
+            id="clear-rejected-kept-fresh",
+        ),
         # No list, or no clear mark: nothing is sent.
-        ("none", None, "local_plant_known_token_kept", None),
-        ("unexplained", None, "local_plant_known_token_kept", None),
-        ("tied", None, "local_plant_known_token_kept", None),
+        pytest.param(
+            "none", None, "local_plant_known_token_kept", None, id="none-None-kept-None"
+        ),
+        pytest.param(
+            "unexplained",
+            None,
+            "local_plant_known_token_kept",
+            None,
+            id="unexplained-None-kept-None",
+        ),
+        pytest.param(
+            "tied", None, "local_plant_known_token_kept", None, id="tied-None-kept-None"
+        ),
     ],
 )
-async def test_a_created_token_for_a_known_plant_is_revoked_first(
+async def test_a_created_key_for_a_known_plant_is_revoked_first(
     hass,
     supported,
     journal,

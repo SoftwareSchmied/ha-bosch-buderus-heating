@@ -22,10 +22,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
-from typing import Any, Final, Protocol
+from typing import Any, Final, Protocol, cast
 
 from ..local_api.catalog import make_request, request_for_path
 from ..local_api.errors import LocalResourceError
@@ -40,6 +41,7 @@ from ..pointt import (
 from ..pointt.exceptions import (
     AuthenticationError,
     RefreshRefused,
+    RequestDeferred,
     ResourceError,
     ServiceUnavailable,
     SignInRateLimited,
@@ -48,6 +50,8 @@ from ..pointt.exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
+from ..pointt.models import JsonValue
+from ..resource_client import ResourceClient
 from .series import Series
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,6 +68,8 @@ class Outcome(StrEnum):
     SERVER_ERROR = "server_error"
     RATE_LIMITED = "rate_limited"
     FAILED = "failed"
+    # A request gate held the request back: not sent (plan 3.12).
+    DEFERRED = "deferred"
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +80,21 @@ class Answer:
 
 class LocalDriver(Protocol):
     async def read_explicit(self, request: Any) -> ReadResult | None: ...
+
+
+class SpanRecordingClient(Protocol):
+    """A client that reads a recording over a span of days (the Open Web API:
+    the sample rate with both days, or without a date the whole history)."""
+
+    async def get_recording(
+        self,
+        gateway_id: str,
+        path: str,
+        interval: str,
+        *,
+        start: date | None = None,
+        end: date | None = None,
+    ) -> JsonValue: ...
 
 
 def local_query(full: bool, today: date | None = None) -> dict[str, str]:
@@ -128,11 +149,33 @@ async def read_local(
     return Answer(Outcome.UNREACHABLE)
 
 
+def _recording(
+    client: ResourceClient,
+    gateway_id: str,
+    path: str,
+    interval: str,
+    span: tuple[date, date] | None,
+) -> Awaitable[JsonValue]:
+    if span is None:
+        return client.get_recording(gateway_id, path, interval)
+    reader = cast(SpanRecordingClient, client)
+    return reader.get_recording(gateway_id, path, interval, start=span[0], end=span[1])
+
+
 async def read_cloud(
-    client: Any, gateway_id: str, series: Series, interval: str
+    client: ResourceClient,
+    gateway_id: str,
+    series: Series,
+    interval: str,
+    *,
+    span: tuple[date, date] | None = None,
 ) -> Answer:
+    """One cloud read: the app's interval, or a sample rate (the Open Web
+    API: PT1H, P1D) with the days of the span, both included."""
     try:
-        payload = await client.get_recording(gateway_id, series.path, interval)
+        payload = await _recording(client, gateway_id, series.path, interval, span)
+    except RequestDeferred:
+        return Answer(Outcome.DEFERRED)
     except ResourceNotFound:
         return Answer(Outcome.NOT_FOUND)
     except ResourceForbidden:

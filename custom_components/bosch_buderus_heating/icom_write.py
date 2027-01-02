@@ -29,13 +29,18 @@ adapts the gateway's answers to that transaction:
 * a refusal of the gateway (HTTP 4xx) is a refusal; a timeout, a lost
   connection or a server error leave the outcome to the read-back.
 
-The counters in the diagnostics name no value, path, address or ID.
+The counters in the diagnostics name no value, path, address or ID. I194:
+the requests of a change (the reads before it, the request and the
+read-backs) go into its trace in the diagnostics (``write_traces``) like the
+cloud's, with the gateway's answer and the duration of each.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from dataclasses import dataclass, field
+from time import monotonic
 from typing import TYPE_CHECKING, Any, Final
 
 from . import icom_client
@@ -44,6 +49,8 @@ from .icom_access import is_icom_connection
 from .icom_client import IcomClient, IcomError, IcomProblem
 from .pointt.exceptions import (
     AuthenticationError,
+    InvalidPayload,
+    PointTError,
     ProtocolError,
     RateLimited,
     RequestTimeout,
@@ -60,6 +67,7 @@ from .pointt.exceptions import (
 )
 from .pointt.models import Resource
 from .pointt.parsers import parse_resource
+from .pointt.transport import trace_request
 
 if TYPE_CHECKING:
     from .icom_source import IcomSource
@@ -212,6 +220,49 @@ def _error(path: str, error: IcomError) -> Exception:
     return ServiceUnavailable(None)
 
 
+def _outcome(error: BaseException | None) -> str:
+    """I194: the fixed outcome of a local request in the trace of its change,
+    with the codes of the cloud's requests."""
+    if error is None:
+        return "success"
+    if isinstance(error, asyncio.CancelledError):
+        return "cancelled"
+    if isinstance(error, RequestTimeout):
+        return "timeout"
+    if isinstance(error, ServiceUnavailable):
+        return "service_unavailable"
+    if isinstance(error, ResourceError):
+        return "resource_error"
+    if isinstance(error, InvalidPayload):
+        return "invalid_payload"
+    if isinstance(error, UnexpectedHttpStatus):
+        return "unexpected_http_status"
+    return "internal_error"
+
+
+def _trace(
+    method: str,
+    path: str,
+    started: float,
+    *,
+    status: int | None = None,
+    error: BaseException | None = None,
+) -> None:
+    """I194: one request of the local way in the trace of its change (the
+    requests, the answers and the read-backs, as on the cloud way); nothing
+    outside a change. Never a value or an address."""
+    trace_request(
+        method=method,
+        category="local",
+        resource_path=path,
+        status=status if status is not None else (200 if error is None else None),
+        outcome=_outcome(error),
+        duration_ms=(monotonic() - started) * 1000,
+        attempt=1,
+        bulk_size=0,
+    )
+
+
 class IcomWriteClient:
     """The part of the PointT client a write transaction uses, on the gateway.
 
@@ -258,14 +309,26 @@ class IcomWriteClient:
         """A reading of a change (its checks and its read-back): it goes
         before the access's own reads that wait, like the change itself."""
         client = self._client()
+        started = monotonic()
         try:
             reply = await client.get(path, first=True)
         except IcomError as error:
             # X76: a failed reading counts for the pauses of the access.
             self._count(error, reading=True)
-            raise _error(path, error) from None
+            converted = _error(path, error)
+            _trace("GET", path, started, status=error.status, error=converted)
+            raise converted from None
+        except asyncio.CancelledError as error:
+            _trace("GET", path, started, error=error)
+            raise
         self._count(None, reading=True)
-        return parse_resource(reply.document, path=path)
+        try:
+            resource = parse_resource(reply.document, path=path)
+        except PointTError as error:
+            _trace("GET", path, started, error=error)
+            raise
+        _trace("GET", path, started)
+        return resource
 
     def _count(self, error: IcomError | None, *, reading: bool) -> None:
         source = self._source
@@ -299,12 +362,17 @@ class IcomWriteClient:
             raise LocalWriteUnavailable("The gateway's own settings stay unchanged")
         client = self._client()
         self.stats.sent += 1
+        started = monotonic()
         try:
             await client.write(path, value)
+        except asyncio.CancelledError as error:
+            _trace("POST", path, started, error=error)
+            raise
         except IcomError as error:
             # X76: a failed connection counts for the pauses of the access.
             self._count(error, reading=False)
             converted = _error(path, error)
+            _trace("POST", path, started, status=error.status, error=converted)
             if refusal_from(converted) is not None:
                 # Only a refusal that changed nothing (HTTP 4xx except 401,
                 # 408, 429 and 499); a request timeout (408) or a closed
@@ -314,6 +382,7 @@ class IcomWriteClient:
                 key = error.problem.value
                 self.stats.failed[key] = self.stats.failed.get(key, 0) + 1
             raise converted from None
+        _trace("POST", path, started)
         return None
 
     def confirmed(self) -> None:

@@ -28,8 +28,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
+from functools import cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final, cast
 
@@ -40,6 +41,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from .capabilities import LOCAL_READINGS_VIEW
 from .connection_runtime import RepeatedFailure
 from .const import PollingProfile
 from .coordinator import (
@@ -48,12 +50,15 @@ from .coordinator import (
     ResourceSnapshot,
     SnapshotSource,
 )
+from .discovery_partial import fact_paths, names_waiting, waits_for_names
+from .entry_runtime import runtime_of
 from .local_only_sensor import UNIQUE_ID_PART
 from .local_plant_view import (
     build_local_plant_view,
     cloud_form,
     from_template,
     local_reading,
+    registered_paths,
 )
 from .managed_pointt import ManagedPointTCoordinator
 from .observations import canonical_unit
@@ -69,6 +74,7 @@ if TYPE_CHECKING:
     from .discovery_inventory import DiscoveryInventory
     from .local_api.models import LocalObservation
     from .local_only import LocalOnlyDefinition
+    from .local_state import LocalSourceState
     from .managed_pointt import PointTSource
     from .observations import Observation
 
@@ -82,6 +88,15 @@ _VIEW_CHANGED: Final = frozenset({"local_plant_view"})
 _COUNTER_CLASSES = frozenset(
     {SensorStateClass.TOTAL, SensorStateClass.TOTAL_INCREASING}
 )
+
+
+@cache
+def _local_facts() -> frozenset[str]:
+    """DEV-NAME: the facts of the names among the reads of the local
+    interface (the type of each heat source it documents)."""
+    from .local_polling.policy import candidates
+
+    return fact_paths(request.path for request in candidates())
 
 
 def registered_local_only_paths(
@@ -144,6 +159,60 @@ class TargetHost:
         """There is no sign-in to renew."""
 
 
+class PlantViewFactory:
+    """Plan 3.14: the view of a plant shown from its local readings alone,
+    for every kind of access (``ConnectionRuntime`` asks it; no cloud
+    factory builds such a view)."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry[Any],
+        runtime: Callable[[], ConnectionRuntime],
+    ) -> None:
+        self.hass, self.entry, self.runtime = hass, entry, runtime
+
+    async def build(self, target_id: str, gateway_id: str) -> Any:
+        """R1: the local plant view of a system whose cloud access was
+        removed (X152: or, for an iCom system, switched off). Detached from
+        any connection: no request resources are registered, nothing is
+        requested and no sign-in is used."""
+        from .discovery_inventory import discovery_inventory
+        from .icom_plant import async_build_icom_plant, icom_plant_target
+
+        runtime = self.runtime()
+        if icom_plant_target(runtime, target_id):
+            # P16b.1: an iCom system is read in full from its gateway; X152:
+            # also while its cloud access is only switched off.
+            return await async_build_icom_plant(
+                self.hass,
+                self.entry,
+                runtime,
+                target_id,
+                gateway_id,
+                for_switched_off_cloud=runtime.cloud_state(target_id) == "off",
+            )
+        inventory = discovery_inventory(self.hass, self.entry.entry_id)
+        await inventory.async_load()
+        host = TargetHost(self.hass, self.entry, runtime, target_id, gateway_id)
+        target = runtime.snapshot.targets.get(target_id)
+        details = target.to_data().get("local_details") if target else None
+        details = details if isinstance(details, dict) else {}
+        model, brand = details.get("model"), details.get("brand")
+        device_type = details.get("device_type")
+        return await async_build_local_plant(
+            host,
+            gateway_id,
+            inventory,
+            # Step 7: what the local setup read; never an identifier.
+            model=model if isinstance(model, str) else None,
+            brand=brand if isinstance(brand, str) else None,
+            # P16.1: an iCom plant set up without a cloud reads its faults
+            # by the iCom rules.
+            device_type=device_type if device_type == "icom" else None,
+        )
+
+
 async def async_build_local_plant(
     host: Any,
     gateway_id: str,
@@ -181,7 +250,7 @@ async def async_build_local_plant(
         **inventory.templates(gateway_id),
         **inventory.resources(gateway_id),
     }
-    owner = getattr(connection.entry, "runtime_data", None)
+    owner = runtime_of(connection.entry)
     records = getattr(getattr(owner, "inventory", None), "entities", ())
     # Every recorded cloud entity of the target, also of a removed access.
     cloud_paths = {
@@ -191,14 +260,21 @@ async def async_build_local_plant(
         and item.adapter == "pointt"
         and item.resource_path is not None
     } | templates.keys()
-    client = PointTClient(
-        async_get_clientsession(connection.hass),
-        connection.tokens,
-        metrics=connection.resources.metrics,
-        backoff=connection.backoff,
-        request_semaphore=connection.resources.semaphore,
-        request_guard=host.ensure_current,
-        gateway_id=gateway_id,
+    # The view never requests: a detached host gets a dormant client, a
+    # cloud source hands over its own resource client (the app's PointT
+    # client or that of the Open Web API, which has no sign-in tokens).
+    client = (
+        PointTClient(
+            async_get_clientsession(connection.hass),
+            connection.tokens,
+            metrics=connection.resources.metrics,
+            backoff=connection.backoff,
+            request_semaphore=connection.resources.semaphore,
+            request_guard=host.ensure_current,
+            gateway_id=gateway_id,
+        )
+        if isinstance(host, TargetHost)
+        else host._client(gateway_id)
     )
     coordinator = LocalPlantCoordinator(
         host,
@@ -271,11 +347,16 @@ def _part_names(resource: Resource) -> set[str] | None:
 
 
 def _fits(current: Resource, shape: Resource) -> bool:
-    """A new reading fits the entity created from the first one."""
+    """A new reading fits the entity created from the first one.
+
+    Plan 3.16 (ON-2 P8): a reading without a type or a unit of its own fits
+    the shape that has them (taken from the stored cloud description,
+    ``template_compatible``); a type or unit of its own must match."""
     ours, theirs = current.metadata, shape.metadata
+    unit = canonical_unit(ours.unit)
     if (
-        ours.resource_type != theirs.resource_type
-        or canonical_unit(ours.unit) != canonical_unit(theirs.unit)
+        (ours.resource_type is not None and ours.resource_type != theirs.resource_type)
+        or (unit is not None and unit != canonical_unit(theirs.unit))
         or isinstance(current.value, Mapping) != isinstance(shape.value, Mapping)
     ):
         return False
@@ -288,7 +369,7 @@ def _fits(current: Resource, shape: Resource) -> bool:
 class LocalPlantCoordinator(ManagedPointTCoordinator):
     """A read-only plant view whose data comes from the local readings."""
 
-    read_only_view = True
+    view_capabilities = LOCAL_READINGS_VIEW
 
     def __init__(
         self,
@@ -327,6 +408,10 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
         # Per path: the reading last interpreted for a local-only sensor.
         self._readings: dict[str, tuple[LocalObservation, Observation | None]] = {}
         self._counter_paths: frozenset[str] = frozenset()
+        # DEV-NAME (option 1b): the roots of the paths whose names wait for a
+        # fact the local access has not answered yet (``_names_waiting``);
+        # None once every fact is answered (they stay answered).
+        self._waiting: frozenset[str] | None = frozenset()
         self.data = {}
         self.last_update_success = False
 
@@ -375,7 +460,10 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
         for path in self._shape_parts.keys() - shape.keys():
             del self._shape_parts[path]
         grown = False
-        if signature != self._shape_signature:
+        waiting = self._waiting
+        if waiting is not None:
+            self._waiting = self._names_waiting(states)
+        if signature != self._shape_signature or self._waiting != waiting:
             self._shape_signature = signature
             grown = self._grow(shape.values())
         self._current = current
@@ -407,6 +495,48 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
 
         return registered_form(self.hass, self.gateway.gateway_id, path)
 
+    def _names_waiting(
+        self, states: Iterable[LocalSourceState | None]
+    ) -> frozenset[str] | None:
+        """DEV-NAME: the roots of the paths whose names wait for a fact of
+        ``discovery_partial._EVIDENCE`` the local access has not answered
+        yet (read with a value or any problem, a passing one too: a 503, a
+        429 or a timeout counts as an answer, so the name then is "Heat
+        generator" and keeps its bound, as some gateways answer a missing
+        path with a lasting 5xx, P80; while its search goes on, also one it
+        has not asked yet); None once none can wait any more.
+        The local reads come one by one: the search asks the readings of the
+        heat sources before their types."""
+        facts = _local_facts()
+        answered: set[str] = set()
+        recorded: set[str] = set()
+        seen = searching = False
+        for state in states:
+            views = getattr(state, "resources", None)
+            if state is None or (
+                views is not None
+                and not views
+                and not getattr(state, "current_observations", ())
+            ):
+                # A state without reads (the condition of the access alone, as
+                # at a new start before the first read) tells nothing of the
+                # search: it neither answers a fact nor ends the wait (P3: a
+                # new start adds no row the running entry held back).
+                continue
+            seen = True
+            # As local_selection reads a state: one of another form reports
+            # no search and is looked through as a whole.
+            searching = searching or not getattr(state, "discovery_exhausted", True)
+            for view in views or ():
+                if (path := view.request.path) in facts:
+                    recorded.add(path)
+                    if view.observation is not None or view.problem is not None:
+                        answered.add(path)
+        if answered >= facts or (seen and not searching and recorded <= answered):
+            return None
+        # While the search goes on, a fact it has not asked yet is open too.
+        return names_waiting((facts if searching or not seen else recorded) - answered)
+
     def _grow(self, observations: Iterable[LocalObservation]) -> bool:
         view = build_local_plant_view(
             observations,
@@ -416,18 +546,49 @@ class LocalPlantCoordinator(ManagedPointTCoordinator):
             local_only_paths=self._local_only_paths | self._sensors.keys(),
             registered=self._registered_form,
         )
+        held = self._held_for_names(
+            path
+            for path in (*view.resources, *(item.path for item in view.local_sensors))
+            if path not in self.resources and path not in self._sensors
+        )
         added = False
         for path, resource in view.resources.items():
             if path not in self.resources and path not in self._sensors:
+                if path in held:
+                    continue  # DEV-NAME: named once the facts of its name are known
                 self.resources[path] = resource
                 added = True
         for sensor in view.local_sensors:
             if sensor.path not in self._sensors and sensor.path not in self.resources:
+                if sensor.path in held:
+                    continue
                 self._sensors[sensor.path] = sensor.definition
                 added = True
         if added:
             self._counter_paths = self._find_counters()
         return added
+
+    def _held_for_names(self, new: Iterable[str]) -> frozenset[str]:
+        """DEV-NAME: the new paths whose names wait for a fact the local access
+        has not answered yet (``_names_waiting``). A path with a registered
+        entity keeps its object, its entity ID is fixed (P3): one of the local
+        form (``local_plant_view.registered_paths``, also a local-only
+        sensor) or of the cloud's under its usual name or legacy key
+        (``managed_open_web_api.registered_paths``)."""
+        waiting = self._waiting
+        if not waiting:
+            return frozenset()
+        candidates = {path for path in new if waits_for_names(path, waiting)}
+        if not candidates:
+            return frozenset()
+        from .managed_open_web_api import registered_paths as registered_entities
+
+        entry_id, gateway_id = self._config_entry.entry_id, self.gateway.gateway_id
+        candidates -= registered_paths(self.hass, entry_id, gateway_id)
+        candidates.difference_update(
+            registered_entities(self.hass, entry_id, gateway_id, candidates)
+        )
+        return frozenset(candidates)
 
     def _find_counters(self) -> frozenset[str]:
         from .local_selection import counter_path

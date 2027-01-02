@@ -24,7 +24,6 @@ from custom_components.bosch_buderus_heating import gateway_clock_action as cloc
 from custom_components.bosch_buderus_heating.can_holiday_action import (
     async_set_holiday,
 )
-from custom_components.bosch_buderus_heating.connection_runtime import cloud_state
 from custom_components.bosch_buderus_heating.connection_status import (
     access_status,
     connection_description,
@@ -35,6 +34,7 @@ from custom_components.bosch_buderus_heating.icom_plant import IcomPlantCoordina
 from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
+from custom_components.bosch_buderus_heating.plant_access import cloud_state
 from custom_components.bosch_buderus_heating.rescan import request_rescan
 from tests.test_connection_runtime import entry_for, settle
 from tests.test_icom_local_plant import (
@@ -353,8 +353,10 @@ async def test_switching_on_hands_the_same_entities_to_the_cloud(hass, gateway):
         assert registered(hass, p)[ROOM].entity_id == entity_id
         await eventually(
             lambda: (
-                entity(p, ROOM) is not None
-                and entity(p, ROOM).coordinator is source_for(p.owner, GATEWAY_ID)
+                # A stand-in without a source (OA-11a) may hold the entity
+                # while the cloud builds it: it has no coordinator yet.
+                getattr(entity(p, ROOM), "coordinator", None)
+                is source_for(p.owner, GATEWAY_ID)
             )
         )
         assert runtime(p).target_views() == {}
@@ -407,9 +409,7 @@ async def test_switching_off_takes_the_cloud_entities_over_locally(hass, gateway
         assert current.for_switched_off_cloud
         assert registered(hass, p)[ROOM].entity_id == entity_id
         await eventually(
-            lambda: (
-                entity(p, ROOM) is not None and entity(p, ROOM).coordinator is current
-            )
+            lambda: getattr(entity(p, ROOM), "coordinator", None) is current
         )
         await eventually(lambda: access(p).tree_mode())
         await tree_dialogs(hass, p.entry, "local", current)

@@ -25,6 +25,13 @@ from tests.test_pointt_transport_and_client import serve
 
 pytestmark = pytest.mark.usefixtures("socket_enabled")
 
+# L-35: the schedule shadow of an air purifier (synthetic).
+SCHEDULE = {
+    "version": 1,
+    "timestamp": 1,
+    "state": {"reported": {"on": True, "idx": 0, "schedules": []}},
+}
+
 
 def length(number):
     result = bytearray()
@@ -152,6 +159,11 @@ async def test_real_websocket_mqtt5_auth_subscription_and_readback(family_name):
                     assert body[4 + size] == 0  # no MQTT properties
                     received.append(name)
                     await ws.send_bytes(packet(0x40, pid))
+                    if name.endswith("/shadows/schedule/get"):
+                        # L-35: an air purifier is asked for its schedule.
+                        assert is_purifier and body[5 + size :] == b""
+                        await ws.send_bytes(publish(name + "/accepted", SCHEDULE))
+                        continue
                     if name.endswith("/shadows/state/get"):
                         assert body[5 + size :] == b""
                     else:
@@ -199,7 +211,21 @@ async def test_real_websocket_mqtt5_auth_subscription_and_readback(family_name):
                     await asyncio.sleep(0.001)
             assert account.devices["serial-A"].state.version == 1
             assert account.available("serial-A")
-            assert received == [topic("account-A", "serial-A", "shadows/state/get")]
+            assert received[0] == topic("account-A", "serial-A", "shadows/state/get")
+            # L-35: the schedule is asked for, through the real codec, only
+            # for an air purifier.
+            schedule_get = topic("account-A", "serial-A", "shadows/schedule/get")
+            assert received[1:] == ([schedule_get] if is_purifier else [])
+            if is_purifier:
+                for _ in range(100):
+                    if account.devices["serial-A"].schedule is not None:
+                        break
+                    await asyncio.sleep(0.001)
+                assert account.devices["serial-A"].schedule == {
+                    "on": True,
+                    "idx": 0,
+                    "schedules": [],
+                }
             assert account._factory.call_count == 1
             if is_dry:
                 unit = BaconDehumidifier(account, "serial-A")

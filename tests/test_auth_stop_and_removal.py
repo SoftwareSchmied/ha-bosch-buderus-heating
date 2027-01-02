@@ -38,7 +38,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenManager,
 )
 from custom_components.bosch_buderus_heating.pointt import (
-    token_manager as token_module,
+    session_manager as token_module,
 )
 from tests.ha_test_helpers import MockConfigEntry
 
@@ -149,7 +149,7 @@ async def test_home_assistant_stopping_holds_back_an_early_renewal(hass) -> None
 # --- a running renewal is waited for when Home Assistant stops --------------
 
 
-async def test_stop_waits_for_the_running_renewal_and_saves_its_token(hass) -> None:
+async def test_stop_waits_for_the_running_renewal_and_saves_its_key(hass) -> None:
     entry = _entry(hass)
     client = GatedClient(_new_tokens())
     manager, _ = entry_auth(hass, entry, client)

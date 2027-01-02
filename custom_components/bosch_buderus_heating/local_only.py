@@ -2029,7 +2029,7 @@ NAMED_SPEC_READINGS: tuple[LocalOnlyDefinition, ...] = (
                 "/heatSources/sensors/evaporatorTemp_tl1",
                 "collector_air_temperature",
                 TEMPERATURE,
-                ("Lufttemperatur Kollektor (TL1)", "Collector air temperature (TL1)"),
+                ("Lufttemperatur Verdampfer (TL1)", "Evaporator air temperature (TL1)"),
             ),
             (
                 HS + "/brineCircuit/pressure",
@@ -2690,6 +2690,20 @@ def unit_and_class(
         # as before, without a device class.
         return mapped[0], None
     return fitting
+
+
+# The reported spelling of each unit as Home Assistant shows it: a unit is
+# stored as shown ("L/h"), a gateway reports it as "l/h" (8C-c).
+_REPORTED_UNITS: Mapping[str, str] = MappingProxyType(
+    {str(shown): reported for reported, (shown, _) in _UNITS.items()}
+)
+
+
+def stored_unit_and_class(
+    definition: LocalOnlyDefinition, unit: str
+) -> tuple[str | None, SensorDeviceClass | None] | None:
+    """unit_and_class of a unit stored as Home Assistant showed it (8C-c)."""
+    return unit_and_class(definition, _REPORTED_UNITS.get(unit, unit))
 
 
 def _fitting_unit(

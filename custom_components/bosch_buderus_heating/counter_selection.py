@@ -28,7 +28,7 @@ import logging
 import math
 import re
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -36,6 +36,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
+from .access_types import LEGACY_MINOR
 from .const import DOMAIN
 from .counter_drop import PendingDrop
 from .energy_contracts import (
@@ -47,6 +48,12 @@ from .environmental_energy import NO_ENVIRONMENTAL_ENERGY_PATHS
 from .log_helpers import log_failure
 from .read_contracts import assess_runtime, is_runtime_path
 from .start_counters import assess_start_counter, is_start_counter_path
+from .storage_compat import (
+    COUNTER_FIELDS,
+    COUNTER_SOURCES,
+    LEGACY_CLOUD_ADAPTER,
+    project_counter_row,
+)
 
 if TYPE_CHECKING:
     from .coordinator import ResourceSnapshot
@@ -60,7 +67,6 @@ STORAGE_KEY = f"{DOMAIN}.counter_sources"
 # and a pending save is written when Home Assistant stops.
 SAVE_DELAY_SECONDS = 60
 MAX_ROWS = 2048
-SOURCES = frozenset({"local", "cloud"})
 _ID = re.compile(r"[^|\x00-\x1f\x7f]{1,256}")
 # Without stored history only the cloud may set the first count: it is what the
 # counter showed before local values existed. The local access sets it only
@@ -73,6 +79,11 @@ STALE_PART_SECONDS = 7 * 24 * 3600.0
 # Assistant takes as a meter reset; it is held until it is confirmed
 # (``counter_drop.PendingDrop``: enough time and readings, X81).
 DROP_FRACTION = 0.1
+# B-079 (plan 3.15): the extra field of a row naming the adapter the shown
+# numbers came through. Released versions ignore it; ``source`` stays "local"
+# or "cloud".
+ORIGIN = "origin"
+ROW_FIELDS = COUNTER_FIELDS | {ORIGIN}
 
 
 def _now() -> float:
@@ -96,6 +107,8 @@ class ShownCounter:
     # Wall-clock time from which the unconfirmed parts wait; None: not known
     # yet (the wait starts with the next decision).
     since: float | None = None
+    # B-079: the adapter of the source; None: not stored (an older row).
+    origin: str | None = None
 
     def unconfirmed(self) -> frozenset[str]:
         if self.confirmed is None:
@@ -178,6 +191,11 @@ class CounterSourceStore:
             hass, STORAGE_VERSION, STORAGE_KEY, private=True, atomic_writes=True
         )
         self._rows: dict[str, ShownCounter] = {}
+        # Plan 3.18 (B-025): fields of a stored row this version does not
+        # know, and rows of a source it does not know, written back as they
+        # were. A row this version sets again replaces a foreign one.
+        self._extra: dict[str, dict[str, Any]] = {}
+        self._foreign: dict[str, dict[str, Any]] = {}
         self._loaded = False
         self._pending = False
 
@@ -201,6 +219,7 @@ class CounterSourceStore:
             stored = None
         if not self._loaded:
             self._rows = dict(_rows(stored))
+            self._extra, self._foreign = _kept(stored, self._rows)
             self._loaded = True
 
     def get(self, key: str) -> ShownCounter | None:
@@ -218,8 +237,9 @@ class CounterSourceStore:
     def discard_owner(self, owner_id: str) -> None:
         prefix = owner_id + "|"
         removed = [key for key in self._rows if key.startswith(prefix)]
+        removed += [key for key in self._foreign if key.startswith(prefix)]
         for key in removed:
-            del self._rows[key]
+            self._forget(key)
         if removed:
             self._schedule_save()
 
@@ -246,14 +266,28 @@ class CounterSourceStore:
         await self.async_initialize()  # never save over rows not read yet
         prefix = f"{owner_id}|{target_id}|"
         removed = [key for key in self._rows if key.startswith(prefix)]
+        removed += [key for key in self._foreign if key.startswith(prefix)]
         for key in removed:
-            del self._rows[key]
+            self._forget(key)
         if removed:
             await self._store.async_save(self._data())
 
+    def _forget(self, key: str) -> None:
+        self._rows.pop(key, None)
+        self._extra.pop(key, None)
+        self._foreign.pop(key, None)
+
     def _data(self) -> dict[str, Any]:
         self._pending = False
-        return {"counters": {key: _row_data(row) for key, row in self._rows.items()}}
+        counters: dict[str, Any] = {
+            key: project_counter_row(_row_data(row), self._extra.get(key, {}))
+            for key, row in self._rows.items()
+        }
+        # After this version's rows: an older version reads MAX_ROWS rows.
+        for key, row in self._foreign.items():
+            if key not in counters and len(counters) < MAX_ROWS:
+                counters[key] = row
+        return {"counters": counters}
 
 
 def _row_data(row: ShownCounter) -> dict[str, Any]:
@@ -262,7 +296,34 @@ def _row_data(row: ShownCounter) -> dict[str, Any]:
         data["confirmed"] = sorted(row.confirmed)
         if row.since is not None:
             data["since"] = row.since
+    if row.origin is not None:
+        data[ORIGIN] = row.origin
     return data
+
+
+def _kept(
+    stored: object, rows: Mapping[str, ShownCounter]
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """What a stored file holds beyond what this version reads (B-025): the
+    unknown fields of each row it reads, and the rows of a source it does
+    not know (with a key it can use). Damaged rows are neither."""
+    extra: dict[str, dict[str, Any]] = {}
+    foreign: dict[str, dict[str, Any]] = {}
+    counters = stored.get("counters") if isinstance(stored, Mapping) else None
+    if not isinstance(counters, Mapping):
+        return extra, foreign
+    for key, row in list(counters.items())[:MAX_ROWS]:
+        if not isinstance(key, str) or not isinstance(row, Mapping):
+            continue
+        if key in rows:
+            unknown = {k: v for k, v in row.items() if k not in ROW_FIELDS}
+            if unknown:
+                extra[key] = unknown
+        elif row.get("source") not in COUNTER_SOURCES and all(
+            _ID.fullmatch(part) for part in key.split("|")
+        ):
+            foreign[key] = dict(row)
+    return extra, foreign
 
 
 def _rows(stored: object) -> Iterable[tuple[str, ShownCounter]]:
@@ -276,7 +337,7 @@ def _rows(stored: object) -> Iterable[tuple[str, ShownCounter]]:
             _ID.fullmatch(p) for p in key.split("|")
         ):
             continue
-        if not isinstance(row, Mapping) or row.get("source") not in SOURCES:
+        if not isinstance(row, Mapping) or row.get("source") not in COUNTER_SOURCES:
             continue
         values = row.get("values")
         if not isinstance(values, Mapping) or not values:
@@ -291,9 +352,12 @@ def _rows(stored: object) -> Iterable[tuple[str, ShownCounter]]:
         }
         if len(clean) != len(values):
             continue
+        origin = row.get(ORIGIN)
+        if not isinstance(origin, str) or not _ID.fullmatch(origin):
+            origin = None  # missing or damaged: decided by the entry (B-079)
         if "confirmed" not in row:
             # Older versions: every stored part counts as confirmed.
-            yield key, ShownCounter(row["source"], clean)
+            yield key, ShownCounter(row["source"], clean, origin=origin)
             continue
         confirmed = row["confirmed"]
         if not isinstance(confirmed, list):
@@ -312,8 +376,16 @@ def _rows(stored: object) -> Iterable[tuple[str, ShownCounter]]:
                 clean,
                 frozenset(name for name in confirmed if name in clean),
                 float(since) if since is not None else None,
+                origin,
             ),
         )
+
+
+def legacy_counter_rows(entry: object) -> bool:
+    """B-079: whether a stored row without ``origin`` is from the app cloud,
+    as in an entry of minor version 2 or less (no other cloud source there)."""
+    minor = getattr(entry, "minor_version", None)
+    return not isinstance(minor, int) or minor <= LEGACY_MINOR
 
 
 def counter_source_store(hass: HomeAssistant) -> CounterSourceStore:
@@ -326,9 +398,22 @@ def counter_source_store(hass: HomeAssistant) -> CounterSourceStore:
 class CounterGuard:
     """Choose the shown counter per target, never counting backwards."""
 
-    def __init__(self, store: CounterSourceStore, owner_id: str, target_id: str):
+    def __init__(
+        self,
+        store: CounterSourceStore,
+        owner_id: str,
+        target_id: str,
+        *,
+        origin: Callable[[str], str | None] | None = None,
+        legacy: bool = True,
+    ):
         self._store = store
         self._prefix = f"{owner_id}|{target_id}|"
+        # B-079 (plan 3.15): the adapter each source reads through now, and
+        # whether a row without ``origin`` comes from the app cloud (an entry
+        # of minor version 2 or less, which never had another cloud source).
+        self._origin = origin or (lambda _source: None)
+        self._legacy = legacy
         self._blocked_now: set[str] = set()
         self.switches: dict[str, int] = {}
         self.blocked: dict[str, int] = {}
@@ -412,7 +497,10 @@ class CounterGuard:
                 # read while the gateway restarts) is no baseline yet, from
                 # either source: it waits for a real reading.
                 continue
-            switch = last is not None and last.source != source
+            origin = self._origin(source)
+            switch = last is not None and (
+                last.source != source or self._changed_origin(last, source, origin)
+            )
             if (
                 switch
                 and last is not None
@@ -466,9 +554,15 @@ class CounterGuard:
                 # or from the reading that first lacked them.
                 newly = frozenset(values) - confirmed - last.unconfirmed()
                 since = _now() if switch or newly else last.since
+            if origin is None and last is not None and not switch:
+                origin = last.origin  # the adapter is not known here: kept
+            if self._legacy:
+                # An entry the released versions read (only the app cloud)
+                # keeps its rows as they were: the origin follows from it.
+                origin = None
             self._store.set(
                 key,
-                ShownCounter(source, values, confirmed, since),
+                ShownCounter(source, values, confirmed, since, origin),
                 # A first count of the local access is written at once: after
                 # a restart it is the only history the counter has.
                 immediate=switch or (last is None and source != BASELINE_SOURCE),
@@ -506,6 +600,7 @@ class CounterGuard:
             values,
             confirmed,
             last.since if confirmed is not None and confirmed < values.keys() else None,
+            last.origin,
         )
         self._store.set(key, row)
         return row
@@ -543,12 +638,32 @@ class CounterGuard:
             return last
         confirmed = (last.confirmed or frozenset()) & values.keys()
         row = (
-            ShownCounter(last.source, values)
+            ShownCounter(last.source, values, origin=last.origin)
             if confirmed >= values.keys()
-            else ShownCounter(last.source, values, frozenset(confirmed), last.since)
+            else ShownCounter(
+                last.source, values, frozenset(confirmed), last.since, last.origin
+            )
         )
         self._store.set(key, row, immediate=True)
         return row
+
+    def _changed_origin(
+        self, last: ShownCounter, source: str, origin: str | None
+    ) -> bool:
+        """B-079: whether a reading of the stored source through ``origin``
+        is a source change (the app cloud and the Open Web API both are
+        "cloud"). A row without ``origin`` is from the app cloud (or the
+        local access) in an entry of minor version 2 or less; otherwise its
+        origin is unknown and the next reading counts as a source change, so
+        a counter never goes back after a downgrade in between."""
+        if origin is None:
+            return False  # the adapter is not known here: as before
+        stored = last.origin
+        if stored is None:
+            if not self._legacy:
+                return True
+            stored = LEGACY_CLOUD_ADAPTER if source == BASELINE_SOURCE else origin
+        return stored != origin
 
     def _held_drop(
         self,

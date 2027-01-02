@@ -102,8 +102,9 @@ blanks only) is taken as kWh and shows `unit_assumed: kWh` in the
 diagnostics; a recording an earlier version left out for a missing unit is
 asked again once. The [plausibility bound](#plausibility-bound) still
 discards a recording in Wh sent without a unit. The gas of a WDDW2 water
-heater and the solar yield of an iCom gateway are never taken without a
-unit. A recording whose reads fail (another error, an answer that is no
+heater is never taken without a unit; the solar yield of an iCom gateway
+without a unit is taken as W (a thousandth of kW), within the same
+plausibility bound. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
@@ -141,6 +142,13 @@ sum of its compressor and heater recordings. Enabled by default are
 (yesterday, current and previous month, current and previous year); all
 others are created disabled. An installation that already has these
 entities keeps their state; the defaults apply to new entities only.
+
+The solar yield also has *today*, for example *Solar yield today (system
+recording)*: the day still running as the plant recorded it so far, in the
+plant's days like the other periods. It is disabled by default and never
+final: it grows during the day and, after midnight, shows no value until
+the plant has recorded the new day. While it is enabled, the day of the
+solar yield is read every hour.
 
 While the heat pump defrosts, it takes heat back, mostly from the hot
 water: the hot water's heat counter falls in that hour. The plant leaves an
@@ -261,7 +269,8 @@ the exception (see [the next section](#the-heat-pump-behind-an-icom-gateway)).
 | `/recordings/heatSources/actualDHWPower` | as above | as above | *Hot water – Boiler energy* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | as above, and a heat pump behind an iCom gateway | as above; kW behind an iCom gateway only | *Total – Energy consumed* |
 | `/recordings/heatSources/actualPower` | as the boiler's heating energy | as above | *Total – Boiler energy* (heating and hot water together: do not add it to the two in the energy dashboard) |
-| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); no answer without a unit | *Solar yield*, on the solar circuit's device |
+| `/recordings/system/sensors/outdoorTemperatures/t1` | an iCom gateway that shows the outdoor temperature of a CAN system (`/system/sensors/outdoorTemperatures/t1`) | °C, °F (a mean, like the other outdoor temperature) | *Outdoor temperature*, on the device of that reading |
+| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); an answer without a unit as W | *Solar yield*, on the solar circuit's device |
 | `/recordings/heatSources/hs1/sensor/electricity` | a WDDW2 water heater (it shows `/heatSources/hs1/sensor/electricity` or `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Electricity consumption* |
 | `/recordings/heatSources/hs1/sensor/gas` | as above | as energy kWh, Wh, MWh, kBtu (shown in kWh), or by volume m³, ft³ (shown in m³); no answer without a unit | *Gas consumption* |
 | `/recordings/dhwCircuits/dhw1/sensor/water` | as above | L, m³, US gallons (shown in L) | *Water consumption* |
@@ -634,6 +643,14 @@ A slot without a count (`c = 0`) that still names a value (for example
 `answer_gap_with_value` (one event per answer read, so the number grows with
 every read of the same answer); the usual placeholders (`y` 0 or 1), a
 negative `y` and slots still to come are not counted.
+
+On a K30 or K40 gateway such a slot is a value, as the apps read it: a
+slot without a count whose sum is above 1 counts as one value per hour of
+the slot (an hour, the hours of the day, the hours of a month), for the
+energy, the starts and the working times, in the cloud and locally. A
+temperature, a series of mean power samples, the placeholders 0 and 1 and
+slots still to come keep their gap. Such a slot is still counted as
+`answer_gap_with_value`. Every other gateway keeps the gap.
 
 A local recording is read slot by slot, like a cloud recording: a slot that
 is no pair of numbers or has a negative count is left out

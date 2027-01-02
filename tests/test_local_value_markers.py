@@ -35,7 +35,10 @@ EM_LOWER = "/signals/SRC.CUHP.EM.UsedLowerFlowTempSetp"
 EM_UPPER = "/signals/SRC.CUHP.EM.UsedUpperFlowTempSetp"
 FLOW_SETPOINT = "/signals/SC.HC1.FlowTempSetp"
 EM_STATUS = "/heatSources/emStatus"
-BELOW = {"measuring_range": "below", "reported_state": "low_flow"}
+# 0f no. 26 (ON-2): under a cloud a reading only the local access has names
+# the local access as its source.
+LOCAL = {"source": "local"}
+BELOW = {"measuring_range": "below", "reported_state": "low_flow", **LOCAL}
 
 
 # ------------------------------------------------------------------- #73
@@ -64,7 +67,7 @@ async def test_a_measured_flow_has_no_marker(hass: HomeAssistant) -> None:
     coordinator = coordinator_with(hass, [flow(1180)])
     entity = by_path(track(coordinator))[FLOW]
     assert entity.native_value == 1180
-    assert entity.extra_state_attributes is None
+    assert entity.extra_state_attributes == LOCAL
     await coordinator.async_shutdown()
 
 
@@ -105,7 +108,7 @@ async def test_other_markers_and_missing_readings_are_not_below_the_range(
     coordinator = coordinator_with(hass, [open_sensor, flow(65535)])
     entities = by_path(track(coordinator))
     assert entities[HOT_GAS].native_value is None
-    assert entities[HOT_GAS].extra_state_attributes is None
+    assert entities[HOT_GAS].extra_state_attributes == LOCAL
     # Without a current reading the entity is unavailable, without the marker.
     coordinator.local_selection._runtime.observations.clear()
     coordinator.local_selection._local_only_cache = None
@@ -122,7 +125,7 @@ async def test_a_state_signal_named_low_flow_gets_no_attribute(
     coordinator = coordinator_with(hass, [observation])
     entity = by_path(track(coordinator))["/signals/SRC.Test.State"]
     assert entity.available
-    assert entity.extra_state_attributes is None
+    assert entity.extra_state_attributes == LOCAL
     await coordinator.async_shutdown()
 
 

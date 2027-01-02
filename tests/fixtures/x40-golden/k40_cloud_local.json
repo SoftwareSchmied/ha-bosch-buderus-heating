@@ -8778,7 +8778,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -8786,6 +8787,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Primary supply temperature (TC1)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8795,6 +8797,7 @@
    "attributes": {
     "device_class": "power",
     "friendly_name": "Heating Heat pump – Compressor electric power",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "W"
    },
@@ -8804,6 +8807,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Current supply setpoint",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8813,6 +8817,7 @@
    "attributes": {
     "device_class": "power",
     "friendly_name": "Heating Heat pump – Auxiliary heater power",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "W"
    },
@@ -8821,6 +8826,7 @@
   "sensor gateway-one:local_only:heatSources:hs1:oduFanSpeed": {
    "attributes": {
     "friendly_name": "Heating Heat pump – Outdoor unit fan speed (PL3)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "%"
    },
@@ -8832,6 +8838,7 @@
     "friendly_name": "Heating Heat pump – Primary flow rate (PC0)",
     "measuring_range": "below",
     "reported_state": "low_flow",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "L/h"
    },
@@ -8840,6 +8847,7 @@
   "sensor gateway-one:local_only:heatSources:hs1:refrigerant:heatCarrierPumpSpeed": {
    "attributes": {
     "friendly_name": "Heating Heat pump – Primary heating pump speed (PC0)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "%"
    },
@@ -8849,6 +8857,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – High-pressure temperature (JR1)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8858,6 +8867,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Hot gas temperature (TR6)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8867,6 +8877,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Liquid line temperature heating (TR3)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8876,6 +8887,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Low-pressure temperature (JR0)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8899,7 +8911,8 @@
      "dhw",
      "pool",
      "pool_heat"
-    ]
+    ],
+    "source": "local"
    },
    "state": "heating"
   },
@@ -8907,6 +8920,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Suction line temperature (TR5)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8916,6 +8930,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating Heat pump – Air intake temperature (TL2)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8928,7 +8943,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "on"
   },
@@ -8936,6 +8952,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating System – Damped outdoor temperature",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -8949,7 +8966,8 @@
      "heating",
      "idle",
      "cooling"
-    ]
+    ],
+    "source": "local"
    },
    "state": "heating"
   },
@@ -8961,7 +8979,8 @@
      "idle",
      "heat",
      "cool"
-    ]
+    ],
+    "source": "local"
    },
    "state": "heat"
   },
@@ -8972,7 +8991,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -8983,7 +9003,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -8994,7 +9015,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "on"
   },
@@ -9005,7 +9027,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "on"
   },
@@ -9013,6 +9036,7 @@
    "attributes": {
     "device_class": "power",
     "friendly_name": "Heating System – Heat output (thermal)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "kW"
    },
@@ -9025,7 +9049,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9036,7 +9061,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9047,7 +9073,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9055,6 +9082,7 @@
    "attributes": {
     "device_class": "temperature",
     "friendly_name": "Heating System – Drip pan temperature (TA4)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "°C"
    },
@@ -9067,7 +9095,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9078,7 +9107,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9089,13 +9119,15 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
   "sensor gateway-one:local_only:signals:SRC.CUHP.HP1.ExpansionValveActual": {
    "attributes": {
     "friendly_name": "Heating System – Expansion valve VR1",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "%"
    },
@@ -9108,7 +9140,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9119,13 +9152,15 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
   "sensor gateway-one:local_only:signals:SRC.CUHP.HP1.ReceiverValveActual": {
    "attributes": {
     "friendly_name": "Heating System – Receiver valve (VR0)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "%"
    },
@@ -9135,6 +9170,7 @@
    "attributes": {
     "device_class": "duration",
     "friendly_name": "Heating System – Compressor run time heating",
+    "source": "local",
     "state_class": "total_increasing",
     "unit_of_measurement": "h"
    },
@@ -9144,6 +9180,7 @@
    "attributes": {
     "device_class": "duration",
     "friendly_name": "Heating System – Compressor run time cooling",
+    "source": "local",
     "state_class": "total_increasing",
     "unit_of_measurement": "h"
    },
@@ -9153,6 +9190,7 @@
    "attributes": {
     "device_class": "duration",
     "friendly_name": "Heating System – Compressor run time hot water",
+    "source": "local",
     "state_class": "total_increasing",
     "unit_of_measurement": "h"
    },
@@ -9165,7 +9203,8 @@
     "options": [
      "on",
      "off"
-    ]
+    ],
+    "source": "local"
    },
    "state": "off"
   },
@@ -9179,7 +9218,8 @@
      "preferred",
      "forced",
      "not_used"
-    ]
+    ],
+    "source": "local"
    },
    "state": "not_used"
   },
@@ -9187,6 +9227,7 @@
    "attributes": {
     "device_class": "volume_flow_rate",
     "friendly_name": "Heating System – Flow rate HC1 (PC1)",
+    "source": "local",
     "state_class": "measurement",
     "unit_of_measurement": "L/h"
    },
@@ -9199,7 +9240,8 @@
     "options": [
      "active",
      "inactive"
-    ]
+    ],
+    "source": "local"
    },
    "state": "inactive"
   },
@@ -9210,7 +9252,8 @@
     "options": [
      "active",
      "inactive"
-    ]
+    ],
+    "source": "local"
    },
    "state": "inactive"
   },

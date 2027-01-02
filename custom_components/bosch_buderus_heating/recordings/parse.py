@@ -3,7 +3,8 @@
 Both carry the plant's own sums: ``y`` is the sum of a slot (energy, starts,
 working time, or the sum of temperature readings) and ``c`` how many values
 went into it. ``c = 0`` is a slot without data (a gap or a placeholder in the
-future), never a zero.
+future), never a zero; R-18: on a K30 or K40 gateway a sum above 1 in such
+a slot is taken as a value, as the apps take it (``gap_count``).
 
 The local data port answers ``yRecordingExtended`` with groups per sample
 rate; every group has its start and end with the plant's UTC offset, so a
@@ -195,6 +196,41 @@ def note_gap_with_value(
     parsed.issues["gap_with_value"] += 1
 
 
+def gap_count(
+    series: Series,
+    rate: Rate,
+    y: float,
+    c: float,
+    day: date,
+    zone: tzinfo,
+    *,
+    start: datetime | None = None,
+    now: datetime | None = None,
+    gap_values: bool = False,
+) -> float:
+    """R-18: the count a slot is taken with.
+
+    With ``gap_values`` (a K30 or K40 gateway, ``gating.gap_value_gateway``)
+    a slot without a count (``c`` 0) that names a sum above 1 is a value
+    of a series of sums (energy, starts, working time), as the apps read
+    it: it counts as one value per hour of the slot (``slot_hours``), so
+    ``count_fits`` and the hours of a day (P77) take it. A temperature (a
+    mean), a series kept as samples of the mean, the placeholders 0 and 1,
+    a slot still to come and every other gateway keep their gap. It is still
+    counted as ``answer_gap_with_value`` (``note_gap_with_value``).
+    """
+    if (
+        not gap_values
+        or c != 0
+        or not y > 1
+        or series.quantity is Quantity.TEMPERATURE
+        or mean_samples(series)
+        or (now is not None and start is not None and start > now)
+    ):
+        return c
+    return float(slot_hours(rate, day, zone))
+
+
 def slot_hours(rate: Rate, day: date, zone: tzinfo) -> int:
     """The hours of a slot: 1 for an hour, the hours of the day (23 to 25)
     and of every day of a month."""
@@ -248,6 +284,9 @@ def _hour_group(
     parsed: Parsed,
     quantity: Quantity,
     now: datetime | None = None,
+    *,
+    series: Series | None = None,
+    gap_values: bool = False,
 ) -> None:
     start, end = group.start, group.end
     count = len(group.samples)
@@ -301,6 +340,18 @@ def _hour_group(
             else local_midnight(day, zone)
         )
         note_gap_with_value(parsed, y, c, begin, now)
+        if series is not None:
+            c = gap_count(
+                series,
+                Rate.HOUR,
+                y,
+                c,
+                day,
+                zone,
+                start=begin,
+                now=now,
+                gap_values=gap_values,
+            )
         if not count_fits(quantity, Rate.HOUR, c, day, zone):
             parsed.issues["count_form"] += 1
             continue
@@ -324,6 +375,9 @@ def _calendar_group(
     quantity: Quantity,
     zone: tzinfo,
     now: datetime | None = None,
+    *,
+    series: Series | None = None,
+    gap_values: bool = False,
 ) -> None:
     rate = Rate.DAY if group.sample_rate == "P1D" else Rate.MONTH
     first, last = group.start.date(), group.end.date()
@@ -343,6 +397,18 @@ def _calendar_group(
             parsed.issues["invalid_value"] += 1
             continue
         note_gap_with_value(parsed, y, c, local_midnight(day, zone), now)
+        if series is not None:
+            c = gap_count(
+                series,
+                rate,
+                y,
+                c,
+                day,
+                zone,
+                start=local_midnight(day, zone).astimezone(UTC),
+                now=now,
+                gap_values=gap_values,
+            )
         if not count_fits(quantity, rate, c, day, zone):
             parsed.issues["count_form"] += 1
             continue
@@ -354,9 +420,12 @@ def parse_local(
     series: Series,
     zone: tzinfo,
     now: datetime | None = None,
+    *,
+    gap_values: bool = False,
 ) -> Parsed | None:
     """The samples of a decoded local answer; None for an unknown unit.
-    ``now``: when it was read (slots still to come, ``note_gap_with_value``)."""
+    ``now``: when it was read (slots still to come, ``note_gap_with_value``);
+    ``gap_values``: a slot without a count may hold a value (``gap_count``)."""
     factor = series_unit_factor(series, recording.unit)
     if factor is None:
         return None
@@ -370,9 +439,27 @@ def parse_local(
     newest: datetime | None = None
     for group in recording.groups:
         if group.sample_rate == "PT1H":
-            _hour_group(group, factor, zone, parsed, series.quantity, now)
+            _hour_group(
+                group,
+                factor,
+                zone,
+                parsed,
+                series.quantity,
+                now,
+                series=series,
+                gap_values=gap_values,
+            )
         elif group.sample_rate in ("P1D", "P1M"):
-            _calendar_group(group, factor, parsed, series.quantity, zone, now)
+            _calendar_group(
+                group,
+                factor,
+                parsed,
+                series.quantity,
+                zone,
+                now,
+                series=series,
+                gap_values=gap_values,
+            )
         else:
             parsed.issues["unknown_rate"] += 1
             continue
@@ -406,11 +493,14 @@ def parse_cloud(
     now: datetime | None = None,
     *,
     icom: bool = False,
+    gap_values: bool = False,
 ) -> Parsed | None:
     """The samples of a cloud answer to ``?interval=``; None when the answer
     is no recording or has an unknown unit. ``now``: when it was read (the
     hours of a slot still running, ``mean_form``); ``icom``: the answer of an
-    iCom gateway (``series_unit_factor``)."""
+    iCom gateway (``series_unit_factor``); ``gap_values``: a slot without a
+    count may hold a value (``gap_count``, never for an iCom gateway)."""
+    gap_values = gap_values and not icom
     if not isinstance(payload, dict) or not is_cloud_recording(payload):
         return None
     rows = payload.get("recording")
@@ -452,6 +542,20 @@ def parse_cloud(
                 continue
             begin = start + timedelta(hours=index) if placeable else None
             note_gap_with_value(parsed, raw[index], item[1], begin or start, now)
+            item = (
+                item[0],
+                gap_count(
+                    series,
+                    Rate.HOUR,
+                    raw[index],
+                    item[1],
+                    day,
+                    zone,
+                    start=begin or start,
+                    now=now,
+                    gap_values=gap_values,
+                ),
+            )
             item = mean_form(
                 series, Rate.HOUR, *item, day, zone, start=begin, now=now, icom=icom
             )
@@ -479,6 +583,20 @@ def parse_cloud(
                 item[1],
                 local_midnight(sample_day, zone).astimezone(UTC),
                 now,
+            )
+            item = (
+                item[0],
+                gap_count(
+                    series,
+                    Rate.DAY,
+                    raw[index],
+                    item[1],
+                    sample_day,
+                    zone,
+                    start=local_midnight(sample_day, zone).astimezone(UTC),
+                    now=now,
+                    gap_values=gap_values,
+                ),
             )
             item = mean_form(
                 series,
@@ -510,6 +628,20 @@ def parse_cloud(
             item[1],
             local_midnight(month, zone).astimezone(UTC),
             now,
+        )
+        item = (
+            item[0],
+            gap_count(
+                series,
+                Rate.MONTH,
+                raw[index],
+                item[1],
+                month,
+                zone,
+                start=local_midnight(month, zone).astimezone(UTC),
+                now=now,
+                gap_values=gap_values,
+            ),
         )
         item = mean_form(
             series,

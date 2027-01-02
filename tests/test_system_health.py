@@ -84,6 +84,7 @@ def test_the_info_keys_are_translated() -> None:
     assert set(texts) == {
         "cloud_accesses",
         "local_accesses",
+        "open_web_api_budget",
         "last_successful_update",
     }
 

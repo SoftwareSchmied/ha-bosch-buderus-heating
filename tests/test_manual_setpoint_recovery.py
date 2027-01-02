@@ -14,7 +14,6 @@ from custom_components.bosch_buderus_heating import async_unload_entry
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
     MANUAL_SETPOINT_RETRY_DELAYS,
-    POLL_INTERVALS_CLOUD_FRIENDLY,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
@@ -36,6 +35,9 @@ from custom_components.bosch_buderus_heating.pointt import (
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestTimeout,
     TransportError,
+)
+from custom_components.bosch_buderus_heating.read_plan import (
+    APP_READ_PLAN_CLOUD_FRIENDLY,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from custom_components.bosch_buderus_heating.sensor import (
@@ -171,7 +173,7 @@ async def test_missing_startup_target_recovers_at_normal_control_cadence(
     coordinator, client, _, _ = recovery
     if cloud_friendly:
         coordinator.polling_profile = PollingProfile.CLOUD_FRIENDLY
-        coordinator._poll_intervals = POLL_INTERVALS_CLOUD_FRIENDLY
+        coordinator._poll_intervals = APP_READ_PLAN_CLOUD_FRIENDLY.intervals
     with patch(SLEEP, new_callable=AsyncMock):
         await run_series(coordinator)
     interval = coordinator._poll_intervals[PollGroup.CONTROL].total_seconds()

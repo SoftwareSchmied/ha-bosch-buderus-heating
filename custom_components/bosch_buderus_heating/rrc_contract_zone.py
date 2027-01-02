@@ -330,6 +330,23 @@ def _number(resource: Resource | None) -> float | None:
     return finite_number(value)
 
 
+# S-27: the limits of a zone setpoint that reports none, like the app (5 to
+# 30 °C, the step 0.5 of the policies); a reported limit keeps priority.
+SETPOINT_FALLBACK_BOUNDS: Final = (5.0, 30.0)
+# The temporary setpoint keeps 0 (it clears the override) within its limits;
+# its lowest target is the manual setpoint's minimum.
+OVERRIDE_FALLBACK_BOUNDS: Final = (0.0, SETPOINT_FALLBACK_BOUNDS[1])
+
+
+def manual_minimum(manual: Resource | None) -> float | None:
+    """S-27: the manual setpoint's minimum, the app's 5 °C when it reports
+    none; None without a manual setpoint reading."""
+    if manual is None:
+        return None
+    minimum = manual.metadata.minimum
+    return SETPOINT_FALLBACK_BOUNDS[0] if minimum is None else minimum
+
+
 def _override_value_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
@@ -346,8 +363,7 @@ def _override_value_check(
     if isinstance(value, bool) or not isinstance(value, int | float):
         return "rrc_override_below_minimum"
     if value != 0:
-        manual = related.get(f"{root}/manualTemperatureHeating")
-        minimum = manual.metadata.minimum if manual is not None else None
+        minimum = manual_minimum(related.get(f"{root}/manualTemperatureHeating"))
         if minimum is None or not math.isfinite(minimum) or value < minimum:
             return "rrc_override_below_minimum"
     before = _number(resource)
@@ -379,11 +395,18 @@ OVERRIDE_POLICY: Final = NumberWritePolicy(
     0.5,
     # Written by the zone's climate entity and button, no number of its own.
     create_entity=False,
+    fallback_bounds=OVERRIDE_FALLBACK_BOUNDS,
     strict_grid=True,
     value_check=_override_value_check,
     read_back_check=_override_read_back,
 )
 _ON_OFF: Final = frozenset({"on", "off"})
+# S-20: a controller that reports "true"/"false" shows on/off as well, like
+# the controller app; "on"/"off" is still what is written, and a later
+# "true"/"false" confirms it. Any other reading stays unknown.
+_WINDOW_READS: Final = MappingProxyType(
+    {"on": frozenset({"true"}), "off": frozenset({"false"})}
+)
 ZONE_WINDOW_POLICY: Final = EnumWritePolicy(
     _ZONE_WINDOW,
     frozenset({"stringValue"}),
@@ -393,6 +416,7 @@ ZONE_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
+    equivalent_reads=_WINDOW_READS,
     value_check=_zone_window_check,
 )
 SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
@@ -404,6 +428,7 @@ SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
+    equivalent_reads=_WINDOW_READS,
 )
 # X67: the open window detection of the system is enabled by default.
 SYSTEM_DURATION_POLICY: Final = NumberWritePolicy(

@@ -265,14 +265,16 @@ async def test_reported_half_degree_step_still_takes_whole_degrees(hass):
     assert unit.puts == [(TEMPERATURE_SETPOINT, 23.0)]
 
 
-async def test_plausibility_limits_wide_metadata(hass):
+async def test_reported_limits_replace_the_fixed_range(hass):
+    """S-40: the range the unit reports is used as it is."""
     unit = FakeUnit()
-    unit.set(TEMPERATURE_SETPOINT, minValue=0.0, maxValue=60.0)
+    unit.set(TEMPERATURE_SETPOINT, minValue=8.0, maxValue=45.0)
     coordinator, _, _ = await make_coordinator(hass, unit)
-    with pytest.raises(ContractRejected) as err:
-        await coordinator.async_write(TEMPERATURE_SETPOINT, 45, SETPOINT_POLICY)
-    assert err.value.reason == "aircon_value_not_allowed"
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write(TEMPERATURE_SETPOINT, 46, SETPOINT_POLICY)
     assert unit.puts == []
+    await coordinator.async_write(TEMPERATURE_SETPOINT, 45, SETPOINT_POLICY)
+    assert unit.puts == [(TEMPERATURE_SETPOINT, 45.0)]
 
 
 async def test_option_not_advertised_is_refused(hass):

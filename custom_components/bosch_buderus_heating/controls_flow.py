@@ -6,6 +6,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime
+from functools import partial
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -26,6 +27,7 @@ from .control_presentation import control_category, control_icon, control_label
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_resources import fresh_resource
+from .entry_runtime import runtime_of
 from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
@@ -55,12 +57,15 @@ from .pointt import (
 )
 from .resource_catalog import resource_name
 from .rrc_contract_circuit import (
+    BUILDING_HEATUP_POLICY,
+    ROOM_CONTROL_TYPE_POLICY,
     control_path,
     guard_paths,
     limit_role,
     weather_control_off,
 )
 from .switch_program_selection import is_active_program_path
+from .tbso_control import async_write_switching_off
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff import TariffOptimisationActive
 from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
@@ -202,9 +207,13 @@ def _dialog_policy(policy: EnumWritePolicy | NumberWritePolicy | None) -> bool:
     such as a heating circuit's temporary setpoint, belongs to the entity
     that writes it, not to the dialog. A contract's settings keep their own
     rule (``rrc_contracts.in_dialog``)."""
-    if policy is CONTROL_TYPE_POLICY:
+    if policy is CONTROL_TYPE_POLICY or policy in (
+        ROOM_CONTROL_TYPE_POLICY,
+        BUILDING_HEATUP_POLICY,
+    ):
         # P90: the control type is changed only through its selection, which
-        # is disabled by default; the dialog leaves it out.
+        # is disabled by default; the dialog leaves it out. R-08: so are the
+        # room control type and the heat-up speed of a room controller.
         return False
     return (
         not isinstance(policy, NumberWritePolicy)
@@ -369,7 +378,7 @@ def _missing_cloud_reason(entry: ConfigEntry) -> str:
     from .connection_runtime import ConnectionPhase
     from .managed_entry import ManagedEntry
 
-    runtime = getattr(entry, "runtime_data", None)
+    runtime = runtime_of(entry)
     if not isinstance(runtime, ManagedEntry):
         return "controls_not_loaded"
     connections = runtime.connections
@@ -672,11 +681,18 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                                 )
                                 if lead.path in self._control_displayed:
                                     self._control_displayed[lead.path] = led
-                            confirmed = await coordinator.async_write_control(
+                            # R-30: a new operating mode switches the
+                            # tariff optimisation off first.
+                            confirmed = await async_write_switching_off(
+                                coordinator,
                                 path,
-                                value,
-                                policy,
-                                expected=(before, *guards),
+                                partial(
+                                    coordinator.async_write_control,
+                                    path,
+                                    value,
+                                    policy,
+                                    expected=(before, *guards),
+                                ),
                             )
                         except AuthenticationError:
                             errors["base"] = "controls_auth"

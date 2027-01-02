@@ -1,0 +1,417 @@
+{
+  "package": "OA-4a",
+  "note": "Killer mutants of package OA-4a (provider of the Open Web API: phases, binding states, permission, 401 confirmation, 403/404/422 rules, never-sent repeat, paging of the list, the connection and its gate, reserve hook). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-16",
+      "description": "a 401 is taken as a passing error: the access never holds and the cycle burns the budget",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "            held = replace(state, held_since=event.at)\n",
+      "replace": "            held = state\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f01_a_confirmed_401_stops_every_request_until_a_new_key",
+        "tests/test_open_web_api_phases.py::test_a_single_401_holds_and_only_its_confirmation_asks_for_a_key",
+        "tests/models/test_phase_model.py::test_the_phase_model_holds_the_invariants_of_mod_03"
+      ]
+    },
+    {
+      "id": "M-17",
+      "description": "a confirmed 401 asks for no new key (no reauthentication of Home Assistant)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "                Phase.AUTH_REQUIRED, state.epoch, None, auth_required_since=event.at\n",
+      "replace": "                Phase.READY, state.epoch, None, auth_required_since=event.at\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f01_a_confirmed_401_stops_every_request_until_a_new_key",
+        "tests/test_open_web_api_phases.py::test_a_single_401_holds_and_only_its_confirmation_asks_for_a_key"
+      ]
+    },
+    {
+      "id": "M-43",
+      "description": "a 401 of the old key epoch after a key change counts as a 401 of the new key",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if error.epoch is not None and error.epoch != self._state.epoch:\n            return HeldBack(STALE_KEY)\n",
+      "replace": "        if False:\n            return HeldBack(STALE_KEY)\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_i21_a_401_of_the_old_key_after_a_key_change_is_dropped"
+      ]
+    },
+    {
+      "id": "M-57",
+      "description": "a 504 of one gateway makes the whole access unavailable (INV-35)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                self._bstep(gateway_id, BindingEvent.OFFLINE)\n            return\n",
+      "replace": "                self._bstep(gateway_id, BindingEvent.OFFLINE)\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_i24_errors_of_one_gateway_leave_the_other_reading",
+        "tests/models/test_phase_model.py::test_the_phase_model_holds_the_invariants_of_mod_03"
+      ]
+    },
+    {
+      "id": "M-68",
+      "description": "a 403 to a GET makes the key read-only",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "    if sent_epoch != epoch or method.upper() != \"PUT\":\n",
+      "replace": "    if sent_epoch != epoch:\n",
+      "killers": [
+        "tests/test_open_web_api_phases.py::test_only_a_403_to_a_put_makes_the_key_read_only"
+      ]
+    },
+    {
+      "id": "M-72",
+      "description": "a single 401 asks for a new key at once (no confirmation)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "            return held, frozenset({Action.HOLD, Action.CONFIRM})\n",
+      "replace": "            return AccessState(Phase.AUTH_REQUIRED, state.epoch, None, auth_required_since=event.at), frozenset({Action.REAUTH})\n",
+      "killers": [
+        "tests/test_open_web_api_phases.py::test_a_single_401_holds_and_only_its_confirmation_asks_for_a_key",
+        "tests/test_open_web_api_provider.py::test_oa_f01_a_confirmed_401_stops_every_request_until_a_new_key",
+        "tests/models/test_phase_model.py::test_the_phase_model_holds_the_invariants_of_mod_03"
+      ]
+    },
+    {
+      "id": "M-OA-4a-1",
+      "description": "an answer of an older key epoch changes the phase",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "    if event.epoch is not None and event.epoch < state.epoch:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_open_web_api_phases.py::test_auth_required_ends_only_with_a_newer_key"
+      ]
+    },
+    {
+      "id": "M-OA-4a-2",
+      "description": "a request that never left is not sent again (Plan 3.7, OA-F-19)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                if attempt == 1 and getattr(err, \"request_sent\", None) is False:\n",
+      "replace": "                if False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f19_a_request_that_never_left_is_sent_once_more"
+      ]
+    },
+    {
+      "id": "M-OA-4a-3",
+      "description": "a request that may have arrived is sent again",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                if attempt == 1 and getattr(err, \"request_sent\", None) is False:\n",
+      "replace": "                if attempt == 1 and getattr(err, \"request_sent\", None) is not True:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f12_a_server_error_is_not_repeated_and_the_access_recovers"
+      ]
+    },
+    {
+      "id": "M-OA-4a-4",
+      "description": "the client of a connection has no ticket guard of the gate (RV-OA-1 K6)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            request_guard=gate.require_ticket,\n",
+      "replace": "",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_connection_wires_client_and_gate_without_sending"
+      ]
+    },
+    {
+      "id": "M-OA-4a-5",
+      "description": "the list of gateways guesses further pages without a confirmed page parameter",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            if self._page_parameter is None or page >= MAX_GATEWAY_PAGES:\n",
+      "replace": "            if page >= MAX_GATEWAY_PAGES:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-6",
+      "description": "a page answered under another number is taken as the asked one",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            if page and number != page:\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-7",
+      "description": "the repair of a gateway the Open Web API does not serve comes before the 6-h check",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "UNSUPPORTED_REPAIR_STAGE: Final = 3\n",
+      "replace": "UNSUPPORTED_REPAIR_STAGE: Final = 2\n",
+      "killers": [
+        "tests/test_open_web_api_phases.py::test_422_is_checked_after_15_min_1_h_6_h_and_then_daily",
+        "tests/test_open_web_api_provider.py::test_oa_f07_a_422_is_checked_after_15_min_1_h_6_h_then_daily"
+      ]
+    },
+    {
+      "id": "M-OA-4a-8",
+      "description": "one 404 withdraws a path at once",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "    if found is None:\n        return NotFound(now)\n",
+      "replace": "    if found is None:\n        return NotFound(now, withdrawn=True)\n",
+      "killers": [
+        "tests/test_open_web_api_phases.py::test_a_404_withdraws_a_path_only_after_two_cycles_an_hour_apart",
+        "tests/test_open_web_api_provider.py::test_oa_f35_a_404_withdraws_a_path_only_after_two_cycles"
+      ]
+    },
+    {
+      "id": "M-OA-4a-9",
+      "description": "an access with only reserve bindings starts a reauthentication (OA-RES hook)",
+      "file": "custom_components/bosch_buderus_heating/managed_entry.py",
+      "search": "        return bool(roles) and all(role == RESERVE_ROLE for role in roles)\n",
+      "replace": "        return False\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_an_access_with_only_reserve_bindings_starts_no_reauth"
+      ]
+    },
+    {
+      "id": "M-OA-4a-10",
+      "description": "a new permission leaves capabilities and reasons as they were (OA-U-23)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            self.runtime.view_changed()\n",
+      "replace": "",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_u23_a_new_permission_updates_the_view_without_writing_the_entry"
+      ]
+    },
+    {
+      "id": "M-OA-4a-11",
+      "description": "a 403 to a whole query never asks the list (no not_listed, no access_denied)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                    self._bstep(gateway_id, BindingEvent.FORBIDDEN)\n                    return BindingAction.LIST_GATEWAYS\n",
+      "replace": "                    return error\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f05_a_gateway_missing_in_the_list_is_looked_for_hourly",
+        "tests/test_open_web_api_provider.py::test_oa_f36_a_listed_gateway_that_refuses_is_access_denied"
+      ]
+    },
+    {
+      "id": "M-OA-4a-12",
+      "description": "a missing gateway is looked for every minute",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "NOT_LISTED_SECONDS: Final = 3600.0\n",
+      "replace": "NOT_LISTED_SECONDS: Final = 60.0\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f05_a_gateway_missing_in_the_list_is_looked_for_hourly"
+      ]
+    },
+    {
+      "id": "M-OA-4a-13",
+      "description": "a gateway that sends nothing still sends its requests",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if not track.sends:\n            raise HeldBack(track.state)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f07_a_422_is_checked_after_15_min_1_h_6_h_then_daily",
+        "tests/models/test_phase_model.py::test_the_phase_model_holds_the_invariants_of_mod_03"
+      ]
+    },
+    {
+      "id": "M-OA-4a-14",
+      "description": "the diagnostics of the provider name the gateway ID (M-71 for the provider)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                \"gateway\": number,\n",
+      "replace": "                \"gateway\": gateway_id,\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_i30_the_diagnostics_hold_no_key_gateway_or_request_id"
+      ]
+    },
+    {
+      "id": "M-OA-4a-15",
+      "description": "a 401 to a PUT is answered as \"held back\" instead of a clear error",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "                method == \"PUT\"\n                and isinstance(replacement, HeldBack)\n",
+      "replace": "                method == \"NONE\"\n                and isinstance(replacement, HeldBack)\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f03_a_key_revoked_during_a_put_is_a_clear_error_never_repeated"
+      ]
+    },
+    {
+      "id": "M-OA-4a-16",
+      "description": "an old-epoch 403 to a PUT makes the new key read-only",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/phases.py",
+      "search": "    if sent_epoch != epoch or method.upper() != \"PUT\":\n",
+      "replace": "    if method.upper() != \"PUT\":\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f28_a_403_to_a_put_of_the_old_key_keeps_the_permission",
+        "tests/test_open_web_api_phases.py::test_only_a_403_to_a_put_makes_the_key_read_only"
+      ]
+    },
+    {
+      "id": "M-OA-4a-17",
+      "description": "the end of the Open Web API is decided by one search without confirmation",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if since is None or self._clock.monotonic() - since < ENDED_CONFIRM_SECONDS:\n",
+      "replace": "        if since is None:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f34_the_end_of_the_open_web_api_is_only_a_hint_until_confirmed"
+      ]
+    },
+    {
+      "id": "M-OA-4a-18",
+      "description": "the permission of the access is not given back by the store of the request gate",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "                \"permission\": permission,\n",
+      "replace": "                \"permission\": \"unknown\",\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_connection_wires_client_and_gate_without_sending"
+      ]
+    },
+    {
+      "id": "M-OA-4a-19",
+      "description": "a new permission is not kept by the store of the request gate",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        gate_store(self.hass).set_permission(\n",
+      "replace": "        (lambda *args: None)(\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_connection_wires_client_and_gate_without_sending"
+      ]
+    },
+    {
+      "id": "M-OA-4a-20",
+      "description": "the gate is built without what the store kept for the stored gateways",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if binding.connection_id in mine and isinstance(value, str):\n",
+      "replace": "            if False:\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_the_gate_gets_back_the_gateways_of_the_stored_accesses"
+      ]
+    },
+    {
+      "id": "M-OA-4a-21",
+      "description": "one ticket covers any number of requests (RV-W3 W1)",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "        if ticket.attempt is not None and not ticket.repeat:\n",
+      "replace": "        if False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_one_ticket_covers_exactly_one_request"
+      ]
+    },
+    {
+      "id": "M-OA-4a-22",
+      "description": "the repeat after a burst 429 needs a ticket of its own",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                ticket.repeat = True  # the client sends it once more\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_one_ticket_covers_exactly_one_request"
+      ]
+    },
+    {
+      "id": "M-OA-4a-23",
+      "description": "a further page of the list waits for the platform spacing",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                not ticket.follow_up\n                and state.last_platform is not None\n",
+      "replace": "                state.last_platform is not None\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-24",
+      "description": "the pages of the list go under the ticket of the first page",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "            async with ticket(page) if ticket else contextlib.nullcontext():\n",
+      "replace": "            async with ticket(page) if ticket and not page else contextlib.nullcontext():\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_list_is_kept_for_an_hour_and_read_page_by_page"
+      ]
+    },
+    {
+      "id": "M-OA-4a-25",
+      "description": "the platform gate names another endpoint than the pin (RV-W3 K1)",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "GATEWAYS_PATH: Final = \"/gateways\"\n",
+      "replace": "GATEWAYS_PATH: Final = \"/gateways/\"\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_platform_endpoint_has_one_meaning"
+      ]
+    },
+    {
+      "id": "M-OA-4a-26",
+      "description": "the fallback quota of the policy leaves the pin (RV-W3 K2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/policy.py",
+      "search": "FALLBACK_QUOTA: Final = 1000\n",
+      "replace": "FALLBACK_QUOTA: Final = 2000\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_the_fallback_quota_of_the_policy_is_the_pinned_one"
+      ]
+    },
+    {
+      "id": "M-OA-4a-27",
+      "description": "the platform gate imports Home Assistant (RV-W3 K4)",
+      "file": "custom_components/bosch_buderus_heating/platform_gate.py",
+      "search": "from .request_gate import GateClock, Purpose, RequestGate, SystemClock\n",
+      "replace": "from .request_gate import GateClock, Purpose, RequestGate, SystemClock\nfrom homeassistant.const import Platform\n",
+      "killers": [
+        "tests/test_access_registry_rules.py::test_ar15_the_platform_gate_imports_no_home_assistant"
+      ]
+    },
+    {
+      "id": "M-OA-4a-28",
+      "description": "the client reads further pages of the list without a confirmed parameter (RV-W3 W2)",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/client.py",
+      "search": "        page_parameter: str | None = GATEWAY_LIST_PAGE_PARAMETER,\n",
+      "replace": "        page_parameter: str | None = \"page\",\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_without_a_confirmed_page_parameter_one_page_is_read"
+      ]
+    },
+    {
+      "id": "M-OA-4a-29",
+      "description": "a path a bulk answer refused with 403 is asked again in every bulk query before the next search",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "            elif path in refused:\n",
+      "replace": "            elif False:\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f36_a_listed_gateway_that_refuses_is_access_denied"
+      ]
+    },
+    {
+      "id": "M-OA-4a-30",
+      "description": "a path refused with 403 is asked again by a single read before the next search",
+      "file": "custom_components/bosch_buderus_heating/open_web_api/provider.py",
+      "search": "        if path in self.forbidden(gateway_id):\n            raise still_forbidden(path)\n",
+      "replace": "        if False:\n            raise still_forbidden(path)\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_f36_a_listed_gateway_that_refuses_is_access_denied"
+      ]
+    },
+    {
+      "id": "M-OA-4a-31",
+      "description": "a burst 429 of the platform does not allow the one repeat of its ticket",
+      "file": "custom_components/bosch_buderus_heating/request_gate.py",
+      "search": "                ticket.repeat = True  # the client asks the platform once more\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_open_web_api_provider.py::test_oa_s_a_burst_429_of_the_platform_allows_its_one_repeat"
+      ]
+    },
+    {
+      "id": "M-OA-4a-32",
+      "description": "removing an access in the options flow leaves its section, gate place and pause row in the request gate store",
+      "file": "custom_components/bosch_buderus_heating/connection_flow.py",
+      "search": "        await async_access_removed(\n            self.hass, self._entry.entry_id, edit.connection_id, kind\n        )\n",
+      "replace": "",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-4a-33",
+      "description": "the removal clears the request gate store for every kind but the Open Web API",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    if kind != OPEN_WEB_API_KIND:\n        return\n",
+      "replace": "    if kind == OPEN_WEB_API_KIND:\n        return\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_a_removed_access_leaves_nothing_in_the_request_gate"
+      ]
+    },
+    {
+      "id": "M-OA-4a-34",
+      "description": "the diagnostics of an entry leave out the report of a key access",
+      "file": "custom_components/bosch_buderus_heating/diagnostics.py",
+      "search": "            report[\"access\"] = access()\n",
+      "replace": "            report[\"access\"] = {}\n",
+      "killers": [
+        "tests/test_managed_open_web_api.py::test_oa_s_no_key_in_the_logs_or_the_diagnostics_of_a_loaded_entry"
+      ]
+    }
+  ]
+}

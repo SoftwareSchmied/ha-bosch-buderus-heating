@@ -2,10 +2,11 @@
 
 # Additional cloud water softeners
 
-I added read-only support for the water softeners of the additional cloud
-through the existing [account connection](bacon-connection.md). Each selected,
-identified device gets the readings below. There are no controls: holiday mode,
-a regeneration or the salt alert cannot be changed from Home Assistant. Expected,
+I added support for the water softeners of the additional cloud through the
+existing [account connection](bacon-connection.md). Each selected, identified
+device gets the readings below and, where the device declares the field
+writable, the controls for holiday mode, the salt alert threshold, the days
+until a scheduled regeneration and a regeneration started now. Expected,
 untested on a real device.
 
 The water softener on a gateway (for example a WE800i connected over PointT)
@@ -40,15 +41,35 @@ A custom device name does not count; "Aqua" alone is no water softener.
 | Regeneration phase | `regenerationPhase` (measured value) | One of `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in any case; the options are those the device declares |
 | Regeneration progress | `regenerationProgress` (measured value) | % from 0 to 100 |
 | Regeneration end | `regenerationEndTimestamp` (measured value) | Time, from seconds since 1970; 0 or an implausible value is unknown |
-| Holiday mode | `holidayEnabled` (reported state) | On or off |
-| Salt alert threshold (diagnostic) | `lowSaltAlarmLevel` (reported state) | % from 0 to 100 |
+| Holiday mode (state) | `holidayEnabled` (reported state) | On or off; named "(state)" while the holiday mode switch exists, the entity ID stays |
+| Regeneration active | `regenerationEnabled` (reported state) | On while a regeneration runs (`true`, `"true"` or 1), off for `false`, `"false"` or 0, unknown otherwise; device class running, enabled |
+| Salt alert threshold (state) (diagnostic) | `lowSaltAlarmLevel` (reported state) | % from 0 to 100; named "(state)" while the salt alert threshold number exists, the entity ID stays |
 | Regeneration time of day (diagnostic) | `regenerationTimeOfDay` (reported state) | The number with the unit the device declares, not converted |
 | Days until scheduled regeneration (diagnostic) | `daysUntilSingleRegeneration` (reported state) | Duration in days |
-| Regeneration (raw value) (diagnostic, disabled) | `regenerationEnabled` (reported state) | The value as sent (`true`, `false` or a number) |
+| Regeneration active (raw value) (diagnostic, disabled) | `regenerationEnabled` (reported state) | The value as sent (`true`, `false` or a number) |
+| Fault, firmware | see [account connection](bacon-connection.md) | The fault binary sensor and the version and signal fields of every device |
 
-What `regenerationEnabled` stands for (automatic regeneration switched on, or a
-regeneration that was started) is not established. Its entity therefore has a
-neutral name, no device class and is disabled by default.
+`regenerationEnabled` is true while a regeneration runs: the binary sensor
+**Regeneration active** shows it. The sensor with the raw value keeps its
+unique ID and stays disabled.
+
+## Controls
+
+Each control is created once the device declares its field writable (`ro`
+false) and reports a valid value; it sends that one field alone, from a fresh
+state read, and counts as done only when the device reports the new value. A
+command without that report is not sent again; the entity shows the reported
+state.
+
+| Entity | Field | Rules |
+| --- | --- | --- |
+| Holiday mode (switch, configuration) | `holidayEnabled` | On or off; refused while a regeneration runs |
+| Salt alert threshold (number, configuration) | `lowSaltAlarmLevel` | Whole percent within the declared minimum and maximum (both needed, at most 100) and step |
+| Days until scheduled regeneration (number, configuration, disabled) | `daysUntilSingleRegeneration` | Whole days within the declared minimum and maximum and step; unit `d`, `day`, `days` or none |
+| Start regeneration (button, configuration, disabled) | `regenerationEnabled` | Sends `true`; refused while a regeneration runs |
+
+Without both declared limits there is no number. A device that is offline, a
+read-only field or an unknown current value gives no command.
 
 An entity exists only for a field the device declares in its metadata; a field
 declared later adds its entity without a restart. A value is shown only from
@@ -79,11 +100,12 @@ water softener.
 
 ## Deutsch
 
-Ich habe die Wasserenthärter der zusätzlichen Cloud nur lesend ergänzt, über
-die bestehende [Kontoverbindung](bacon-connection.md). Jedes ausgewählte,
-erkannte Gerät erhält die unten aufgeführten Werte. Es gibt keine
-Bedienelemente: Urlaubsmodus, eine Regeneration oder der Salzalarm lassen sich
-nicht aus Home Assistant ändern. Erwartet, an keinem echten Gerät getestet.
+Ich habe die Wasserenthärter der zusätzlichen Cloud über die bestehende
+[Kontoverbindung](bacon-connection.md) ergänzt. Jedes ausgewählte, erkannte
+Gerät erhält die unten aufgeführten Werte und, wo das Gerät das Feld als
+schreibbar deklariert, die Bedienelemente für Urlaubsmodus, Salz-Warnschwelle,
+Tage bis zur geplanten Regeneration und eine sofort gestartete Regeneration.
+Erwartet, an keinem echten Gerät getestet.
 
 Der Wasserenthärter an einem Gateway (zum Beispiel ein WE800i, der über PointT
 verbunden ist) ist ein anderer Weg und hat seine eigene Seite,
@@ -119,15 +141,35 @@ Ein eigener Gerätename zählt nicht; „Aqua“ allein ist kein Wasserenthärte
 | Regenerationsphase | `regenerationPhase` (Messwert) | Einer von `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in beliebiger Schreibweise; angeboten werden die Optionen, die das Gerät deklariert |
 | Regenerationsfortschritt | `regenerationProgress` (Messwert) | % von 0 bis 100 |
 | Ende der Regeneration | `regenerationEndTimestamp` (Messwert) | Zeitpunkt, aus Sekunden seit 1970; 0 oder ein unplausibler Wert ist unbekannt |
-| Urlaubsmodus | `holidayEnabled` (gemeldeter Zustand) | An oder aus |
-| Salz-Warnschwelle (Diagnose) | `lowSaltAlarmLevel` (gemeldeter Zustand) | % von 0 bis 100 |
+| Urlaubsmodus (Status) | `holidayEnabled` (gemeldeter Zustand) | An oder aus; mit „(Status)“ im Namen, solange es den Schalter Urlaubsmodus gibt, die Entitäts-ID bleibt |
+| Regeneration aktiv | `regenerationEnabled` (gemeldeter Zustand) | An, solange eine Regeneration läuft (`true`, `"true"` oder 1), aus bei `false`, `"false"` oder 0, sonst unbekannt; Geräteklasse „läuft“, aktiviert |
+| Salz-Warnschwelle (Status) (Diagnose) | `lowSaltAlarmLevel` (gemeldeter Zustand) | % von 0 bis 100; mit „(Status)“ im Namen, solange es die Zahl Salz-Warnschwelle gibt, die Entitäts-ID bleibt |
 | Uhrzeit der Regeneration (Diagnose) | `regenerationTimeOfDay` (gemeldeter Zustand) | Die Zahl mit der Einheit, die das Gerät deklariert, nicht umgerechnet |
 | Tage bis zur geplanten Regeneration (Diagnose) | `daysUntilSingleRegeneration` (gemeldeter Zustand) | Dauer in Tagen |
-| Regeneration (Rohwert) (Diagnose, deaktiviert) | `regenerationEnabled` (gemeldeter Zustand) | Der Wert wie gesendet (`true`, `false` oder eine Zahl) |
+| Regeneration aktiv (Rohwert) (Diagnose, deaktiviert) | `regenerationEnabled` (gemeldeter Zustand) | Der Wert wie gesendet (`true`, `false` oder eine Zahl) |
+| Störung, Firmware | siehe [Kontoverbindung](bacon-connection.md) | Der Binärsensor für Störungen und die Versions- und Signalfelder jedes Geräts |
 
-Wofür `regenerationEnabled` steht (automatische Regeneration eingeschaltet oder
-eine gestartete Regeneration), ist nicht belegt. Die Entität hat deshalb einen
-neutralen Namen, keine Geräteklasse und ist standardmäßig deaktiviert.
+`regenerationEnabled` ist wahr, solange eine Regeneration läuft: Der
+Binärsensor **Regeneration aktiv** zeigt das. Der Sensor mit dem Rohwert
+behält seine eindeutige ID und bleibt deaktiviert.
+
+### Bedienelemente
+
+Jedes Bedienelement entsteht, sobald das Gerät sein Feld als schreibbar
+deklariert (`ro` false) und einen gültigen Wert meldet; es sendet nur dieses
+eine Feld, nach frischem Lesen des Zustands, und gilt erst als erledigt, wenn
+das Gerät den neuen Wert meldet. Ein Befehl ohne diese Meldung wird nicht
+erneut gesendet; die Entität zeigt den gemeldeten Zustand.
+
+| Entität | Feld | Regeln |
+| --- | --- | --- |
+| Urlaubsmodus (Schalter, Konfiguration) | `holidayEnabled` | An oder aus; abgelehnt, solange eine Regeneration läuft |
+| Salz-Warnschwelle (Zahl, Konfiguration) | `lowSaltAlarmLevel` | Ganze Prozent innerhalb des deklarierten Minimums und Maximums (beide nötig, höchstens 100) und der Schrittweite |
+| Tage bis zur geplanten Regeneration (Zahl, Konfiguration, deaktiviert) | `daysUntilSingleRegeneration` | Ganze Tage innerhalb des deklarierten Minimums und Maximums und der Schrittweite; Einheit `d`, `day`, `days` oder keine |
+| Regeneration starten (Taste, Konfiguration, deaktiviert) | `regenerationEnabled` | Sendet `true`; abgelehnt, solange eine Regeneration läuft |
+
+Ohne beide deklarierten Grenzen gibt es keine Zahl. Ein Gerät offline, ein
+nur lesbares Feld oder ein unbekannter aktueller Wert ergibt keinen Befehl.
 
 Eine Entität gibt es nur für ein Feld, das das Gerät in seinen Metadaten
 deklariert; ein später deklariertes Feld fügt seine Entität ohne Neustart

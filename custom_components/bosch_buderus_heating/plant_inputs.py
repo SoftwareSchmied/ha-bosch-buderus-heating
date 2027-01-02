@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
@@ -61,7 +61,7 @@ from .component_rows import (
     rows_from_lists,
 )
 from .derived_store import DerivedStore, derived_store
-from .device_family import BUS_CAN, bus_of, k21_class
+from .device_family import BUS_CAN, BUS_MODBUS, BUS_NONE, bus_of, k21_class
 from .plant_detection import (
     CONFLICT_CODES,
     EVIDENCE_CODES,
@@ -503,6 +503,15 @@ def _gather(coordinator: Any, readings: _Readings) -> _Gathered:
         # /system/appliance/type alone; no EMS path stands for it.
         heat_sources_type = value(APPLIANCE_TYPE_PATH)
         heat_source_types = []
+    elif (
+        bus_of(bus) in (BUS_MODBUS, BUS_NONE)
+        and heat_sources_type is None
+        and not heat_source_types
+        and not heat_pump_types
+    ):
+        # L-23 (expected, untested): a Modbus or bus-less system without any
+        # EMS type names its kind in /system/appliance/type; only then.
+        heat_sources_type = value(APPLIANCE_TYPE_PATH)
     outdoor = value(OUTDOOR_STATUS_PATH)
     firmware = _value(coordinator, local, FIRMWARE_PATH)
     firmware_text = clean_version(firmware[0]) if firmware is not None else None
@@ -1290,6 +1299,30 @@ def track_plant(
     return tracker
 
 
+def plant_result_open(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    release: Callable[[], None],
+) -> bool:
+    """DEV-NAME: whether the plant model of a gateway still reads its stored
+    row and has no result yet (``discovery_partial.PLANT_MODEL``). The names
+    and entities its result decides wait for it: ``release`` runs once the
+    row is read, cancelled with the config entry."""
+    tracker = track_plant(entry, coordinator)
+    owner = getattr(coordinator, "config_entry", None)
+    if tracker is None or tracker.loaded or owner is None:
+        return False
+
+    async def read() -> None:
+        await tracker.async_load()
+        release()
+
+    owner.async_create_background_task(
+        coordinator.hass, read(), "home_comfort_plant_model_names", eager_start=False
+    )
+    return True
+
+
 def existing_tracker(coordinator: object) -> PlantTracker | None:
     try:
         return _TRACKERS.get(coordinator)
@@ -1333,6 +1366,34 @@ def current_inputs(coordinator: object) -> PlantInputs | None:
     if tracker is None or not tracker.loaded or tracker.safe_current() is None:
         return None
     return tracker._inputs
+
+
+def known_heat_source_types(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """N1 (RV-J8-DEV-NAME): the heat source types and the heat pump types of
+    a gateway the plant model knows, by heat source (``CENTRAL``:
+    ``/heatSources`` itself): the inputs of its last result (the current
+    readings over its stored row) once it read the row, before that the
+    stored row itself (read when the entry starts, ``ManagedEntry.start``);
+    empty without a row or with a damaged one. No request, nothing
+    written."""
+    tracker = existing_tracker(coordinator)
+    inputs = tracker.last_inputs if tracker is not None and tracker.loaded else None
+    if inputs is not None:
+        return dict(inputs.heat_source_types), dict(inputs.heat_pump_types)
+    store = derived_store(coordinator.hass)
+    stored = (
+        parse_row(store.get(row_key(coordinator.gateway.gateway_id)))
+        if store.loaded
+        else None
+    )
+    if stored is None:
+        return {}, {}
+    # N2: a damaged row (its version, no valid inputs) knows no type.
+    source_types: Mapping[str, str] = stored.inputs.get("heat_source_types") or {}
+    pump_types: Mapping[str, str] = stored.inputs.get("heat_pump_types") or {}
+    return dict(source_types), dict(pump_types)
 
 
 def components(coordinator: object) -> ShownComponents | None:

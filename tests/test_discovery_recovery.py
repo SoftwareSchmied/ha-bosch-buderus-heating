@@ -50,6 +50,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.request_gate import HELD_BY_LEVEL, HeldBack
 from tests.ha_test_helpers import MockConfigEntry
 
 GATEWAY = "synthetic-gateway-4711"
@@ -1363,3 +1364,67 @@ def test_the_warning_names_late_reads_apart(caplog: pytest.LogCaptureFixture) ->
         "1 previously known PointT resources are missing after discovery ("
         in caplog.text
     )
+
+
+@pytest.mark.parametrize("held", [True, False])
+async def test_oa_ll_s48_a_search_the_gate_holds_back_uses_no_step(
+    hass: HomeAssistant, clock: Clock, held: bool
+) -> None:
+    """OA-LL-S48 (RV-OA-LL round 20 H-R20-1, UR-3; P7, P1, P4): the rule of
+    the search is the same for every cloud. A request gate holds every
+    search for a missing part back for longer than the day of the schedule:
+    no search is an attempt or a search without an answer, the search never
+    gives up and asks the gate again after the minimum gap. Its schedule
+    stands still meanwhile: once the gate lets the search go, the schedule
+    goes on from its first step (a search that finds nothing waits for the
+    second step, not the minimum gap), and the part is found at the next
+    one. The counter-check: a search that fails with an answer (an answer
+    that cannot be read) uses its step as before, and after the day the
+    search gave up."""
+    minute, day = 60, RECOVERY_SCHEDULE[-1] + 3600
+    cloud = Cloud(tree())
+    cloud.down["/system"] = 504
+    cloud.get_errors["/system"] = ServiceUnavailable(504)
+    coordinator = _coordinator(hass, cloud)
+    await coordinator.async_refresh()
+    recovery = coordinator.discovery_recovery
+    assert recovery.missing == {"/system": "http_504"}
+    cloud.request_errors["/system"] = (
+        HeldBack(HELD_BY_LEVEL) if held else InvalidBatchEnvelope("unreadable")
+    )
+    start = clock.now
+    while clock.now < start + day:
+        clock.now += minute
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+    if not held:
+        assert recovery.state == "given_up"
+        assert recovery.attempts == len(RECOVERY_SCHEDULE)
+        return
+    # Asked again after the minimum gap, not in every cycle.
+    asked = cloud.requested("/system")
+    assert len(RECOVERY_SCHEDULE) < asked <= day // MIN_RECOVERY_GAP_SECONDS + 1, asked
+    assert recovery.state == "pending"
+    assert (recovery.attempts, recovery.postponed) == (0, 0)
+    assert "/system" in recovery.missing
+    report = recovery.diagnostics(clock.now)
+    assert report["next_attempt_in_seconds"] <= MIN_RECOVERY_GAP_SECONDS
+    # The gate lets the search go; the part still answers 404 (not there).
+    del cloud.request_errors["/system"]
+    cloud.down["/system"] = 404
+    while not recovery.attempts:
+        clock.now += minute
+        await coordinator.async_refresh()
+    assert recovery.last_result == "nothing_found"
+    wait = recovery.diagnostics(clock.now)["next_attempt_in_seconds"]
+    second = RECOVERY_SCHEDULE[1] - RECOVERY_SCHEDULE[0]
+    assert second - minute <= wait <= second, wait
+    # The part is back at the second step.
+    del cloud.down["/system"]
+    cloud.get_errors.clear()
+    for _ in range(second // minute):
+        clock.now += minute
+        await coordinator.async_refresh()
+    assert recovery.state == "recovered"
+    assert recovery.attempts == 2
+    assert OUTDOOR in coordinator.resources

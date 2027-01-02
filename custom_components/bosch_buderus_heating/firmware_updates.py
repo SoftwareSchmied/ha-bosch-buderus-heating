@@ -6,8 +6,10 @@ after the start (staggered per gateway), then every six hours. A refusing
 endpoint (403/404/405) or a list without the gateway falls back to one read a
 day. There is no retry of its own: a failed read waits for the next round,
 and the account pause (429/Retry-After) holds the read like any other
-request. Nothing is ever sent to confirm an update or to change the gateway's
-automatic update setting.
+request. The tracker itself never sends anything to confirm an update or to
+change the gateway's automatic update setting; the two disabled controls of
+``firmware_controls`` do so only when pressed or switched, and read the list
+again afterwards (``async_read_after_change``).
 
 The update entity keeps the last answer across a restart and hands it back
 with ``restore``; it is shown until the first new read, within the same
@@ -32,6 +34,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, Event, callback
 from homeassistant.helpers.event import async_call_later
 
+from .capabilities import view_capabilities
 from .pointt.exceptions import (
     AuthenticationError,
     InvalidPayload,
@@ -60,6 +63,9 @@ HELD_RECHECK: Final = timedelta(hours=1)
 # The last answer is shown for two missed rounds and a margin.
 VALIDITY: Final = 2 * READ_INTERVAL + timedelta(hours=1)
 _VERSION_TOKEN_LENGTH = 32
+# The function of the cloud account the list belongs to (the registry's
+# ``account_features``).
+FIRMWARE_FEATURE: Final = "firmware"
 
 
 class Outcome(StrEnum):
@@ -85,6 +91,15 @@ _ENDING: Final = frozenset(
 # and its entry in this mapping are freed.
 _TRACKERS: WeakKeyDictionary[BoschBuderusDataUpdateCoordinator, FirmwareUpdateTracker]
 _TRACKERS = WeakKeyDictionary()
+
+
+def firmware_list_offered(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """Whether the cloud account of the view carries the firmware update
+    list (asked by capability, never by the kind of access). The Open Web
+    API does not (OA-ON-1): its coordinator gets no tracker, no entity and
+    no control, so nothing asks its client for the list; every other view
+    keeps them as before."""
+    return not view_capabilities(coordinator).lacks(FIRMWARE_FEATURE)
 
 
 def firmware_update_tracker(
@@ -265,7 +280,7 @@ class FirmwareUpdateTracker:
         self.attempts += 1
         self._attempted_at = monotonic()
         try:
-            updates = await coordinator.client.get_firmware_updates(
+            updates = await coordinator.app_client.get_firmware_updates(
                 coordinator.gateway.gateway_id
             )
         except SourceStopped:
@@ -295,6 +310,16 @@ class FirmwareUpdateTracker:
             self._finish(Outcome.OK, updates)
         else:  # never shown without the parsed contract
             self._finish(Outcome.SCHEMA_ISSUE, None)
+
+    async def async_read_after_change(self) -> FirmwareUpdates | None:
+        """One read right after a change made here (R-36, R-38).
+
+        A round like any other (it is held back the same way, and the next
+        one follows the usual interval); the answer it gives, or None when
+        it was held or failed.
+        """
+        await self.async_read()
+        return self.updates if self.outcome is Outcome.OK else None
 
     def _finish(self, outcome: Outcome, updates: FirmwareUpdates | None) -> None:
         self.outcome = outcome

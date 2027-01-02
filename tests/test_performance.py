@@ -29,7 +29,6 @@ from custom_components.bosch_buderus_heating import (
 from custom_components.bosch_buderus_heating import performance as performance_module
 from custom_components.bosch_buderus_heating import performance_history
 from custom_components.bosch_buderus_heating.coordinator import (
-    POLL_INTERVALS,
     SnapshotSource,
 )
 from custom_components.bosch_buderus_heating.derived_store import derived_store
@@ -56,6 +55,7 @@ from custom_components.bosch_buderus_heating.performance_sensors import (
     factor_name,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.recordings.ledger import DailyValue
 from custom_components.bosch_buderus_heating.recordings.periods import PeriodValue
 from custom_components.bosch_buderus_heating.resource_catalog import (
@@ -82,8 +82,9 @@ TC0 = "/heatSources/returnTemperature"
 PC0_RELAY = "/signals/SRC.CUHP.HP1.CHPumpRelay"
 PC0_FLOW = "/heatSources/hs1/pumpVolumeFlow"
 PC1_FLOW = "/signals/SRC.HC1.FlowCtrl.PumpVolumeFlow"
-BRINE_OUT = BRINE_IN  # into the collector = out of the heat pump
-BRINE_INLET = "/heatSources/hs1/brineCircuit/collectorOutflowTemp"
+# From the collector into the heat pump (inlet) and out to it (outlet, #201).
+BRINE_INLET = BRINE_IN
+BRINE_OUTLET = "/heatSources/hs1/brineCircuit/collectorOutflowTemp"
 BRINE_PUMP = "/heatSources/hs1/brineCircuit/pumpSpeed"
 FIXTURE = Path(__file__).parent / "fixtures" / "performance_day.json"
 
@@ -412,7 +413,7 @@ def test_tc3_is_read_with_tc1_and_tc0_every_minute() -> None:
         for path in (TC3, TC3_HS2, TC1, TC0)
     }
     assert set(groups.values()) == {PollGroup.FAST}
-    assert POLL_INTERVALS[PollGroup.FAST] == timedelta(seconds=60)
+    assert APP_READ_PLAN.intervals[PollGroup.FAST] == timedelta(seconds=60)
 
 
 def test_the_spread_is_created_where_it_was_before(
@@ -500,10 +501,10 @@ def test_brine_spread_inlet_minus_outlet(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     plant = brine(hass, freezer)
-    plant.cloud(BRINE_INLET, 9.5, unit="°C")
+    plant.cloud(BRINE_OUTLET, 3.5, unit="°C")
     plant.local(BRINE_PUMP, 60, unitOfMeasure="%")
     result = brine_spread(plant.coordinator, "/heatSources/hs1")
-    assert result.value == pytest.approx(3.0)  # 9.5 in, 6.5 out
+    assert result.value == pytest.approx(3.0)  # 6.5 in, 3.5 out
     plant.local(BRINE_PUMP, 0, unitOfMeasure="%")
     assert brine_spread(plant.coordinator, "/heatSources/hs1").value is None
     # Without a pump reading the compressor decides.
@@ -512,6 +513,25 @@ def test_brine_spread_inlet_minus_outlet(
     plant.flag(COMPRESSOR_ACTIVE, False).local(REFRIGERANT, "idle")
     plant.cloud(COMPRESSOR, "off")
     assert brine_spread(plant.coordinator, "/heatSources/hs1").value is None
+
+
+def test_the_brine_spread_is_positive_while_heating(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """I201-01 (#201): while the heat pump heats, the brine coming back from
+    the collector (collectorInflowTemp, the inlet) is warmer than the brine
+    leaving for it (collectorOutflowTemp): the spread, inlet minus outlet, is
+    positive, with both temperatures in the attributes; with the inlet alone
+    there is no spread sensor."""
+    plant = brine(hass, freezer)
+    plant.cloud(BRINE_INLET, 4.5, unit="°C").cloud(BRINE_OUTLET, 1.7, unit="°C")
+    plant.local(BRINE_PUMP, 60, unitOfMeasure="%")
+    result = brine_spread(plant.coordinator, "/heatSources/hs1")
+    assert result.value == pytest.approx(2.8)
+    assert result.attributes["inlet_temperature"] == 4.5
+    assert result.attributes["outlet_temperature"] == 1.7
+    # With the inlet alone there is no spread.
+    assert "brine:/heatSources/hs1" not in _created(brine(hass, freezer))
 
 
 # ------------------------------------------------------------------ entities
@@ -567,7 +587,7 @@ async def test_brine_spread_sensor_only_on_brine_units(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     plant = brine(hass, freezer)
-    plant.cloud(BRINE_INLET, 9.5, unit="°C")
+    plant.cloud(BRINE_OUTLET, 3.5, unit="°C")
     created = _created(plant)
     sensor = created["brine:/heatSources/hs1"]
     assert isinstance(sensor, BrineSpreadSensor)

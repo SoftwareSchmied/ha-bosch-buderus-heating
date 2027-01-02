@@ -381,7 +381,7 @@ async def test_source_retry_invalidates_previous_attempt_even_without_config_cha
         await runtime.close()
 
 
-async def test_runtime_ignores_token_rotation_and_display_options(hass):
+async def test_runtime_ignores_key_rotation_and_display_options(hass):
     entry, cloud, _, harness, runtime = build(hass)
     runtime.start()
     await settle(hass)
@@ -574,7 +574,9 @@ async def test_managed_reconfigure_routes_to_connection_settings(
         context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id},
         data=dict(entry.data),
     )
-    assert result["reason"] == "connection_settings_required"
+    # With a choice of clouds (OA-ON) the text names the entries of the
+    # access menu (OA-UX2, plan 6.5).
+    assert result["reason"] == "reconfigure_access_menu"
     assert not hass.config_entries.options.async_progress()
     options = await hass.config_entries.options.async_init(entry.entry_id)
     options = await hass.config_entries.options.async_configure(
@@ -666,8 +668,11 @@ async def test_no_enabled_bindings_stops_only_the_unused_session(hass):
         await runtime.close()
 
 
-@pytest.mark.parametrize("mode", ["unknown_adapter", "empty", "malformed_tokens"])
-async def test_unverifiable_reauth_never_sends_credentials_to_backends(hass, mode):
+@pytest.mark.parametrize(
+    "mode",
+    ["unknown_adapter", "empty", pytest.param("malformed_tokens", id="malformed_keys")],
+)
+async def test_unverifiable_reauth_never_sends_access_data_to_backends(hass, mode):
     entry, cloud, _ = entry_for(hass)
     data, options = deepcopy(dict(entry.data)), deepcopy(dict(entry.options))
     tokens = AuthTokens("new", "new", 10**12)

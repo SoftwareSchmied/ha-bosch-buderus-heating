@@ -4,6 +4,20 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 57 adds `recovery` to each local access under
+`connections[].local[]` (K40/MX400), the start after a pause (#186): `stage` (`probe` while the
+single check read after a pause is due or runs, `ramp_up` while the next
+reads still run one at a time, otherwise `normal`), `ramp_up_reads_left`,
+`successes_in_row`, `pause_step` (the failures in a row that set the length
+of the next pause; it goes back to 0 only after ten working reads in a row, at
+least a minute after the check read), `ramp_ups` and `ramp_ups_interrupted`
+(ramp-ups that a new pause cut short). Fixed codes and counts only;
+`null` while the access does not run. The connection reuse of such an
+access adds `fallbacks_ended_by_link_failure` and
+`reuse_failures_with_link_failures` (see the read health below). Schema 57
+also adds `gateways[].cooling_gateway_update` and, in the sign-in record,
+`access_token_expiry_source`; both are described below.
+
 Schema 56 adds to the read health of each local access under
 `connections[].local[]` (K40/MX400) where a connection to the gateway
 failed (#186): `failure_stages` counts the failed reads per stage since the
@@ -62,6 +76,10 @@ the paths read every 10 seconds now (`active`), chosen paths that are not
 running. Each entry under `resources` adds `fast` and
 `read_interval_seconds` (how often the path is read now; its freshness keeps
 `target_interval_seconds`). These are resource paths, never values.
+Each such local access also reports `radio_rotation` (see
+[radio devices in turn](local-polling.md#radio-devices-in-turn)): `devices`,
+`devices_per_minute` and `round_seconds`; counts only, `null` while the
+local access is not running.
 
 Schema 54 counts a local answer that is the marker of a sensor that is not
 there as `sensor_missing` in `cloud_reasons` (before `local_invalid`; see
@@ -368,6 +386,12 @@ Schema 48 adds, again without readings, names or identifiers:
   heat source and pool mode) four counts: `present`, `writable`,
   `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)).
+- `gateways[].cooling_gateway_update`: `update_required` and `circuits`
+  (the heating circuits such as `hc1` whose cooling control type answered
+  404 while their cooling mode answered 500 in the discovery: the gateway
+  firmware is too old for their cooling). Then a repair notice asks for a
+  gateway update; nothing is written and no update is started. A 404 of the
+  control type alone stays silent.
 - In `gateways[].switch_program_writes`: per program also `kind`
   (`heating`, `dhw`, `cooling`, `zone`, `ventilation`, `wddw2`),
   `value_type` (`level`, `absolute` or `degrees`), `notes` (form tokens
@@ -643,9 +667,14 @@ and contains only counts, durations and fixed codes:
 - `fallback_active`, `fallback_reason` (the kind of failure that started the
   last fallback), `fallback_remaining_seconds` and `fallbacks`: three
   failures on kept connections within 15 minutes switch to a new connection
-  per read, the behaviour before keep-alive, for 6 hours, a repeated
-  fallback for 12 and then 24 hours. The first fallback is logged once as a
+  per read, the behaviour before keep-alive, for 30 minutes, a repeated
+  fallback for one and then two hours. The first fallback is logged once as a
   warning;
+- `fallbacks_ended_by_link_failure` and `reuse_failures_with_link_failures`
+  (schema 57, #186): failures on kept connections within 15 minutes after a new
+  connection failed (no TCP connection or TLS handshake in time, or refused)
+  belong to a weak link and start no fallback; they are counted here. Such a
+  failure also ends a running fallback at once, counted in the first one;
 - `overlapping_reads`: reads that started while another read was still
   running, to judge whether two parallel reads are still needed;
 - `response_times_by_connection`: for answered reads over a `new` and a
@@ -717,6 +746,14 @@ without paths, values or identifiers:
   controls); see
   [request behavior](request-behavior.md) and
   [source selection](source-selection.md#cloud-reads-while-local-values-are-shown);
+- each gateway `runtime` adds `radio_rotation` (#131, the radio devices read
+  in turn, see [request behavior](request-behavior.md#radio-devices-read-in-turn)):
+  `devices`, `paths`, `devices_per_turn`, `devices_per_minute`,
+  `turn_seconds`, `round_seconds` (`null` without radio devices),
+  `next_turn`, `turns_taken`, `catch_up_devices` (devices read outside
+  their turn after a missing or expired reading), `full_reads` (explicit
+  refreshes that read every device) and `server_error_pauses`; counts and
+  seconds only, never a device ID;
 - `inventory.polling_groups` and each capability's `poll_group` give the
   group a path is actually polled in, so a control read with the slow values
   counts as `slow`.
@@ -867,7 +904,12 @@ the search for them went:
   got no answer or ended with a 5xx failure of the whole cloud), `last_result`
   and `next_attempt_in_seconds`. A search in which a missing path answers
   HTTP 5xx got an answer and uses an attempt. `postponed` counts the
-  postponements in a row; an answered search sets it back to 0.
+  postponements in a row; an answered search sets it back to 0. A search the
+  request gate of the Open Web API held back was not sent: it uses neither an
+  attempt nor a postponement (`last_result` `deferred`), the schedule waits
+  meanwhile, and the search asks the gate again after 5 minutes. What such a
+  search found before the gate held it back (in level `low` only the core
+  parts are read) counts as an answered search.
   In the state `hourly` it counts only rate limits in a row, so a search
   without an answer sets it back to 0 as well. After 24 postponements in a row
   the series ends with `state` `given_up` and `last_result` `unanswered`; unlike
@@ -883,12 +925,17 @@ were used), with `reason` (for example `gateway_list_timeout`,
 `gateway_not_listed` when the answered gateway list did not contain the
 gateway, or `discovery_rate_limited`), `inventory_age_hours`, `discovery_attempts`,
 `discovery_result` and `next_discovery_in_seconds` for the discovery that
-follows the first working cycle.
+follows the first working cycle. A discovery the request gate of the Open Web
+API held back was not sent: it uses no attempt (`discovery_result`
+`deferred`), and the discovery asks the gate again after 5 minutes.
 
 `firmware_changes` shows firmware updates: `changes_while_running`,
 `changed_since_last_start`, `last_change_age_seconds` and the discovery a change
 triggers (`discovery_attempts`, `discovery_postponed`, `discovery_result`,
-`next_discovery_in_seconds`). The gateway runtime adds
+`next_discovery_in_seconds`). A discovery the request gate of the Open Web API
+held back uses neither an attempt nor a postponement (`discovery_result`
+`deferred`): it asks the gate again after 5 minutes and goes on with the run
+it began. The gateway runtime adds
 `changed_contracts_detected`, the number of known readings that changed their
 value type (for example text instead of a number) since discovery. See [compatibility](compatibility.md).
 
@@ -1035,7 +1082,9 @@ cloud request, so it does not depend on a working sign-in. It contains:
   whether the stored refresh token is the newest known one. Renewals record
   their trigger (`expiry` or `access_token_rejected`), duration and outcome,
   and on success the reported access and refresh lifetimes, whether a new
-  refresh token was issued and whether it was saved;
+  refresh token was issued and whether it was saved; where the answer named
+  no usable lifetime, `access_token_expiry_source` says where it came from
+  (`expires_at`, `access_token` or `default`);
 - for a rejected renewal: HTTP status, OAuth error code, a sanitized
   description of at most 120 characters, body format and content type. The
   same fields appear for a renewal that was refused without a definite OAuth
@@ -1245,6 +1294,33 @@ the connections already know and without a request: `cloud_accesses` and
 `local_accesses` count the accesses by state (for example `connected: 1` or
 `paused: 1`) and `last_successful_update` is the time of the last successful
 reading over any access, or `none yet`. It names no identifier or address.
+
+## Open Web API
+
+An entry with an Open Web API access reports it under `connections[].access`:
+
+- the phase of the access (for example `ready`, `unavailable` or
+  `auth_required` when a new key is needed), whether a key is held, the
+  rights of the key (`permission`, for example read only after a refused
+  change) and whether the access has ended;
+- the list of gateways: how many the key reaches and of which kinds;
+- per gateway its state, its kind (K30 or K40), how many paths the gateway
+  does not offer or refuses and when the next check is due;
+- the daily requests of each gateway: the level (how many of the daily
+  requests are left), the estimated free requests, the share for this
+  integration, the own requests of the last 24 hours per purpose (for example
+  values, settings, changes, recordings), the requests of other programs in
+  the last 24 hours as far as the free requests show them (`foreign`), the
+  part of the estimated shortfall after a restart that these requests explain
+  (`explained`, not counted again as own requests) and whether a pause runs;
+- counts of the errors per category, the category of the last error and how
+  often the answers carried no usable `RateLimit` values.
+
+The key never appears in the diagnostics, and neither does the request ID
+(`requestId`) of an answer. Each gateway appears as a running number
+(`gateway`) instead of its ID. Downloading the diagnostics sends no request
+to the Open Web API and uses none of the daily requests
+([Open Web API](open-web-api.md#daily-requests)).
 
 ## Included information
 
@@ -1874,14 +1950,28 @@ latest last. Each entry has:
   `path` (none for a bulk read, which gives its `bulk_size`), the HTTP
   `status` (`null` without an answer), the `outcome` as in the request
   metrics (`success`, `timeout`, `resource_error`, `rate_limited`, …),
-  `ms` and `attempt`. Requests of the local access are not listed;
+  `ms` and `attempt`. The local access of an iCom gateway lists its
+  requests the same way (`method` `GET` or `POST`, the gateway's status);
+  the local access of a K30/K40 only reads and lists nothing here;
 - `requests`, `writes`, `read_backs` and `sent` (a request that may change
   the gateway went out);
 - `result`: `confirmed`, `nothing_sent` (the gateway already showed the
   change), `read` (a live read), `not_confirmed`, `deadline` (stopped at the
   deadline of the change), `refused`, `not_sent` (refused before sending),
   `busy`, `cancelled` or `failed`, and `error`, the name of the error
-  class (for example `WriteValidationError` or `RateLimited`), never its text.
+  class (for example `WriteValidationError` or `RateLimited`), never its text;
+- `late_check` (only on a `setting` that was sent but not confirmed): how the
+  wait for a late confirmation ended. Such a setting is read again about 5,
+  15 and 30 seconds after the change: `late_confirmed` (a reading showed the
+  new value), `unchanged` (the last of these readings still showed another
+  value) or `not_read` (no reading within a minute). Missing while it waits
+  or when a later change of the setting ended the wait.
+
+`write_confirmations` counts these waits of the gateway: `awaiting` (waiting
+now), `read_delays` (the reads in seconds after the change) and
+`late_confirmed`, `unchanged` and `not_read` since the entry was loaded. A
+setting counted `unchanged` whose new value a later reading shows counts as
+`late_confirmed` instead, and its `late_check` says so.
 
 A trace never names a value, a date, a name, a gateway or another identifier;
 it is kept in memory only.
@@ -2345,6 +2435,8 @@ read.
 ## Excluded information
 
 - access or refresh tokens, OAuth codes, and redirect addresses;
+- the key of the Open Web API and the request IDs (`requestId`) of its
+  answers;
 - token fingerprints, their key, account names and e-mail addresses;
 - gateway IDs, config-entry IDs, serial numbers, and UUIDs;
 - IP addresses, MAC addresses, SSIDs, and location data;

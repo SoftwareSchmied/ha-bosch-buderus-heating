@@ -1,10 +1,13 @@
 """The only cp0 paths of a wallbox the client reads, sets or commands.
 
-Every path is fixed here; nothing is put together from user input. Access
-control and RFID cards are not part of any list and can therefore never be
-requested. The charge log and the energy history are not single values
-either: only the two dedicated queries below can reach them, and only the
-history option of the wallbox enables them.
+Every path is fixed here; nothing is put together from user input. Of the
+access control only the authentication requirement (``conf/auth``) and the
+RFID lock (``conf/rfid/secure``) are read and set; the RFID cards
+(``conf/rfid``) and teaching a card in (``cmd/rfid/teachIn``) are not part
+of any list and can therefore never be requested. The charge log and the
+energy history are not single values either: only the two dedicated queries
+below can reach them, and only the history option of the wallbox enables
+them.
 """
 
 from __future__ import annotations
@@ -21,6 +24,9 @@ READ_LEAVES: Final = frozenset(
         "telemetry/extmeterState",
         "telemetry/forceActive",
         "telemetry/extInputState",
+        # L-28: the energy manager status, only where the telemetry object
+        # does not carry it.
+        "telemetry/emStatus",
         "info/extmeterCurrentMaximum",
         "info/brand",
         "conf/chargingStrategy",
@@ -40,11 +46,14 @@ READ_LEAVES: Final = frozenset(
         "conf/overloadProtection/powerLimit",
         "info/paragraph14a",
         "info/relaisAvailable",
+        # R-23: the authentication requirement and the RFID lock.
+        "conf/auth",
+        "conf/rfid/secure",
     }
 )
 
-# Settings written with ``{"value": ...}``. Never ``conf/auth``, ``conf/rfid``,
-# ``conf/rfid/secure`` or ``conf/currency``.
+# Settings written with ``{"value": ...}``. Never ``conf/rfid`` (the cards) or
+# ``conf/currency``.
 SETTING_LEAVES: Final = frozenset(
     {
         "conf/chargingStrategy",
@@ -61,6 +70,9 @@ SETTING_LEAVES: Final = frozenset(
         "conf/overloadProtection/currentLimit",
         "conf/overloadProtection/powerLimiter",
         "conf/overloadProtection/powerLimit",
+        # R-23: access protection, as switches disabled by default.
+        "conf/auth",
+        "conf/rfid/secure",
     }
 )
 
@@ -106,6 +118,11 @@ def setting_value_valid(leaf: str, value: JsonValue) -> bool:
 # ``/gateway/eth0/mac`` or ``/gateway/uuid`` (network names, addresses and
 # identifiers are not read).
 GATEWAY_STATE_PATHS: Final = ("/gateway/wifi/state", "/gateway/eth0/state")
+# L-30: the brand the wallbox gateway reports (shown only, never used to
+# decide anything).
+GATEWAY_BRAND_PATH: Final = "/gateway/brand"
+# Every path read outside ``cp0``.
+GATEWAY_READ_PATHS: Final = (*GATEWAY_STATE_PATHS, GATEWAY_BRAND_PATH)
 
 
 # History (opt-in): the charge log and the energy history. Their queries are

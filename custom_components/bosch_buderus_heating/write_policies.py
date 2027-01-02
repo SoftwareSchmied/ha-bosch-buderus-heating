@@ -10,11 +10,16 @@ behaviour of the existing policies unchanged.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import asyncio
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import timedelta
 from types import MappingProxyType
 from typing import Final, TypedDict
 
+from .capabilities import APP_VIEW, ViewCapabilities
 from .pointt import Resource, WriteNotConfirmed, WriteValidationError
 from .pointt.models import JsonScalar
 
@@ -24,9 +29,77 @@ RRC_READ_BACK_DELAYS: Final[tuple[float, ...]] = (1.0, 2.0, 4.0, 8.0)
 # The schedule of every other gateway: 0.5, 1 and 2 seconds.
 DEFAULT_READ_BACK_DELAY: Final = 0.5
 DEFAULT_READ_BACK_ATTEMPTS: Final = 3
+# S-08: a K30/K40 gateway may show a change only after several seconds (the
+# app checks for about 10 s): read back after 0.5, 1, 2, 3 and 4 seconds
+# (10.5 s in all), never write twice.
+CONNECTKEY_READ_BACK_DELAYS: Final[tuple[float, ...]] = (0.5, 1.0, 2.0, 3.0, 4.0)
 # P03.4: a water softener confirms a command late: read back after 2, 4 and
 # 8 seconds (14 s in all), never write twice.
 SOFTENER_READ_BACK_DELAYS: Final[tuple[float, ...]] = (2.0, 4.0, 8.0)
+
+
+@dataclass(frozen=True, slots=True)
+class WritePlan:
+    """The writes of a kind of access (plan 3.10): its read-back schedule.
+
+    The schedule of the access comes first; None leaves it to the type of
+    the gateway (``coordinator.write_read_back_schedule``).
+    ``above_target_delays``: the schedule while the writes of the gateway
+    are above their share of the quota (None: the same schedule).
+    """
+
+    read_back_delays: tuple[float, ...] | None = None
+    above_target_delays: tuple[float, ...] | None = None
+
+    def __post_init__(self) -> None:
+        for delays in (self.read_back_delays, self.above_target_delays):
+            if delays is not None and (not delays or min(delays) <= 0):
+                raise ValueError("a read-back schedule needs positive delays")
+
+
+# The app cloud: the read-back schedule follows the type of the gateway.
+APP_WRITE_PLAN: Final = WritePlan()
+# Plan 3.10: the Open Web API reads a change back after 3 s and 10 s; above
+# the target of the writes exactly once, after 10 s.
+OPEN_WEB_API_WRITE_PLAN: Final = WritePlan(
+    read_back_delays=(3.0, 7.0), above_target_delays=(10.0,)
+)
+
+# C58: how long a write waits for a running poll or write of its gateway.
+# U-07: a polling cycle gives way to a waiting write between two requests,
+# so a write waits for at most the one read that is running (60 s) or a
+# write transaction (60 s), with some margin; still far shorter than a slow
+# discovery or rescan. A write that cannot start sends nothing. The one
+# value for every lock a change waits for (the coordinator's and the write
+# lock of a plant, write_service.write_locked).
+WRITE_LOCK_TIMEOUT: Final = timedelta(seconds=75)
+# Plan 3.10 (RV-OA-6 K2): when the wait of a change for its locks ends (the
+# loop time): a change that waited for the write lock of its plant waits for
+# the lock of its coordinator only for the rest, never twice the limit.
+_LOCK_WAIT_ENDS: Final[ContextVar[float | None]] = ContextVar(
+    "write_lock_wait_ends", default=None
+)
+
+
+def lock_wait(limit: timedelta) -> float:
+    """The seconds a change may still wait for a lock: ``limit``, or what
+    is left of the one limit of the change (``lock_wait_ends``)."""
+    seconds = limit.total_seconds()
+    ends = _LOCK_WAIT_ENDS.get()
+    if ends is None:
+        return seconds
+    return max(0.0, min(seconds, ends - asyncio.get_running_loop().time()))
+
+
+@contextmanager
+def lock_wait_ends(at: float) -> Iterator[None]:
+    """Every wait for a lock within ends at the loop time ``at``."""
+    token = _LOCK_WAIT_ENDS.set(at)
+    try:
+        yield
+    finally:
+        _LOCK_WAIT_ENDS.reset(token)
+
 
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads
@@ -79,6 +152,9 @@ class ControlContext:
     # older than 14.00.00 (``hybrid_gateway_update``): its strategy and
     # prices are not offered. None while that gateway firmware is not known.
     hybrid_update_required: bool | None = False
+    # R8: what the plant view can do (Plan 3.5); not compared, so a context
+    # equals the one of a plant shown otherwise.
+    capabilities: ViewCapabilities = field(default=APP_VIEW, compare=False)
 
 
 # A gateway whose room controller check is still open.
@@ -165,6 +241,10 @@ class EnumWritePolicy:
     # writable, ``available`` false with ``used`` true is shown and locked
     # (S8, ``ControlLocked``).
     unused_writable: bool = False
+    # R-01: a contract setting the controller marks as not used gets no
+    # control at all (``rrc_unused``), instead of one that refuses every
+    # write; missing flags count as used.
+    used_required: bool = False
     # No control while the current value is not one of the offered options
     # (``current_option_not_advertised``), instead of a selection without a
     # current option.
@@ -185,6 +265,35 @@ class EnumWritePolicy:
     # through an entity of its own, never as a generic selection (P14.9:
     # the currency, shown decoded, and the night tariff switch).
     create_entity: bool = True
+    # S-29, R-16: a selection shows the current value as an option also
+    # when it is not offered; choosing it sends nothing, and only offered
+    # values are ever written.
+    show_current: bool = False
+    # R-15: a switch shows on only for its on value (in any letter case) and
+    # off for every other reading; a write is still confirmed by its own
+    # value only.
+    off_reads_any: bool = False
+    # Known values and fallback options read at run time instead of the two
+    # fixed tuples (L-21: the IANA names, loaded once outside the event loop
+    # by ``time_zone_names``); none before they are loaded.
+    known_source: Callable[[], frozenset[str]] | None = field(
+        default=None, compare=False, hash=False
+    )
+    fallback_source: Callable[[], tuple[str, ...]] | None = field(
+        default=None, compare=False, hash=False
+    )
+
+    @property
+    def known(self) -> frozenset[str]:
+        """The known values, read at run time where a source is declared."""
+        return self.known_values if self.known_source is None else self.known_source()
+
+    @property
+    def fallbacks(self) -> tuple[str, ...]:
+        """The fallback options, read at run time where a source is declared."""
+        if self.fallback_source is None:
+            return self.fallback_options
+        return self.fallback_source()
 
     @property
     def switch_values(self) -> tuple[str, str] | None:
@@ -226,14 +335,26 @@ class NumberWritePolicy:
     # The metadata units accepted instead of the family of ``unit`` (for
     # example {"", "other"} for a dimensionless setting).
     accepted_units: frozenset[str] | None = None
+    # S-02: the reported unit is compared with ``accepted_units`` without
+    # surrounding spaces and in any letter case (the list in lower case).
+    units_any_case: bool = False
+    # S-07: a missing or empty unit counts as °C (like the app); a reported
+    # unit that is no temperature is still refused.
+    missing_unit_celsius: bool = False
     # Any unit the resource reports is accepted (a price in the currency of
     # the plant); the number shows it as reported, see ``hybrid_controls``.
     free_unit: bool = False
     # Both limits must lie within (low, high), whatever the unit.
     plausible_range: tuple[float, float] | None = None
+    # S-01: the limits that stand in for a limit the resource does not
+    # report (premise 3: offered like the app); None requires both.
+    fallback_bounds: tuple[float, float] | None = None
     # S4: values must lie on the grid of the advertised step (or ``step``
     # without one), counted from ``minValue``; others are refused, not rounded.
     strict_grid: bool = False
+    # S-25: with ``strict_grid``, a value on the step counted from
+    # ``maxValue`` is accepted as well (the grid of the app's picker).
+    grid_from_maximum: bool = False
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
     # As ``EnumWritePolicy.unused_writable``.

@@ -33,7 +33,11 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteNotConfirmed,
 )
 from custom_components.bosch_buderus_heating.pointt.metrics import RequestMetrics
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+from custom_components.bosch_buderus_heating.write_policies import (
+    CONNECTKEY_READ_BACK_DELAYS,
+)
 from custom_components.bosch_buderus_heating.writes import WriteService
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_cloud_setup import backend as backend
@@ -206,7 +210,7 @@ async def test_breaker_pause_grows_during_an_outage_only_on_icom(
     client.get_resources_bulk.side_effect = RequestTimeout("timeout")
     seen = []
     with clock() as now:
-        for _ in range(coordinator_module.CIRCUIT_FAILURE_THRESHOLD - 1):
+        for _ in range(APP_READ_PLAN.circuit_failures - 1):
             await coordinator.async_refresh()
             now.now += 60
         for _ in pauses:
@@ -219,7 +223,7 @@ async def test_breaker_pause_grows_during_an_outage_only_on_icom(
         await coordinator.async_refresh()
         assert coordinator.last_update_success
         client.get_resources_bulk.side_effect = RequestTimeout("timeout")
-        for _ in range(coordinator_module.CIRCUIT_FAILURE_THRESHOLD):
+        for _ in range(APP_READ_PLAN.circuit_failures):
             now.now += 60
             await coordinator.async_refresh()
         again = round((coordinator._circuit_open_until - now.now) / 60)
@@ -231,7 +235,8 @@ async def test_breaker_pause_grows_during_an_outage_only_on_icom(
     ("device_type", "delays"),
     [
         ("icom", ICOM_READ_BACK_DELAYS),
-        ("MX300", (0.5, 1.0, 2.0)),
+        # S-08: a K30/K40 gateway reads back longer, like the app.
+        ("MX300", CONNECTKEY_READ_BACK_DELAYS),
         (None, (0.5, 1.0, 2.0)),
     ],
 )
@@ -247,7 +252,8 @@ async def test_read_back_schedule_follows_the_device_type(
 
 @pytest.mark.parametrize(
     ("device_type", "single", "holiday"),
-    [("icom", 60, 200), ("MX300", 60, 180), (None, 60, 180)],
+    # S-08: five read-backs of 0.5 + 1 + 2 + 3 + 4 s on a K30/K40 gateway.
+    [("icom", 60, 200), ("MX300", 60, 202.5), (None, 60, 180)],
 )
 async def test_the_write_deadline_follows_the_icom_read_back(
     hass: HomeAssistant, device_type, single, holiday

@@ -14,13 +14,14 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Final
 from unittest.mock import AsyncMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.climate.const import HVACAction
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import derived_defrost
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -1398,3 +1399,214 @@ async def test_a_platform_set_up_again_keeps_the_shared_defrost_monitor(
         finally:
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
+
+
+# RV-OA-LL round 12 (P10a): the heat source's supply temperature as the cloud
+# source withholds it (refused, or outside its positive list).
+WITHHELD: Final = "/heatSources/actualSupplyTemperature"
+OVERSHOOT_ID: Final = "gateway-one:heatSources:calculated_supply_overshoot"
+SETPOINT_PATH: Final = "/heatSources/currentSupplySetpoint"
+
+
+def _withholding(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> Plant:
+    """An air plant whose stored supply temperature (no current reading, as
+    after a start from the inventory) the cloud source withholds."""
+    plant = air(hass, freezer)
+    plant.cloud(WITHHELD, 25.1, unit="°C").stale_cloud(WITHHELD)
+    plant.local("/heatSources/currentSupplySetpoint", 24.0, unitOfMeasure="C")
+    withheld = {WITHHELD}
+    plant.coordinator.withholds = withheld.__contains__  # type: ignore[attr-defined]
+    plant.withheld = withheld  # type: ignore[attr-defined]
+    return plant
+
+
+async def test_oa_ll_s23_no_calculated_sensor_from_a_withheld_input(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """OA-LL-S23 (P10a, RV-OA-LL round 12): a stored resource the cloud
+    source withholds is no input of a calculated sensor (the overshoot of the
+    refused supply temperature: a row the live view never makes, also while
+    the local access reads that temperature, as the live view has no such
+    resource either). An input a calculation reads from the local access
+    (0f Nr. 26) counts as before: the local setpoint of a refused cloud path
+    gives the overshoot of a supply temperature the cloud answers. A source
+    without ``withholds`` (the app, the local access) is unchanged."""
+    from custom_components.bosch_buderus_heating.derived_sensors import _candidates
+
+    plant = _withholding(hass, freezer)
+    found = dict(_candidates(plant.coordinator))
+    assert "overshoot:/heatSources" not in found
+    assert {"net:/heatSources/emon/chConsumption", "activity:/heatingCircuits/hc1"} <= (
+        set(found)
+    )
+    plant.selection.paired[WITHHELD] = _local_snapshot(plant, WITHHELD, 26.0)
+    assert "overshoot:/heatSources" not in dict(_candidates(plant.coordinator))
+    del plant.selection.paired[WITHHELD]
+    del plant.coordinator.withholds  # type: ignore[attr-defined]
+    assert "overshoot:/heatSources" in dict(_candidates(plant.coordinator))
+    # The setpoint refused in the cloud, read by the local access.
+    other = air(hass, freezer)
+    other.cloud(WITHHELD, 25.1, unit="°C")
+    other.cloud(SETPOINT_PATH, 24.0, unit="°C").stale_cloud(SETPOINT_PATH)
+    other.coordinator.withholds = {SETPOINT_PATH}.__contains__  # type: ignore[attr-defined]
+    assert "overshoot:/heatSources" not in dict(_candidates(other.coordinator))
+    other.selection.paired[SETPOINT_PATH] = _local_snapshot(other, SETPOINT_PATH, 24.0)
+    assert "overshoot:/heatSources" in dict(_candidates(other.coordinator))
+
+
+def _local_snapshot(plant: Plant, path: str, value: float) -> ResourceSnapshot:
+    """A current local reading of a path the cloud also has (paired)."""
+    return ResourceSnapshot(
+        Resource(
+            path=path,
+            value=value,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="floatValue", unit="°C"),
+        ),
+        True,
+        plant.at,
+        source=SnapshotSource.LOCAL,
+    )
+
+
+# None, its own unique ID, the same key of another gateway.
+OTHER_GATEWAY: Final = "gateway-two:heatSources:calculated_supply_overshoot"
+
+
+@pytest.mark.parametrize("registered", [None, OVERSHOOT_ID, OTHER_GATEWAY])
+async def test_oa_ll_s24_a_withheld_calculated_sensor_keeps_only_its_registered_object(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, registered: str | None
+) -> None:
+    """OA-LL-S24 (P10, P10a, RV-OA-LL round 12): of a withheld input only a
+    calculated sensor the entity registry has under exactly its unique ID is
+    added (it keeps its object, unavailable); another one is not (not under
+    the ID of another gateway either). It is not marked as added: once the
+    input is no longer withheld (its refusal ended after the question of
+    the next day) the sensor comes without a new start."""
+    plant = _withholding(hass, freezer)
+    if registered is not None:
+        er.async_get(hass).async_get_or_create(
+            "sensor", DOMAIN, registered, config_entry=plant.coordinator.config_entry
+        )
+    added: list[Any] = []
+    track_calculated_sensors(_entry(), plant.coordinator, added.extend)
+    plant.coordinator.async_update_listeners()
+    ids = [entity.unique_id for entity in added]
+    assert ids.count(OVERSHOOT_ID) == (1 if registered == OVERSHOOT_ID else 0)
+    plant.withheld.clear()  # type: ignore[attr-defined]
+    plant.coordinator.async_update_listeners()
+    plant.coordinator.async_update_listeners()
+    assert [entity.unique_id for entity in added].count(OVERSHOOT_ID) == 1
+
+
+async def test_oa_on_3_s06_a_registered_calculated_sensor_keeps_its_input(
+    hass: HomeAssistant,
+) -> None:
+    """OA-ON-3-S06 (0f no. 32, RV-OA-LL round 12 P3): a start of the Open Web
+    API from the stored inventory keeps a withheld path for every registered
+    entity it feeds, also for a calculated sensor (the overshoot of the
+    refused supply temperature) once the user deleted the sensor of the path
+    itself: otherwise the calculated sensor has no input resource after the
+    reload and is a stand-in, although the local access reads both inputs
+    (managed_open_web_api.registered_paths counts the keys of the calculated
+    sensors made from a path, as each sensor names them: MADE_FROM)."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "gateway-one:heatSources:calculated_supply_overshoot",
+        config_entry=entry,
+    )
+    kept = managed_open_web_api.registered_paths(
+        hass, entry.entry_id, "gateway-one", (WITHHELD,)
+    )
+    # The sensor of the path itself keeps it (as OA-ON-4-S18 checks); not an
+    # AssertionError, so a mutant cannot count it as a kill.
+    registry.async_get_or_create(
+        "sensor", DOMAIN, "gateway-one:gateway:supply_temperature", config_entry=entry
+    )
+    with_sensor = managed_open_web_api.registered_paths(
+        hass, entry.entry_id, "gateway-one", (WITHHELD,)
+    )
+    if with_sensor != (WITHHELD,):
+        raise RuntimeError(f"the sensor of the path no longer keeps it: {with_sensor}")
+    assert kept == (WITHHELD,)
+
+
+# The supply setpoint of the first circuit (a signal of the local access).
+SETPOINT_HC1: Final = "/signals/SC.HC1.FlowTempSetp"
+
+
+async def test_oa_ll_s37_each_calculated_sensor_is_kept_by_the_paths_it_names(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """OA-LL-S37 (RV-OA-LL round 18, 0f Nr. 33, P10): one source for the
+    paths a calculated sensor is made from: each sensor names them itself
+    (``MADE_FROM``, the dew point in ``derived.DEW_POINT_MADE_FROM``), and
+    a registered one keeps them over a start from the inventory
+    (managed_open_web_api._path_keys). Every calculated sensor of a plant
+    (those its readings give, and one of each kind made from a group) is
+    kept by one of the stored paths it reads; one of a path itself starts
+    its unique ID with the key of the path."""
+    from custom_components.bosch_buderus_heating import managed_open_web_api, sensor
+    from custom_components.bosch_buderus_heating.derived_air_solar import (
+        SolarStateSensor,
+    )
+    from custom_components.bosch_buderus_heating.derived_sensors import (
+        CircuitActivitySensor,
+        _candidates,
+    )
+
+    plant = _withholding(hass, freezer)
+    del plant.coordinator.withholds  # type: ignore[attr-defined]
+    coordinator = plant.coordinator
+    made = [create() for _key, create in _candidates(coordinator)]
+    made += [
+        CircuitActivitySensor(coordinator, ROOT),
+        RunTimePerStartSensor(coordinator, "/heatSources/hs1"),
+        SupplyOvershootSensor(
+            coordinator,
+            ROOT + "/actualSupplyTemp",
+            "/signals/SC.HC1.FlowTempSetp",
+            ROOT,
+        ),
+        SolarStateSensor(coordinator, "/solarCircuits/sc1"),
+    ]
+    assert {type(entity).__name__ for entity in made} >= {
+        "CircuitActivitySensor",
+        "NetHeatCounterSensor",
+        "RunTimePerStartSensor",
+        "SolarStateSensor",
+        "SupplyOvershootSensor",
+    }
+    prefix = f"{coordinator.gateway.gateway_id}:"
+    for entity in made:
+        key = str(entity.unique_id).removeprefix(prefix)
+        paths = {entity.resource_path, *entity.extra_resource_paths}
+        # A sensor of a stored path itself (the net heat): the key of the path.
+        own = managed_open_web_api.semantic_key(entity.resource_path, None)
+        assert (
+            entity.resource_path in entity.extra_resource_paths and key.startswith(own)
+        ) or any(key in managed_open_web_api._path_keys(path) for path in paths), (
+            key,
+            sorted(paths),
+        )
+    stored = {
+        path: Resource(
+            path=path,
+            value=21.5,
+            has_value=True,
+            metadata=ResourceMetadata(resource_type="floatValue", unit=unit),
+        )
+        for path, unit in (
+            (ROOT + "/roomtemperature", "°C"),
+            (ROOT + "/actualHumidity", "%"),
+        )
+    }
+    (dew_point,) = sensor._dew_point_descriptions(stored)
+    for path in stored:
+        assert dew_point.unique_key in managed_open_web_api._path_keys(path), path

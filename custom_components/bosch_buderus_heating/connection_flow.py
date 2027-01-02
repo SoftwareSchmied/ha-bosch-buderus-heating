@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -17,6 +18,9 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from .access_behaviors import takes_api_key
+from .access_types import access_type, forgettable_adapter, is_cloud_kind
+from .cloud_change_flow import cloud_change_offered
 from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
@@ -25,6 +29,7 @@ from .configuration import (
     local_values_enabled,
 )
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
+from .connection_status import other_cloud_plants
 from .const import PollingProfile
 from .ha_schema import validation as vol
 from .icom_access import is_icom_connection
@@ -32,8 +37,11 @@ from .icom_flow import icom_gateways
 from .local_auth import token_management_available
 from .local_enrollment import LocalEnrollmentError, enrollment_journal
 from .local_support import setup_support
+from .managed_open_web_api import async_access_removed
+from .open_web_api_flow import KEYS_URL
 from .options_navigation import BACK, NavigatingOptionsFlow
 from .plant_labels import plant_choices
+from .save_rules import refusal_reason
 
 # The menu entry of the n-th connection (the menu lists them with their
 # labels; the entries name no identifier).
@@ -57,6 +65,14 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
 
     def _management(self) -> ConfigurationManagement:
         return ConfigurationManagement(self.hass, self._entry)
+
+    def _save_refused(
+        self, error: Exception, known: Collection[str] = ()
+    ) -> ConfigFlowResult:
+        """A save the save rules refuse names its rule (for example two active
+        cloud accesses of one system), so does a refusal of ``known``; any
+        other refusal: the configuration changed."""
+        return self.async_abort(reason=refusal_reason(error, known))
 
     async def _open_connection(self, connection_id: str) -> ConfigFlowResult:
         try:
@@ -93,19 +109,25 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         self._back_target = "init"
         # Another local access is added here as well (to a plant without one or
         # as a new plant without the cloud).
-        extra = (
-            [
-                "local_setup",
-                # X77: only while a plant fits an iCom access.
-                *(
-                    ["icom_setup"]
-                    if icom_gateways(self.hass, self._entry.entry_id, snapshot)
-                    else []
-                ),
-            ]
-            if setup_support(self.hass) is not None
-            else []
-        )
+        # OA-UX2: the cloud change of a system, while two clouds are offered.
+        if cloud_change_offered(snapshot):
+            self.open_cloud_change("connections")
+        extra = [
+            *(["cloud_change"] if cloud_change_offered(snapshot) else []),
+            *(
+                [
+                    "local_setup",
+                    # X77: only while a plant fits an iCom access.
+                    *(
+                        ["icom_setup"]
+                        if icom_gateways(self.hass, self._entry.entry_id, snapshot)
+                        else []
+                    ),
+                ]
+                if setup_support(self.hass) is not None
+                else []
+            ),
+        ]
         if len(labels) <= MAX_LISTED:
             return self.async_show_menu(
                 step_id="connections",
@@ -232,21 +254,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     if local and token_management_available(connection.to_data())
                     else []
                 ),
-                *(
-                    [
-                        "connection_discover",
-                        "connection_polling",
-                        "connection_reauthenticate",
-                    ]
-                    if connection.kind == CLOUD_KIND
-                    else []
-                ),
-                *(
-                    ["connection_forget"]
-                    if connection.kind == CLOUD_KIND
-                    and self._forgettable(current_snapshot, edit.connection_id)
-                    else []
-                ),
+                *self._kind_menu(current_snapshot, edit.connection_id),
                 "connection_remove",
                 BACK,
             ],
@@ -279,14 +287,44 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             enabled = section(snapshot.to_options(), "connections")[edit.connection_id][
                 "enabled"
             ]
-        except ValueError, KeyError:
-            return self.async_abort(reason="configuration_changed")
+        except (ValueError, KeyError) as error:
+            return self._save_refused(error)
         return self.async_show_form(
             step_id="connection_enabled",
             data_schema=vol.Schema(
                 {vol.Required("enabled", default=enabled): BooleanSelector()}
             ),
         )
+
+    def open_cloud_change(self, parent: str) -> None:
+        """Start the cloud change of a system (cloud_change_flow); nothing
+        without that dialog."""
+
+    def _kind_menu(self, snapshot: Any, connection_id: str) -> list[str]:
+        """The entries of the kind of a cloud access, from its registry row
+        (OA-RES: never from its name): forget only with deselected
+        systems, the cloud change only while two clouds are offered. A kind
+        the dialogs do not offer keeps only the common entries (Plan 7.1)."""
+        connection = snapshot.connections[connection_id]
+        row = access_type(connection.kind)
+        if row is None or row.role_in_plant != "cloud" or not row.offered:
+            return []
+        entries: list[str] = []
+        for item in row.ui.menu:
+            if item == "connection_forget" and not self._forgettable(
+                snapshot, connection_id
+            ):
+                continue
+            if item == "cloud_change":
+                if not cloud_change_offered(snapshot):
+                    continue
+                self.open_cloud_change("connection")
+                self._preselect_plant(snapshot, connection_id)
+            entries.append(item)
+        return entries
+
+    def _preselect_plant(self, snapshot: Any, connection_id: str) -> None:
+        """The cloud change opened from an access starts with its system."""
 
     @staticmethod
     def _forgettable(snapshot: Any, connection_id: str) -> dict[str, str]:
@@ -296,7 +334,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             key: str(cast(dict[str, Any], binding.to_data()["locator"])["value"])
             for key, binding in snapshot.bindings.items()
             if binding.connection_id == connection_id
-            and binding.adapter in ("pointt", "bacon")
+            and forgettable_adapter(binding.adapter)
             and not options[key]["enabled"]
         }
 
@@ -367,8 +405,8 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 return self.async_abort(reason="configuration_changed")
             try:
                 management.set_targets_enabled(edit, set(selected))
-            except ConfigurationError:
-                return self.async_abort(reason="configuration_changed")
+            except ConfigurationError as error:
+                return self._save_refused(error)
             return await self._connection_saved()
         options = section(snapshot.to_options(), "bindings")
         # The device names the user knows instead of the identifiers.
@@ -380,8 +418,13 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 for key, item in bindings.items()
             },
         )
+        # OA-UX-12: the systems another kind of cloud serves, with the way to
+        # the cloud change (only with a choice of clouds).
+        notes = other_cloud_plants(self.hass, self._entry, snapshot, edit.connection_id)
         return self.async_show_form(
-            step_id="connection_targets",
+            step_id="connection_targets_mixed" if notes else "connection_targets",
+            description_placeholders={"notes": notes} if notes else None,
+            back_to="connection" if notes else None,
             data_schema=vol.Schema(
                 {
                     vol.Required(
@@ -394,6 +437,12 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             ),
         )
 
+    async def async_step_connection_targets_mixed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """OA-UX-12: the systems page with its notes (the same form)."""
+        return await self.async_step_connection_targets(user_input)
+
     async def async_step_connection_polling(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -402,7 +451,7 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             if edit is None or self._management().edit(edit.connection_id) != edit:
                 raise ConfigurationError("configuration_changed")
             snapshot = self._management().current()
-            if snapshot.connections[edit.connection_id].kind != CLOUD_KIND:
+            if not is_cloud_kind(snapshot.connections[edit.connection_id].kind):
                 raise ConfigurationError("unsupported_connection")
             if user_input is not None:
                 profile = PollingProfile(user_input["polling_profile"])
@@ -656,6 +705,15 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             elif not user_input.get("confirm"):
                 return await self.async_step_connection()
             else:
+                removed = (
+                    self._management().current().connections.get(edit.connection_id)
+                )
+                if removed is not None and takes_api_key(removed.kind):
+                    # B-030: one sentence reminds to revoke the key in the
+                    # developer portal.
+                    return await self._remove_access(
+                        edit, "connection_removed_key", {"keys_url": KEYS_URL}
+                    )
                 return await self._remove_access(edit, "connection_removed")
         stored = self._management().current().connections.get(edit.connection_id)
         fields: dict[Any, Any] = {
@@ -669,6 +727,14 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             # Only on this explicit choice is a token of this integration
             # revoked on the gateway first; otherwise nothing is sent.
             fields[vol.Optional("revoke", default=False)] = BooleanSelector()
+        if stored is not None and takes_api_key(stored.kind):
+            # B-030: an access with a key reminds to revoke it in the portal.
+            return self.async_show_form(
+                step_id="connection_remove_key",
+                data_schema=vol.Schema(fields),
+                errors=errors,
+                description_placeholders={"keys_url": KEYS_URL},
+            )
         return self.async_show_form(
             # A cloud access explains what stays after the removal (R1, P49b).
             # An access removed meanwhile is refused when the form is submitted.
@@ -680,14 +746,18 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
         )
 
     async def _remove_access(
-        self, edit: ConnectionEdit, reason: str
+        self,
+        edit: ConnectionEdit,
+        reason: str,
+        placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         """Remove the confirmed access; its menu note names the outcome."""
         try:
             management = self._management()
             if management.edit(edit.connection_id) != edit:
                 raise ConfigurationError("configuration_changed")
-            if management.current().connections[edit.connection_id].kind == LOCAL_KIND:
+            kind = management.current().connections[edit.connection_id].kind
+            if kind == LOCAL_KIND:
                 await enrollment_journal(self.hass).remove_access(management, edit)
             else:
                 management.remove(edit)
@@ -697,12 +767,22 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="local_storage_failed")
         except ConfigurationError:
             return self.async_abort(reason="configuration_changed")
+        # What the request gate kept for the access goes with it (OA-M-18).
+        await async_access_removed(
+            self.hass, self._entry.entry_id, edit.connection_id, kind
+        )
         self._connection_edit = None
-        if not self._management().current().connections:
-            return await self.async_return_to_menu("init", reason)
-        return await self.async_return_to_menu("connections", reason)
+        menu = "connections" if self._management().current().connections else "init"
+        if placeholders is None:
+            return await self.async_return_to_menu(menu, reason)
+        return await self.async_return_to_menu(menu, reason, placeholders)
 
     async def async_step_connection_remove_cloud(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_connection_remove(user_input)
+
+    async def async_step_connection_remove_key(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_connection_remove(user_input)

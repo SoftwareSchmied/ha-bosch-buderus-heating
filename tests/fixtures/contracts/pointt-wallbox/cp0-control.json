@@ -68,6 +68,8 @@
     "conf/overloadProtection/powerLimiter": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimiter", "type": "stringValue", "writeable": 1, "value": "off"},
     "conf/overloadProtection/powerLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimit", "type": "floatValue", "writeable": 1, "value": 11000.0},
     "info/paragraph14a": {"id": "/rest/v1/cp0/info/paragraph14a", "type": "stringValue", "writeable": 0, "value": "off"},
-    "info/relaisAvailable": {"id": "/rest/v1/cp0/info/relaisAvailable", "type": "stringValue", "writeable": 0, "value": "on"}
+    "info/relaisAvailable": {"id": "/rest/v1/cp0/info/relaisAvailable", "type": "stringValue", "writeable": 0, "value": "on"},
+    "conf/auth": {"id": "/rest/v1/cp0/conf/auth", "type": "stringValue", "writeable": 1, "value": "off"},
+    "conf/rfid/secure": {"id": "/rest/v1/cp0/conf/rfid/secure", "type": "stringValue", "writeable": 1, "value": "off"}
   }
 }

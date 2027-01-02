@@ -265,7 +265,7 @@ async def test_replacement_retains_ids_options_and_invalidates_only_local_work(
     assert changes.connections == {"local"} and runs.accepts(cloud_generation)
 
 
-async def test_reusing_same_token_still_invalidates_previous_generation(monkeypatch):
+async def test_reusing_same_key_still_invalidates_previous_generation(monkeypatch):
     before, cloud, target = starting(local=True)
     first_edit = begin(before, target, local=True)
     first_proof = await verified(monkeypatch, before, first_edit)
@@ -284,7 +284,7 @@ async def test_reusing_same_token_still_invalidates_previous_generation(monkeypa
     assert not runs.accepts(old_read) and runs.accepts(cloud_read)
 
 
-async def test_local_token_only_changes_also_retire_reads_without_cloud_restart(
+async def test_local_key_only_changes_also_retire_reads_without_cloud_restart(
     monkeypatch,
 ):
     before, cloud, target = starting(local=True)
@@ -304,7 +304,7 @@ async def test_local_token_only_changes_also_retire_reads_without_cloud_restart(
 @pytest.mark.parametrize(
     "change",
     [
-        "token",
+        pytest.param("token", id="key"),
         "epoch",
         "endpoint",
         "disabled",
@@ -460,7 +460,7 @@ async def test_expired_receipt_never_becomes_current_after_clock_change(
     "change",
     ["resource_role", "resource_context", "auth_role", "auth_context", "missing_auth"],
 )
-async def test_certificate_context_must_match_before_sending_credentials(
+async def test_certificate_context_must_match_before_sending_access_data(
     monkeypatch, change
 ):
     before, _, target = starting()
@@ -866,7 +866,7 @@ async def test_storage_upgrade_replaces_old_cloud_view_and_retains_backoff(
     )
 
 
-async def test_pending_cloud_refresh_blocks_minor_upgrade_without_losing_rotated_token(
+async def test_pending_cloud_refresh_blocks_minor_upgrade_without_losing_rotated_key(
     hass, monkeypatch
 ):
     entry, management, cloud, target = registered(hass)

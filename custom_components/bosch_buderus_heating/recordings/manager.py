@@ -35,13 +35,15 @@ Reads (``async_run``):
   (``gating.extra_cloud_keys``: burner, boiler electricity, cooling, pool,
   solar, ventilation, temperatures; energy before temperatures), throttled
   for the many installations without a local access: yesterday until it
-  is final (then at most every ``CLOUD_REREAD``) for the series something
-  needs, today only for the current month and year or the import, and
-  ``CLOUD_BACKFILL`` older days, months and years per hourly run (none in
-  the start run, none after a rate limit until the next day) until the
-  history is complete; at most ``CLOUD_BUDGET`` reads per run. A path
-  whose read fails is left out for ``CLOUD_FAIL_PAUSE`` while the others
-  answer; a rate limit, a pause or no connection ends the run.
+  is final (then at most every ``RecordingAccess.reread``) for the series
+  something needs, today only for the current month and year or the import,
+  and ``backfill_per_run`` older days, months and years per hourly run (none
+  in the start run, none after a rate limit until the next day) until the
+  history is complete; at most ``reads_per_run`` reads per run. A path
+  whose read fails is left out for ``fail_pause`` while the others answer;
+  a rate limit, a pause or no connection ends the run, a request a request
+  gate held back (not sent) as well. The form and the throttle are those of
+  the binding (``ReadPlan.recordings``), never chosen by "local or cloud".
 - Nothing is read while no entity, no import and no other feature needs the
   recordings.
 
@@ -78,7 +80,9 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..burner_share import hybrid_plant
 from ..const import DOMAIN
+from ..discovery_inventory import discovery_inventory
 from ..log_helpers import log_failure
+from ..read_plan import RecordingForm, RecordingResolution
 from ..rrc_energy_statistics import async_gateway_digest
 from .anchor import has_recording_anchor
 from .gating import (
@@ -86,9 +90,11 @@ from .gating import (
     allowed_keys,
     circuit_keys,
     extra_cloud_keys,
+    gap_value_gateway,
     heat_pump_keys,
     heat_pump_source,
     heat_pump_source_basis,
+    icom_can_outdoor,
     icom_gateway,
     icom_heat_pump,
     softener_plant,
@@ -137,6 +143,7 @@ from .series import (
     CIRCUIT_SERIES,
     HEAT_SOURCE_SERIES,
     REQUIRES_ICOM,
+    REQUIRES_ICOM_CAN,
     SERIES,
     WDDW2_GAS,
     WDDW2_GAS_VOLUME,
@@ -147,9 +154,20 @@ from .series import (
     series_unit_factor,
 )
 from .sources import Outcome, local_query, read_cloud, read_local
+from .span import (
+    HISTORY_DONE,
+    HISTORY_RATE,
+    HOUR_RATE,
+    coarse_fill,
+    daily_run_at,
+    offered_series,
+    span_days,
+    span_recording,
+)
 
 if TYPE_CHECKING:
     from ..coordinator import BoschBuderusDataUpdateCoordinator
+    from ..read_plan import RecordingAccess
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -159,13 +177,6 @@ ISSUE_PREFIX: Final = "recordings_statistics_"
 STORE_VERSION: Final = 1
 START_DELAY: Final = 90.0
 RUN_MINUTE: Final = 20
-CLOUD_BUDGET: Final = 24
-# Older intervals (back-fill) read from the cloud per hourly run.
-CLOUD_BACKFILL: Final = 4
-# A cloud path whose read failed while others answered is left out this long.
-CLOUD_FAIL_PAUSE: Final = timedelta(hours=3)
-# Failed cloud reads that end a run.
-CLOUD_FAILURES_PER_RUN: Final = 3
 # Failed reads in a row after which a local path that answered before is
 # treated as failing (tried again once a day).
 LOCAL_FAILURES: Final = 2
@@ -177,12 +188,7 @@ INVALID: Final = "invalid"
 # (X145, like the decimals 0.9.3-beta.8 rejected while it took whole numbers):
 # taken as usual, but logged once per start and named in the diagnostics.
 MOSTLY_INVALID_SHARE: Final = 0.5
-# Older days whose hours the cloud is asked for (hourly statistics).
-CLOUD_HOUR_DAYS: Final = 7
 RECHECK_MISSING: Final = timedelta(days=1)
-# An open month, year or older day (and yesterday once final) is read again
-# at most this often; today and an open yesterday are read every run.
-CLOUD_REREAD: Final = timedelta(hours=12)
 LOCAL_FULL_AFTER: Final = timedelta(hours=36)
 # Long-term statistics of a counter are complete this long after a period.
 COUNTER_SETTLE: Final = timedelta(minutes=80)
@@ -312,6 +318,9 @@ class RecordingsManager:
         # P77: series known to count the hours of a day (``HOUR_COUNTED_MIN``).
         self._hour_counted: set[str] = set()
         self.cloud_done: set[str] = set()
+        # The form of the cloud recordings the answers in ``cloud_paths`` came
+        # in (stored; a store without it holds the app's answers).
+        self.cloud_form: str = RecordingForm.INTERVAL.value
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
         # Not stored: 403 is not tried again before the next start.
@@ -377,6 +386,11 @@ class RecordingsManager:
         # Statistics whose import position was compared with the recorder's
         # rows since the start (``_unknown_rows``).
         self._positions_checked: set[str] = set()
+        # The span form (Open Web API): the local day and its reads so far
+        # (not stored: a restart on the same day may read again, within the
+        # budget of the request gate).
+        self._span_day: date | None = None
+        self._span_reads = 0
 
     # ------------------------------------------------------------ lifecycle
     @callback
@@ -419,6 +433,13 @@ class RecordingsManager:
             return latest
         return next(iter(self._coordinators), None)
 
+    def recording_access(self) -> RecordingAccess | None:
+        """The form and the throttle of the cloud recordings: those of the
+        binding of the coordinator (``ReadPlan.recordings``); None without
+        one."""
+        coordinator = self.coordinator()
+        return None if coordinator is None else coordinator.read_plan.recordings
+
     async def async_start(self, *, schedule: bool = True) -> None:
         self.digest = await async_gateway_digest(self.hass, self.gateway_id)
         # The gateway is back: the options delete its statistics again.
@@ -451,19 +472,25 @@ class RecordingsManager:
         if self._coordinators:
             self._schedule()
 
+    def _run_minute(self) -> int:
+        """The minute of the hourly run: the access's (RV-R5), ``RUN_MINUTE``
+        without one."""
+        access = self.recording_access()
+        return RUN_MINUTE if access is None else access.run_minute
+
     @callback
     def _schedule(self) -> None:
         self._unsubs.append(async_call_later(self.hass, START_DELAY, self._due_start))
         self._unsubs.append(
             async_track_time_change(
-                self.hass, self._due_hourly, minute=RUN_MINUTE, second=0
+                self.hass, self._due_hourly, minute=self._run_minute(), second=0
             )
         )
         self.next_run = self._now() + timedelta(seconds=START_DELAY)
 
     @callback
     def _cancel_timers(self) -> None:
-        for unsub in self._unsubs:
+        for unsub in tuple(self._unsubs):
             unsub()
         self._unsubs.clear()
         if self._values_unsub is not None:
@@ -472,9 +499,9 @@ class RecordingsManager:
         self.next_run = None
 
     def _next_hourly(self) -> datetime:
-        """The next hourly run (minute ``RUN_MINUTE``, local time)."""
+        """The next hourly run (the access's minute, local time)."""
         now = dt_util.as_local(self._now())
-        due = now.replace(minute=RUN_MINUTE, second=0, microsecond=0)
+        due = now.replace(minute=self._run_minute(), second=0, microsecond=0)
         if due <= now:
             due += timedelta(hours=1)
         return due
@@ -534,6 +561,32 @@ class RecordingsManager:
         self._background("confirm")
 
     @callback
+    def _start_after_cycle(
+        self, coordinator: BoschBuderusDataUpdateCoordinator
+    ) -> None:
+        """A start run that found the cloud unavailable (a new source before
+        its first cycle: after a cloud change or a new read plan) runs again
+        after the first update of that coordinator with the cloud, not only
+        with the hourly run up to an hour later (ON-N3)."""
+
+        @callback
+        def updated() -> None:
+            if self.running or coordinator.cloud_unavailable():
+                return
+            release()
+            self._background("start")
+
+        remove = coordinator.async_add_listener(updated)
+
+        @callback
+        def release() -> None:
+            if release in self._unsubs:
+                self._unsubs.remove(release)
+                remove()
+
+        self._unsubs.append(release)
+
+    @callback
     def _due_hourly(self, now: datetime) -> None:
         self.next_run = now + timedelta(hours=1)
         self._background("hourly")
@@ -564,6 +617,10 @@ class RecordingsManager:
         }
         self.local_paths = _paths(data.get("local"))
         self.cloud_paths = _paths(data.get("cloud"))
+        form = data.get("cloud_form")
+        self.cloud_form = (
+            form if form in tuple(RecordingForm) else RecordingForm.INTERVAL.value
+        )
         zone = dt_util.get_default_time_zone()
         now = self._now()
         for ledger in self.ledgers.values():
@@ -625,7 +682,7 @@ class RecordingsManager:
                 text = self.unit_texts.get(path)
                 missing = (
                     text is None
-                    and not missing_rechecked
+                    and (not missing_rechecked or BY_PATH[path].missing_unit_watt)
                     and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
                 )
                 if (
@@ -655,6 +712,7 @@ class RecordingsManager:
             "series": {key: ledger.to_dict() for key, ledger in self.ledgers.items()},
             "local": self.local_paths,
             "cloud": self.cloud_paths,
+            "cloud_form": self.cloud_form,
             "published": self.published,
             "cloud_done": sorted(self.cloud_done),
             "last_local_ok": self.last_local_ok,
@@ -906,6 +964,7 @@ class RecordingsManager:
             not heat
             and not softener_plant(coordinator)
             and not wddw2_plant(coordinator)
+            and not icom_can_outdoor(coordinator)
         ):
             # A room controller with a bare heat source (no counters, no
             # starts, no heat pump): nothing the recordings belong to.
@@ -991,6 +1050,14 @@ class RecordingsManager:
             ):
                 # Locally only: the cloud's reads stay spread over hours.
                 self._schedule_confirm()
+            if (
+                reason == "start"
+                and report.get("cloud") == "unavailable"
+                and coordinator is not None
+                and self._unsubs
+                and not self.stopped
+            ):
+                self._start_after_cycle(coordinator)
 
     def _local_drivers(self) -> list[Any]:
         coordinator = self.coordinator()
@@ -1159,7 +1226,13 @@ class RecordingsManager:
         path = series.path
         if answer.outcome is Outcome.OK:
             read_at = self._now()
-            parsed = parse_local(answer.data, series, zone, read_at)
+            parsed = parse_local(
+                answer.data,
+                series,
+                zone,
+                read_at,
+                gap_values=gap_value_gateway(self.coordinator()),
+            )
             if parsed is None:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
@@ -1352,7 +1425,10 @@ class RecordingsManager:
                 series.key in needed
                 or known is None
                 or (
-                    (series.key in extra or series.requires == REQUIRES_ICOM)
+                    (
+                        series.key in extra
+                        or series.requires in (REQUIRES_ICOM, REQUIRES_ICOM_CAN)
+                    )
                     and known[0] == "missing"
                 )
                 # Answered before without anything kept (read for the
@@ -1363,13 +1439,20 @@ class RecordingsManager:
         return tasks
 
     def _later_tasks(
-        self, today: date, now: datetime, exclusive: bool = False
+        self,
+        today: date,
+        now: datetime,
+        exclusive: bool = False,
+        access: RecordingAccess | None = None,
     ) -> list[tuple[Series, str, Rate]]:
         """The back-fill of the series something needs: months, years,
         older months by the day and, for the import, older days by the
-        hour; a past interval whose slots are all final is not read again."""
+        hour; a past interval whose slots are all final is not read again.
+        ``access``: the recordings of the run's binding (else asked here)."""
         needed = self.hourly_series()
         hours = import_enabled(self.entry)
+        if access is None:
+            access = self.recording_access()
         later: list[tuple[Series, str, Rate]] = []
         first = month_start(today)
         for series in self._cloud_candidates(now, exclusive):
@@ -1379,8 +1462,9 @@ class RecordingsManager:
                 later.append((series, f"{month.year:04d}-{month.month:02d}", Rate.DAY))
             for year in (today.year, today.year - 1):
                 later.append((series, f"{year:04d}", Rate.MONTH))
-            if hours:
-                for back in range(2, CLOUD_HOUR_DAYS + 1):
+            if hours and access is not None:
+                # Older days whose hours the cloud is asked for.
+                for back in range(2, access.hour_days + 1):
                     later.append(
                         (series, (today - timedelta(days=back)).isoformat(), Rate.HOUR)
                     )
@@ -1434,7 +1518,7 @@ class RecordingsManager:
 
     def _every_run(self, series: Series, interval: str, today: date) -> bool:
         """Today is read every run, yesterday until its day is final; then
-        like an older day at most every ``CLOUD_REREAD``."""
+        like an older day at most every ``RecordingAccess.reread``."""
         if interval == today.isoformat():
             return True
         yesterday = today - timedelta(days=1)
@@ -1472,15 +1556,22 @@ class RecordingsManager:
             report["cloud"] = "no_heat_source"
             return False
         client = coordinator.client
+        access = coordinator.read_plan.recordings
+        self._answers_of(access)
+        if access.form is RecordingForm.SPAN:
+            return await self._run_span(
+                coordinator, access, now, zone, report, exclusive
+            )
         icom = icom_gateway(coordinator)
         today = now.astimezone(zone).date()
         tasks = [(*task, False) for task in self._current_tasks(today, now, exclusive)]
         if self._backfill_allowed(reason, today):
             tasks.extend(
-                (*task, True) for task in self._later_tasks(today, now, exclusive)
+                (*task, True)
+                for task in self._later_tasks(today, now, exclusive, access)
             )
-        budget = CLOUD_BUDGET
-        backfill = CLOUD_BACKFILL
+        budget = access.reads_per_run
+        backfill = access.backfill_per_run
         succeeded = False
         limited = False
         failed: list[str] = []
@@ -1493,7 +1584,9 @@ class RecordingsManager:
             if (
                 not self._every_run(series, interval, today)
                 and last is not None
-                and now.timestamp() - last < CLOUD_REREAD.total_seconds()
+                # An open month, year or older day (and yesterday once final)
+                # is read again at most this often.
+                and now.timestamp() - last < access.reread.total_seconds()
             ):
                 continue
             if (
@@ -1518,6 +1611,11 @@ class RecordingsManager:
             answer = await read_cloud(
                 client, coordinator.gateway.gateway_id, series, interval
             )
+            if answer.outcome is Outcome.DEFERRED:
+                # A request gate held it back, not sent: no read is counted and
+                # the task stays due; the next run goes on.
+                report["cloud"] = "deferred"
+                break
             report["cloud_reads"] += 1
             self._cloud_read_at[task] = now.timestamp()
             outcome = answer.outcome
@@ -1528,7 +1626,13 @@ class RecordingsManager:
                 read_at = self._now()
                 series = self._gas_answer(series, cloud_unit(answer.data))
                 parsed = parse_cloud(
-                    answer.data, series, interval, zone, read_at, icom=icom
+                    answer.data,
+                    series,
+                    interval,
+                    zone,
+                    read_at,
+                    icom=icom,
+                    gap_values=gap_value_gateway(coordinator),
                 )
                 if parsed is None:
                     self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
@@ -1561,7 +1665,7 @@ class RecordingsManager:
             elif outcome is Outcome.FAILED:
                 # This path only; the others go on, a few failures end it.
                 failed.append(series.path)
-                if len(failed) >= CLOUD_FAILURES_PER_RUN:
+                if len(failed) >= access.failures_per_run:
                     break
             else:
                 # A rate limit or no connection: the next run goes on.
@@ -1572,7 +1676,7 @@ class RecordingsManager:
         if failed and succeeded:
             # Failing while the others answered: left out for a while. When
             # nothing answered, the cloud itself failed; no path is left out.
-            until = now.timestamp() + CLOUD_FAIL_PAUSE.total_seconds()
+            until = now.timestamp() + access.fail_pause.total_seconds()
             for path in failed:
                 self._cloud_deferred[path] = until
             report["cloud_paths_left_out"] = len(failed)
@@ -1582,6 +1686,190 @@ class RecordingsManager:
         self.cloud_done = {
             item for item in self.cloud_done if item.rpartition("|")[2] >= limit
         }
+        return succeeded
+
+    def _answers_of(self, access: RecordingAccess) -> None:
+        """0f Nr. 27: what a cloud refused of its recordings belongs to that
+        cloud. After a cloud change (the app's form to the Open Web API's or
+        back) a series the other cloud refused (404, a unit it did not take,
+        403, a failed read) is asked in the next run of the new cloud, not
+        only after ``RECHECK_MISSING``: an app without recordings held the
+        Open Web API's back for a day. What was read stays (the ledgers, the
+        paths that answered)."""
+        form = access.form.value
+        if self.cloud_form == form:
+            return
+        self.cloud_form = form
+        self.cloud_paths = {
+            path: row for path, row in self.cloud_paths.items() if row[0] == "ok"
+        }
+        self._forbidden = {item for item in self._forbidden if item[0] != CLOUD}
+        self._cloud_deferred.clear()
+
+    def _span_tasks(
+        self, series: Series, today: date, zone: tzinfo, access: RecordingAccess
+    ) -> list[tuple[str, tuple[date, date] | None]]:
+        """The reads of one series in the span form: its whole history as
+        days once (not when a local access read it whole: ``floor``), then
+        the hours of the days not final within the last ``hour_days`` up to
+        yesterday. The days of the history only fill gaps (``coarse_fill``)."""
+        ledger = self.ledgers.get(series.key)
+        tasks: list[tuple[str, tuple[date, date] | None]] = []
+        if (
+            RecordingResolution.DAY in access.resolutions
+            and f"{series.path}|{HISTORY_DONE}" not in self.cloud_done
+            and (ledger is None or ledger.floor is None)
+        ):
+            tasks.append((HISTORY_RATE, None))
+        if RecordingResolution.HOUR in access.resolutions:
+            span = span_days(
+                ledger,
+                today,
+                access.hour_days,
+                zone,
+                hours=series.key in self.hourly_series(),
+            )
+            if span is not None:
+                tasks.append((HOUR_RATE, span))
+        return tasks
+
+    async def _run_span(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        access: RecordingAccess,
+        now: datetime,
+        zone: tzinfo,
+        report: dict[str, Any],
+        exclusive: bool,
+    ) -> bool:
+        """The recordings of the Open Web API (``span`` module): once a day
+        after the access's run time, each its own request, at most
+        ``reads_per_day`` a day; only series the plant's folders list. With
+        a local access the local recordings stay the only source."""
+        if self._local_drivers():
+            report["cloud"] = "local_source"
+            return False
+        local_now = now.astimezone(zone)
+        today = local_now.date()
+        run_at = daily_run_at(today, zone, access)
+        if local_now < run_at:
+            report["cloud"] = "not_due"
+            return False
+        offered = offered_series(
+            discovery_inventory(self.hass, self.entry.entry_id).resources(
+                self.gateway_id
+            ),
+            (series.path for series in ALL_SERIES),
+        )
+        if not offered:
+            # Not discovered yet: nothing is guessed.
+            report["cloud"] = "series_unknown"
+            return False
+        if self._span_day != today:
+            self._span_day, self._span_reads = today, 0
+        # At most one read set per series a day, plus a few: bound to the
+        # number of series the plant has (OA-P-15).
+        per_day = min(access.reads_per_day or access.reads_per_run, len(offered) + 10)
+        budget = min(access.reads_per_run, per_day - self._span_reads)
+        gateway_id = coordinator.gateway.gateway_id
+        succeeded = False
+        stop = False
+        failed: list[str] = []
+        for series in self._cloud_candidates(now, exclusive):
+            if stop:
+                break
+            if series.path not in offered or series.diagnostic:
+                continue
+            known = self.cloud_paths.get(series.path)
+            if known and known[0] == "ok" and float(known[1]) >= run_at.timestamp():
+                continue  # read today
+            if (
+                known
+                and known[0] == "missing"
+                and now.timestamp() - float(known[1]) < RECHECK_MISSING.total_seconds()
+            ):
+                continue
+            for interval, span in self._span_tasks(series, today, zone, access):
+                if budget <= 0:
+                    report["cloud_budget_used"] = True
+                    stop = True
+                    break
+                answer = await read_cloud(
+                    coordinator.client, gateway_id, series, interval, span=span
+                )
+                outcome = answer.outcome
+                if outcome is Outcome.DEFERRED:
+                    # Not sent (plan 3.12): not counted, the next run goes on.
+                    report["cloud"] = "deferred"
+                    stop = True
+                    break
+                budget -= 1
+                self._span_reads += 1
+                report["cloud_reads"] += 1
+                recording = (
+                    span_recording(answer.data) if outcome is Outcome.OK else None
+                )
+                if outcome is Outcome.OK and recording is None:
+                    outcome = Outcome.FAILED  # no recording at all
+                self._count_outcome(report, CLOUD, outcome)
+                if recording is not None:
+                    read_at = self._now()
+                    parsed = parse_local(
+                        recording,
+                        series,
+                        zone,
+                        read_at,
+                        gap_values=gap_value_gateway(coordinator),
+                    )
+                    if parsed is None:
+                        self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
+                        self._note_unit(series.path, recording.unit)
+                        break
+                    self._note_assumed(series.path, parsed)
+                    ledger = self._ledger(series)
+                    ledger.merge(
+                        coarse_fill(ledger, parsed),
+                        CLOUD,
+                        read_at=read_at,
+                        zone=zone,
+                        full_history=span is None,
+                        energy_limit=self._energy_limit(series),
+                    )
+                    self.cloud_paths[series.path] = ["ok", read_at.timestamp()]
+                    if span is None:
+                        self.cloud_done.add(f"{series.path}|{HISTORY_DONE}")
+                    succeeded = True
+                    continue
+                if outcome is Outcome.NOT_FOUND:
+                    self.cloud_paths[series.path] = ["missing", now.timestamp()]
+                elif outcome is Outcome.FORBIDDEN:
+                    self._forbidden.add((CLOUD, series.path))
+                elif outcome is Outcome.FAILED:
+                    failed.append(series.path)
+                    stop = len(failed) >= access.failures_per_run
+                else:
+                    # A rate limit or no connection: the next run goes on.
+                    if outcome is Outcome.RATE_LIMITED:
+                        self._cloud_limited = today
+                    stop = True
+                break
+        if failed:
+            # Unlike the app's form, a failed series waits for the next day's
+            # run (at most the fail pause) also when nothing answered: the
+            # hourly runs never repeat it within the day. A rate limit needs
+            # no mark of its own (``_cloud_limited`` is the app's back-fill
+            # rule): the request gate holds the access, and the reads of a day
+            # (``_span_reads``, not stored) stay bounded by ``per_day``.
+            next_run = daily_run_at(today + timedelta(days=1), zone, access)
+            until = min(
+                next_run.timestamp(),
+                now.timestamp() + access.fail_pause.total_seconds(),
+            )
+            for path in failed:
+                self._cloud_deferred[path] = until
+            report["cloud_paths_left_out"] = len(failed)
+        if succeeded:
+            self._cloud_runs_ok += 1
         return succeeded
 
     def _note_assumed(self, path: str, parsed: Any) -> None:

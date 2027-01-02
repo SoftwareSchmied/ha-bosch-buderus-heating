@@ -29,6 +29,11 @@ Firmware ohne neue Suche erscheint.
 Die Gruppe ist diejenige, in der der Messwert tatsächlich abgefragt wird. Lokale
 Messwerte folgen auf dieselbe Weise ihren eigenen Abfrageklassen; siehe [lokale
 Abfragen](local-polling.md).
+Die Werte der Funk-Raumgeräte, die reihum gelesen werden (siehe
+[Abfrageverhalten](request-behavior.md#radio-devices-read-in-turn)), zählen die
+Runde ihres Geräts als Intervall: bei 13 Geräten drei Minuten, ihre Grenze
+also neun Minuten plus die Verlängerung um die Zyklusdauer, bei mehr als 20
+Geräten fünfzehn Minuten. Eine einzelne verpasste Runde beendet sie deshalb nie.
 
 Solange eine Entität den lokalen Wert eines gepaarten Messwerts zeigt, liest die
 Cloud diesen Messwert nur alle 15 Minuten (siehe
@@ -296,11 +301,17 @@ Grenzen, Schrittweite und Optionen).
   Suche oder dem nächsten Neustart.
 - Der Systemdruck (`/heatSources/systemPressure`) behandelt den Zustand `na`
   (nicht verfügbar) auf beiden Verbindungen als Markierung: Ein solcher Wert ist
-  kein Druck und ergibt keinen Druckstatus. Bei anderen Messwerten bleibt `na`
+  kein Druck und ergibt keinen Druckstatus. Ebenso, wie es die Apps tun, die
+  Modulation der Primärpumpe und der Durchfluss einer Frischwasserstation
+  (`/dhwCircuits/{dhw}/friwaPrimaryPumpModulation`, `volumeFlow`), die
+  Pumpenmodulation eines Solarkreises (`/solarCircuits/{sc}/pumpModulation`)
+  und die mittlere Luftfeuchte einer Zone
+  (`/zones/{zone}/averageActualHumidity`). Bei anderen Messwerten bleibt `na`
   ein gewöhnlicher benannter Zustand.
 - Schreibweisen von Einheiten: `Celsius` ist °C und `Fahrenheit` ist °F, ebenso
   `C`, `degC`, `°C`, `ºC` und `F`, `degF`, `°F`, `ºF`, auch in anderer Groß- und
-  Kleinschreibung (`celsius`, `DEGC`); Kelvin nur als `K`. Das gilt für
+  Kleinschreibung (`celsius`, `DEGC`); ein einzelnes Gradzeichen (`°` oder `º`)
+  ist °C, wie es die Apps lesen; Kelvin nur als `K`. Das gilt für
   Messwerte, Einstellungen und Aufzeichnungen gleichermaßen. Eine Leistung in
   `w` oder `Watt` ist in Watt. Ein Sensor mit einer dieser Schreibweisen bekommt
   seine Einheit, Geräteklasse und Zustandsklasse.
@@ -350,7 +361,10 @@ nicht. Ältere Ausreißer in der Statistik bleiben, wie sie sind.
     zuerst umgerechnet). Abgas-, Schornstein- und Brennertemperaturen sind
     ausgenommen; sie können höher liegen. Eine Temperatur eines Solarkollektors
     (`collector` im Pfad) behält nur die untere Grenze, da ein Kollektor im
-    Stillstand weit über 200 °C liegen kann;
+    Stillstand weit über 200 °C liegen kann. Eine Temperatur, deren Antwort
+    ihre Zustände nennt (`state`, zum Beispiel Unterbrechung und Kurzschluss
+    ihres Fühlers oder einen Wert für „aus“), hat keinen Bereich: dort sind
+    nur diese Zustände unbekannt;
   - ein Prozentwert unter 0;
   - ein Druck außerhalb von 0 bis 20 bar (mbar, hPa, kPa und Pa werden
     umgerechnet).

@@ -187,6 +187,9 @@ HINT_JOIN: Final = "; "
 
 # P01.4, U-04: single-room control on the gateways of the HomeCom family and
 # iCom gateways; always a warning. Codes between the groups have no text.
+# S-32: on a gateway of the HomeCom family (K30/K40) the codes between the
+# groups are warnings as well, the whole range as the apps read it.
+SINGLE_ROOM_RANGE: Final = (1300, 1354)
 SINGLE_ROOM: Final[tuple[tuple[int, int, Texts], ...]] = (
     (
         1300,
@@ -456,6 +459,16 @@ REFRIGERANT_LEAK: Final = _texts(
     "Refrigerant leak reported by the air conditioner: contact a qualified installer",
     "Kältemittelaustritt am Klimagerät gemeldet: Fachbetrieb verständigen",
 )
+# L-37: notification classes 19 and 20 of an air conditioner name a fault of
+# its Wi-Fi module (a refrigerant leak takes precedence).
+WIFI_MODULE_CLASSES: Final = frozenset({19, 20})
+WIFI_MODULE: Final = _texts(
+    "Fault of the Wi-Fi module of the air conditioner: press the AUX button on "
+    "the indoor unit for more than 10 seconds; if the fault remains, contact a "
+    "qualified installer",
+    "Störung am WLAN-Modul des Klimageräts: die AUX-Taste am Innengerät länger "
+    "als 10 Sekunden drücken; bleibt die Störung, den Fachbetrieb verständigen",
+)
 
 # P17b (P17.2 c, key legacy_bus_summary_alarm): the summary alarm of an iCom
 # system on a CAN bus. It carries no code, so no code search is linked.
@@ -463,6 +476,18 @@ SUMMARY_ALARM: Final = _texts(
     "Summary alarm of the system: the details are on the controller's display",
     "Sammelalarm der Anlage: die Details zeigt das Display des Reglers",
 )
+
+
+def single_room_range(code: str | None) -> bool:
+    """S-32: a cause code of the whole single-room control range (1300 to
+    1354), its named groups and the codes between them."""
+    if code is None or not code.isdecimal():
+        return False
+    try:
+        number = int(code)
+    except ValueError:  # P84: more digits than int() reads
+        return False
+    return SINGLE_ROOM_RANGE[0] <= number <= SINGLE_ROOM_RANGE[1]
 
 
 def single_room(code: str | None) -> Texts | None:
@@ -485,7 +510,13 @@ def display_code(subcode: str | None) -> str:
 
 def texts() -> Iterator[tuple[str, str]]:
     """Every German and English text of this module."""
-    tables: list[Texts] = [SAFETY, INSTALLER_HINT, REFRIGERANT_LEAK, SUMMARY_ALARM]
+    tables: list[Texts] = [
+        SAFETY,
+        INSTALLER_HINT,
+        REFRIGERANT_LEAK,
+        WIFI_MODULE,
+        SUMMARY_ALARM,
+    ]
     for table in (ORIGIN_8, ROOM_CONTROLLER, WATER_SOFTENER, WATER_HEATER):
         tables.extend(table.values())
     tables.extend(item for _, _, item in SINGLE_ROOM)

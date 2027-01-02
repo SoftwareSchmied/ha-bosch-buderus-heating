@@ -113,6 +113,22 @@ def _supplements(coordinator: object) -> tuple[str, ...]:
     return tuple(path for path in _supplement_answers(coordinator) if path not in data)
 
 
+def _gap_answers(coordinator: object) -> Mapping[str, object]:
+    """The current local readings a cloud view shows for paths its cloud
+    does not deliver (``local_gaps``, ``local_gap_fill``); none for any
+    other view. A calculation reads them as their entities show them, so
+    the facts the local access read count under the cloud as well (P3:
+    switching to the local access alone adds no value they decide)."""
+    method = getattr(coordinator, "local_gaps", None)
+    found = method() if callable(method) else None
+    return found if isinstance(found, Mapping) else {}
+
+
+def _gaps(coordinator: object) -> tuple[str, ...]:
+    data = _data(coordinator)
+    return tuple(path for path in _gap_answers(coordinator) if path not in data)
+
+
 def local_only_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]:
     """The paths the local access currently reads beyond the cloud's."""
     if (plant := _plant_view(coordinator)) is not None:
@@ -141,6 +157,9 @@ def _all_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]
             # A reading the cloud refuses that the local iCom access answers
             # (for example a circuit's pump modulation) counts as well.
             *_supplements(coordinator),
+            # A reading only the local access has that the cloud's view
+            # shows (``local_gap_fill``).
+            *_gaps(coordinator),
         )
     )
 
@@ -189,6 +208,21 @@ def _supplement_snapshot(coordinator: object, path: str) -> ResourceSnapshot | N
     return snapshot
 
 
+def _gap_snapshot(coordinator: object, path: str) -> ResourceSnapshot | None:
+    """The current local reading the cloud's view shows for a path its cloud
+    does not deliver (``local_gap_fill``), or ``None``."""
+    if path in _data(coordinator):
+        return None
+    snapshot = _gap_answers(coordinator).get(path)
+    if (
+        not isinstance(snapshot, ResourceSnapshot)
+        or not snapshot.available
+        or snapshot.freshness is not Freshness.FRESH
+    ):
+        return None
+    return snapshot
+
+
 def read(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Input | None:
     """The current reading of a path, or ``None``."""
     if path in _data(coordinator):
@@ -217,6 +251,17 @@ def read(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> Input | N
             resource.value,
             LOCAL,
             supplement.last_success,
+            resource,
+            resource.metadata.unit,
+        )
+    gap = _gap_snapshot(coordinator, path)
+    if gap is not None:
+        resource = gap.resource
+        return Input(
+            path,
+            resource.value,
+            LOCAL,
+            gap.last_success,
             resource,
             resource.metadata.unit,
         )

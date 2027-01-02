@@ -18,8 +18,6 @@ from aiohttp.abc import AbstractResolver, ResolveResult
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
-    CIRCUIT_FAILURE_THRESHOLD,
-    CIRCUIT_OPEN_INTERVAL,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
@@ -34,10 +32,11 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     TokenManager,
 )
-from custom_components.bosch_buderus_heating.pointt.token_manager import (
+from custom_components.bosch_buderus_heating.pointt.session_manager import (
     NOT_SENT_RETRIES,
     REFRESH_RETRY_MAXIMUM_SECONDS,
 )
+from custom_components.bosch_buderus_heating.read_plan import APP_READ_PLAN
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_pointt_transport_and_client import serve
@@ -174,8 +173,8 @@ async def test_cloud_returns_after_hours_without_name_resolution(hass):
             # No request reached anything, and the waits kept the attempts
             # few: the gateway breaker and the sign-in wait both hold.
             assert len(gateway_requests) == 1
-            pauses = OUTAGE_SECONDS / CIRCUIT_OPEN_INTERVAL.total_seconds()
-            assert resolver.attempts <= pauses + CIRCUIT_FAILURE_THRESHOLD
+            pauses = OUTAGE_SECONDS / APP_READ_PLAN.circuit_open.total_seconds()
+            assert resolver.attempts <= pauses + APP_READ_PLAN.circuit_failures
             sign_in_waits = OUTAGE_SECONDS / REFRESH_RETRY_MAXIMUM_SECONDS
             assert oauth.refresh.await_count <= (1 + NOT_SENT_RETRIES) * (
                 sign_in_waits + 4

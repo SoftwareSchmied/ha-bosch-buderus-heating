@@ -97,6 +97,7 @@ async def test_other_gateways_read_no_contract_leaves(hass: HomeAssistant) -> No
 SERVICE_LEAVES = (
     "/heatSources/refillNeeded",
     "/heatSources/enabled",
+    "/heatSources/modulation",
     "/gateway/ui/icons",
     "/system/interfaces/ems/connectionType",
 )

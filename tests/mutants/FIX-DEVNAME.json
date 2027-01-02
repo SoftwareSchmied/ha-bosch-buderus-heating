@@ -1,0 +1,245 @@
+{
+  "package": "FIX-DEVNAME",
+  "note": "Killer mutants of DEV-NAME (option 1b): a new entity of the heat sources is named only once the facts of its name are known (discovery_partial._EVIDENCE). M-FIX-DEVNAME-1 takes the heat source facts out of the gate (app partial result, Open Web API, local access), -2 ignores the paths a wave of the Open Web API left open, -3 keeps waiting after a final refusal of a heat pump type (a boiler), -4 lets the local search never end. -5 takes the plant model's result out of the facts (X112: the boiler's heat of a hybrid system, the hot water charge event), -6 lets the charge event decide without the model's result, -7 names the local-only sensors while the Open Web API left the facts open, -8 lets a start from the stored inventory skip the hold, -9 loses a collection an update brings while the plant model reads its row, -10 lets a state without reads (a new start) end the local wait, -11 leaves the facts of the names out of the front of the local search. -12 leaves the readings only the local access has under a cloud (local_gaps) out of the known paths of the calculations, -13 lets an expired one count. -14 lets the facts of the names go before the other reads due with them after a start (a start shows the values of before later, OA-11a-S06). -15 to -22 (N1, RV-J8-DEV-NAME): a new start of the local plant view names its registered entities without the heat source types known from before (the plant model's stored row), -19 and -20 let them win over a reading (P4). -23 (N2) reads a damaged row without a fallback. Applied only to a private copy, never to the repository.",
+  "mutants": [
+    {
+      "id": "M-FIX-DEVNAME-1",
+      "file": "custom_components/bosch_buderus_heating/discovery_partial.py",
+      "search": "    (HEAT_SOURCES, None, HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/type\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n    (f\"{HEAT_SOURCES}/{_EACH}/heatPumpType\", f\"{HEAT_SOURCES}/{_EACH}\", HEAT_SOURCES),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_heat_sources_and_their_types_settle_a_partial_result",
+        "tests/test_dev_name_facts.py::test_app_partial_results_keep_the_entity_ids"
+      ],
+      "note": "the gate without the facts of the heat sources: a partial result of the app's discovery shows the central readings before the types (entity IDs with \"heat_generator\")"
+    },
+    {
+      "id": "M-FIX-DEVNAME-2",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        roots = names_waiting(discovery.open_paths() if discovery is not None else ())",
+      "replace": "        roots = names_waiting(())",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_names_do_not_depend_on_the_order"
+      ],
+      "note": "the Open Web API ignores open_paths: the readings of the heat sources are named while a wave left their facts open"
+    },
+    {
+      "id": "M-FIX-DEVNAME-3",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        roots = names_waiting(discovery.open_paths() if discovery is not None else ())",
+      "replace": "        roots = names_waiting(\n            (\n                *(discovery.open_paths() if discovery is not None else ()),\n                *(\n                    fact\n                    for path in resources\n                    if path.startswith(\"/heatSources/hs\")\n                    and (fact := \"/\".join(path.split(\"/\")[:3]) + \"/heatPumpType\")\n                    not in resources\n                ),\n            )\n        )",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_a_final_refusal_of_the_type_names_a_heat_generator"
+      ],
+      "note": "a heat pump type refused for good (a boiler, 404) keeps the readings of the heat sources waiting for ever"
+    },
+    {
+      "id": "M-FIX-DEVNAME-4",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "            searching = searching or not getattr(state, \"discovery_exhausted\", True)",
+      "replace": "            searching = True",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_local_nothing_waits_once_the_search_is_over"
+      ],
+      "note": "the local search never counts as ended: a type it never asked keeps the readings of the heat sources waiting"
+    },
+    {
+      "id": "M-FIX-DEVNAME-5",
+      "file": "custom_components/bosch_buderus_heating/discovery_partial.py",
+      "search": "    (PLANT_MODEL, None, _GATEWAY_COLLECTIONS),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_models_names_do_not_depend_on_the_order",
+        "tests/test_dev_name_facts.py::test_the_plant_model_holds_no_registered_entity"
+      ],
+      "note": "the plant model's result is no fact of the names: the gateway's collections of a hybrid system are named before the model has read its row (no \"Boiler\"), the charge event is decided without it"
+    },
+    {
+      "id": "M-FIX-DEVNAME-6",
+      "file": "custom_components/bosch_buderus_heating/dhw_charge.py",
+      "search": "        if waits_for_names(DHW_COLLECTION, waiting) and not registered:\n            return\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_models_names_do_not_depend_on_the_order"
+      ],
+      "note": "the charge event is added or left out before the plant model has its result"
+    },
+    {
+      "id": "M-FIX-DEVNAME-7",
+      "file": "custom_components/bosch_buderus_heating/local_only_sensor.py",
+      "search": "    return waits_for_names(group_path_for(definition, path) or path, roots)\n",
+      "replace": "    return False\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_local_only_sensors_wait_for_the_facts_of_their_names"
+      ],
+      "note": "a local-only sensor of the heat sources is named while the Open Web API left the facts of its name open (\"Heat generator\" instead of \"Heat pump\")"
+    },
+    {
+      "id": "M-FIX-DEVNAME-8",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        super().start_from_inventory(\n            self._hold_for_names(\n                {\n                    path: resource\n                    for path, resource in resources.items()\n                    if path in registered or (offers(path) and path not in refused)\n                }\n            ),\n",
+      "replace": "        super().start_from_inventory(\n            {\n                path: resource\n                for path, resource in resources.items()\n                if path in registered or (offers(path) and path not in refused)\n            },\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_owa_a_start_from_the_inventory_holds_while_the_facts_are_open"
+      ],
+      "note": "a new start from the stored inventory while the facts are open gives the new paths of the heat sources their objects at once (names without the facts)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-9",
+      "file": "custom_components/bosch_buderus_heating/sensor.py",
+      "search": "            entity = BoschBuderusSensor(coordinator, description)\n            if waits(entity):\n                continue  # added once the plant model has its result\n            seen.add(description.unique_key)\n",
+      "replace": "            entity = BoschBuderusSensor(coordinator, description)\n            seen.add(description.unique_key)\n            if waits(entity):\n                continue  # added once the plant model has its result\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_the_plant_model_holds_a_reading_found_while_it_reads"
+      ],
+      "note": "a collection an update brings while the plant model reads its row is marked seen and never comes"
+    },
+    {
+      "id": "M-FIX-DEVNAME-10",
+      "file": "custom_components/bosch_buderus_heating/managed_local_plant.py",
+      "search": "            if state is None or (\n                views is not None\n                and not views\n                and not getattr(state, \"current_observations\", ())\n            ):\n",
+      "replace": "            if state is None:\n",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_local_a_state_without_reads_ends_no_wait"
+      ],
+      "note": "a state without reads (the condition alone at a new start) counts as an ended search: the new start releases what the running entry held back (rows only a new start brings, P10a)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-11",
+      "file": "custom_components/bosch_buderus_heating/local_polling/policy.py",
+      "search": "    yield from (request_for_path(path) for path in NAME_FACTS)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_facts.py::test_local_the_search_asks_the_facts_of_the_names_first"
+      ],
+      "note": "the local search does not ask the facts of the names first: a new start, which re-reads the facts it stored at once, knows them before the running entry and adds the entities that entry still holds back (P10a)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-12",
+      "file": "custom_components/bosch_buderus_heating/derived_inputs.py",
+      "search": "            *_gaps(coordinator),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_local_gap_inputs.py::test_local_a_type_only_the_local_access_read_decides_the_kind"
+      ],
+      "note": "a heat pump type only the local access read under the Open Web API decides no kind: the defrost entities come only when the local access shows the plant alone (new rows after the switch, P3)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-13",
+      "file": "custom_components/bosch_buderus_heating/derived_inputs.py",
+      "search": "        not isinstance(snapshot, ResourceSnapshot)\n        or not snapshot.available\n        or snapshot.freshness is not Freshness.FRESH\n    ):\n        return None\n    return snapshot\n\n\ndef read(",
+      "replace": "        not isinstance(snapshot, ResourceSnapshot)\n        or not snapshot.available\n    ):\n        return None\n    return snapshot\n\n\ndef read(",
+      "killers": [
+        "tests/test_local_gap_inputs.py::test_local_no_gap_reading_no_kind"
+      ],
+      "note": "an expired local reading shown under a cloud still decides the kind: a calculation works with a value that is not current"
+    },
+    {
+      "id": "M-FIX-DEVNAME-14",
+      "file": "custom_components/bosch_buderus_heating/local_polling/planner.py",
+      "search": "                ordered and r.request.path in NAME_FACTS,\n",
+      "replace": "                False,\n",
+      "killers": [
+        "tests/test_read_order.py::test_dev_name_the_facts_of_the_names_go_after_the_reads_due_with_them"
+      ],
+      "note": "after a start the facts of the names are read before the other reads due with them (created first in the search): the values of before come back later, a live one lapses again (OA-11a-S06)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-15",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "    if heat_pump_type is None and source_type is None:\n        # N1:",
+      "replace": "    if False:\n        # N1:",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[1]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_reading_of_the_type_wins_over_the_known_one"
+      ],
+      "note": "a heat source without a type reading is named without the types known from before: a new start of L names the registered entities of a plant with one heat pump \"Heat generator\" until the next start"
+    },
+    {
+      "id": "M-FIX-DEVNAME-16",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "    paths.update(f\"/heatSources/{key}/type\" for key in (*source_types, *pump_types))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[6]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_reading_of_the_type_wins_over_the_known_one"
+      ],
+      "note": "the heat sources known from before do not count before their readings: a new start of L names heat pump 1 of a cascade \"Heat pump\""
+    },
+    {
+      "id": "M-FIX-DEVNAME-17",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "    if not coordinator.read_only_view:\n        return {}, {}\n",
+      "replace": "    if coordinator.read_only_view:\n        return {}, {}\n",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[1]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[6]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_reading_of_the_type_wins_over_the_known_one"
+      ],
+      "note": "the types known from before name the entities of a cloud and not those of the local plant view: a cloud that reads first names by stored types, a new start of L flips the names"
+    },
+    {
+      "id": "M-FIX-DEVNAME-18",
+      "file": "custom_components/bosch_buderus_heating/given_entity_ids.py",
+      "search": "        and (plant_has_heat_pump(coordinator) or known_heat_pump(coordinator)),\n",
+      "replace": "        and plant_has_heat_pump(coordinator),\n",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[6]"
+      ],
+      "note": "the \"(T0)\" of the system supply temperature needs a type reading: a new start of L drops it until the next start"
+    },
+    {
+      "id": "M-FIX-DEVNAME-19",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "    if heat_pump_type is None and source_type is None:\n        # N1:",
+      "replace": "    if True:\n        # N1:",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_reading_of_the_type_wins_over_the_known_one"
+      ],
+      "note": "the types known from before win over a reading of the type (P4): a heat source that now reads as a boiler keeps the name of a heat pump"
+    },
+    {
+      "id": "M-FIX-DEVNAME-20",
+      "file": "custom_components/bosch_buderus_heating/device.py",
+      "search": "        if f\"/heatSources/{key}/heatPumpType\" not in read\n        and f\"/heatSources/{key}/type\" not in read\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_reading_of_the_type_wins_over_the_known_one"
+      ],
+      "note": "a known heat pump type counts for the \"(T0)\" also where the heat source now reads as a boiler (P4)"
+    },
+    {
+      "id": "M-FIX-DEVNAME-21",
+      "file": "custom_components/bosch_buderus_heating/plant_inputs.py",
+      "search": "        if store.loaded\n        else None\n",
+      "replace": "        if False\n        else None\n",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[1]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[6]"
+      ],
+      "note": "before the plant model of the view read its row the stored row is not asked: the registered entities a new start of L builds at once (the calculated defrost) are named without the types"
+    },
+    {
+      "id": "M-FIX-DEVNAME-22",
+      "file": "custom_components/bosch_buderus_heating/managed_entry.py",
+      "search": "            derived_store(self.hass).async_load(),\n",
+      "replace": "",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[1]",
+        "tests/test_dev_name_restart.py::test_dev_name_n1_a_new_start_of_l_keeps_the_names_of_registered_entities[6]"
+      ],
+      "note": "after a new start of Home Assistant the saved calculated values are read only when the first platform asks for them: the entities built before are named without the types"
+    },
+    {
+      "id": "M-FIX-DEVNAME-23",
+      "file": "custom_components/bosch_buderus_heating/plant_inputs.py",
+      "search": "    source_types: Mapping[str, str] = stored.inputs.get(\"heat_source_types\") or {}\n    pump_types: Mapping[str, str] = stored.inputs.get(\"heat_pump_types\") or {}\n",
+      "replace": "    source_types: Mapping[str, str] = stored.inputs[\"heat_source_types\"]\n    pump_types: Mapping[str, str] = stored.inputs[\"heat_pump_types\"]\n",
+      "killers": [
+        "tests/test_dev_name_restart.py::test_dev_name_n2_a_damaged_plant_row_names_as_without_one",
+        "tests/test_dev_name_restart.py::test_dev_name_n2_a_damaged_plant_row_knows_no_type"
+      ],
+      "note": "a damaged plant row (its version, no valid inputs) raises a KeyError while an entity is named: the entities of the binary_sensor and event platforms of a new start in L are missing"
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+{
+  "package": "OA-ON",
+  "note": "Killer mutants of package ON-3 (OA-ON: the Open Web API offered; H-1 lost values both ways, P11 narrowing of @app, P12 named kinds, P1b heat demand, gap fill of a withheld stored path). Applied only to a private copy, never to the repository; a pattern that is not found aborts the run.",
+  "mutants": [
+    {
+      "id": "M-OA-ON-3-01",
+      "description": "H-1: P1 no longer reports a value that is unavailable with its object (only the stand-ins)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    found += [\n        f\"unavailable: {entity_id}\"\n        for entity_id in unavailable_values(e)\n        if entity_id not in on_list\n    ]\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-02",
+      "description": "H-1 (d): a value of the list still shown in the end mode is no finding (frozen passes as lost)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if e.mode == named.lost_in:\n",
+      "replace": "    if False:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-03",
+      "description": "H-1 product, frozen direction: the stored app descriptions of paths the Open Web API does not offer or refused stand for a discovery again (the app's values shown as found)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "            if path not in refused and offers(path)\n        }\n        discovered",
+      "replace": "        }\n        discovered",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-04",
+      "description": "H-1 product, lost direction: a path the Open Web API delivers (the outdoor temperature) counts as refused, its entity goes unavailable",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        refused = known.setdefault(self.gateway.gateway_id, set())\n",
+      "replace": "        refused = known.setdefault(self.gateway.gateway_id, set())\n        refused.add(\"/system/sensors/temperatures/outdoor_t1\")\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T13-OA-T-16-A-O]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-05",
+      "description": "P11: @app exempts every control of the app again, also one a source of the end mode still has (RV-OA-7 K4)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                if path not in e.cloud_paths and path not in e.read_locally:\n                    return True\n",
+      "replace": "                return True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s04_app_names_only_controls_no_source_has"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-06",
+      "description": "P12: the named kinds of a row are ignored (every wanted new entity a finding again)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            and not named.adds(key, e)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_change_keeps_p1_to_p11_with_the_source_on[T06-OA-T-06-AL-OL]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-07",
+      "description": "P1b: the Open Web API of the test plant does not offer the heat demand again (L -> O loses it)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.simulator.gateway.add(HEAT_DEMAND_DOCUMENT)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s09_the_open_web_api_shows_the_heat_demand"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-08",
+      "description": "0f no. 26: a stored path the cloud withholds gets no local reading (gap fill skips every stored path)",
+      "file": "custom_components/bosch_buderus_heating/local_gap_fill.py",
+      "search": "        if path in resources and not (callable(withholds) and withholds(path)):\n",
+      "replace": "        if path in resources:\n",
+      "killers": [
+        "tests/test_oa_on2_units.py::test_oa_on_3_s05_a_withheld_stored_path_takes_the_local_reading"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-09",
+      "description": "T2: the clock of S01 runs on beyond the hour without a wait of the request gate (the bound of the gate's sleeps is not counted)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.slept += max(0.0, seconds)\n",
+      "replace": "        self.slept += max(0.0, seconds) * 0\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_every_mode_runs_with_all_three_servers_and_one_cloud[O]"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-10",
+      "description": "OA-LL-N16 undone: the 404 of the first discovery no longer refuses a stored path of the app, so the Open Web API keeps the app's value of a paired reading it does not offer (S01 with the ordered bridge)",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "        self._note_discovery_refusals(result)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-11",
+      "description": "H-1 also within minutes of a change: the value that waits for the first reads of the new source counts as lost before the hour ran",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if not e.window_step or not e.start or e.start == e.mode:\n",
+      "replace": "    if not e.start or e.start == e.mode:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-12",
+      "description": "H-1 with the old bridge also for a reading only the local access gives at the end (shown only while its local value is valid)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and (e.local_on_time or not _only_local(e, entity_id))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-13",
+      "description": "H-1: every reading counts as one only the local access gives, also one a cloud of the end offers",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            return path is not None and path not in e.cloud_paths\n",
+      "replace": "            return True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-14",
+      "description": "P9 takes every refused call for a finding again, also one refused with a translated message (the write limit of the Open Web API)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not (server is None and _write_limited(e.write_errors.get(entity_id)))\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_p9_finds_a_planned_call_that_was_not_made"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-15",
+      "description": "INV-36: P6 no longer counts the requests of the Open Web API without a purpose",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    if e.unclassified:  # INV-36: every request of the Open Web API names its purpose\n        found.append(f\"open_web_api: {e.unclassified} requests without a purpose\")\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s07_p6_finds_a_request_without_a_purpose"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-16",
+      "description": "INV-36 (OA-TOR-Z2 undone): the readings of the running cycle of the Open Web API ask without a purpose (the main and slow readings in O and OL)",
+      "file": "custom_components/bosch_buderus_heating/read_cycle.py",
+      "search": "        with request_purpose(purpose), reading(mark):\n",
+      "replace": "        with reading(mark):\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-17",
+      "description": "INV-36: the harness counts no request gate of the Open Web API (the check of P6 sees nothing)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        self.gates.append(gate)\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s08_every_request_of_the_open_web_api_names_its_purpose"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-18",
+      "description": "A gap of the pace of the old bridge marked not strict (strict=False) is a strict xfail again",
+      "file": "tests/models/ha_chaos.py",
+      "search": "        return self.strict and (self.releases is None or HA_RELEASE in self.releases)\n",
+      "replace": "        return self.releases is None or HA_RELEASE in self.releases\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_a_gap_bound_to_releases_is_strict_only_on_them"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-19",
+      "description": "The end of a chaos example leaves the gate of a new key in hass.data (the next example checks its key on the spacing of the old clock)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "    open_web_api_key_entry.NEW_KEY_GATE,\n)\n",
+      "replace": ")\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_on_3_s11_an_example_leaves_nothing_of_its_installation"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-20",
+      "description": "ON-N1 B4: the local plant of the harness answers the operating status as the number 21 again (no text of the capture) (ON-N5: a number document, which the real decoder refuses)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "TYPED: Final[dict[str, dict[str, Any]]] = {\n",
+      "replace": "TYPED: Final[dict[str, dict[str, Any]]] = {\n    \"/heatingCircuits/hc1/overallStatus\": {\"type\": \"floatValue\", \"writeable\": 0, \"value\": 21},\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-21",
+      "description": "ON-N1 B2: the return from an outage counts only the local reads of the return (a row the slow scan made while the cloud was down is new)",
+      "file": "tests/models/ha_chaos.py",
+      "search": "            gap_reads=down.gap_reads | returned.gap_reads,\n",
+      "replace": "            gap_reads=returned.gap_reads,\n",
+      "killers": [
+        "tests/models/test_ha_chaos.py::test_oa_on_n1_s02_an_outage_counts_the_local_reads_while_down"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-22",
+      "description": "ON-N1 B3: an entity of the list the end mode lacks is no finding (silently green)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "                found.append(f\"missing: {name} ({reason})\")\n",
+      "replace": "                pass\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-23",
+      "description": "ON-N1 B3: the lists name the entities by their entity IDs again (after L -> A those of the heat generator are not found)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return {row[\"entity_id\"]: list_name(key) for key, row in register.entities.items()}\n",
+      "replace": "    return {row[\"entity_id\"]: row[\"entity_id\"] for row in register.entities.values()}\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s04_no_value_of_the_list_is_shown_after_the_change"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-24",
+      "description": "ON-N1 B3: an entity without a state counts as a value still shown",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif (state or {}).get(\"state\") != STATE_UNAVAILABLE:\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-25",
+      "description": "RV-ON-N1 H1: the local plant of the harness answers the operating status of the hot water as the number 21 again (M-RV-X1) (ON-N5: a number document, which the real decoder refuses)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "TYPED: Final[dict[str, dict[str, Any]]] = {\n",
+      "replace": "TYPED: Final[dict[str, dict[str, Any]]] = {\n    \"/dhwCircuits/dhw1/overallStatus\": {\"type\": \"floatValue\", \"writeable\": 0, \"value\": 21},\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_n1_s01_the_local_plant_view_keeps_the_enum_of_the_status"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-26",
+      "description": "RV-ON-N1 H2: the local plant of the harness does not offer one reading only the local access has (the operating status of the hot water, 404), so it is never shown from the local access; the other four still are",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        self.reads.append(request)\n        now = self.monotonic()\n",
+      "replace": "        self.reads.append(request)\n        now = self.monotonic()\n        if request.path == \"/dhwCircuits/dhw1/overallStatus\":\n            from tests.test_local_polling import missing\n\n            return missing(request)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s01_no_value_of_the_app_stays_for_a_path_without_offer"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-27",
+      "description": "RV-ON-N1 H4: \"unknown\" in the end mode no longer counts as a value of the list still shown (M-RV-X2)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            elif state is not None and state[\"state\"] != STATE_UNAVAILABLE:\n",
+      "replace": "            elif state is not None and state[\"state\"] not in (\n                STATE_UNAVAILABLE,\n                STATE_UNKNOWN,\n            ):\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_oa_on_3_s02_exactly_the_values_of_the_list_are_lost"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-28",
+      "description": "ON-N5 (decoder bypassed): a document the real decoder rejects passes as a number value again (the operating status as 21, ON-N1 B4), instead of an error of its path",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    except LocalResourceError as error:\n        return ReadResult(\n            request, ReadState.PATH_ERROR, HTTPStatus.OK, error.problem, http_requests=1\n        )\n",
+      "replace": "    except LocalResourceError:\n        from tests.test_local_polling import success\n\n        return success(request, now, value=document.get(\"value\"), context=context)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s02_the_test_plant_refuses_what_no_local_access_delivers"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-29",
+      "description": "ON-N5 (decoder bypassed): the read client of the test plant answers every read with the number 21 past the decoder again (ScalarValue, as before ON-N5)",
+      "file": "tests/helpers/local_answers.py",
+      "search": "        return answer(request, document_for(request), now, self.context.identity)\n",
+      "replace": "        from tests.test_local_polling import success\n\n        return success(request, now, context=self.context.identity)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s01_every_answer_of_the_test_plant_passes_the_real_decoder"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-30",
+      "description": "ON-N5: P1 takes a part of a start counter whose disabled entity has no object (the pool starts) by the path its unique ID spells again, not by the counter it names as the group of the part (_part_path, ON-N4), so it is a new row although the local access read the counter in the step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    return \"/\" + group.replace(\":\", \"/\")\n",
+      "replace": "    return \"/\" + rest.replace(\":\", \"/\")\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-31",
+      "description": "ON-N5: a recordings sensor of a recording only the local access has is no row of the slow local reads under a cloud any more (the local test plant answers valid series since ON-N5)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "replace": "            CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-32",
+      "description": "ON-N5: with the local access alone (L) a counter of the local plant view is a new row again although the local access read it in the step",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            recorded is not None or CLOUD_OF.get(e.mode, \"\") is None or fills_gap(path)\n",
+      "replace": "            recorded is not None or fills_gap(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s03_rows_of_the_slow_local_reads_are_no_new_rows"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-33",
+      "description": "ON-N5 stage 2 (text not answered): the local test plant answers the texts of the capture by the schema of their template again (the manufacturer's example), not as the K40 sends them",
+      "file": "tests/helpers/local_answers.py",
+      "search": "    typed = TYPED.get(path) or CAPTURED_TEXTS.get(template)\n",
+      "replace": "    typed = TYPED.get(path)\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_n5_s04_every_text_of_the_capture_answers_as_captured"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-34",
+      "description": "RV-ON-3 K1: P9 excuses every refused call with a translated message again, not only the write limit of the Open Web API (a write the test cloud refuses with 403 passes)",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "        and not (server is None and _write_limited(e.write_errors.get(entity_id)))\n",
+      "replace": "        and not (\n            server is None and not e.write_errors.get(entity_id, \":\").endswith(\":\")\n        )\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k1_p9_reports_a_write_the_open_web_api_refuses",
+        "tests/test_mode_harness.py::test_on_3_k1_p9_excuses_only_the_write_limit"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-35",
+      "description": "RV-ON-3 K2: @APP_ROWS takes every new row again (the catch-all pattern without the offer of the Open Web API of the test plant); a second entity of a path the Open Web API offers passes after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            not self.lacks\n",
+      "replace": "            True\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-36",
+      "description": "RV-ON-3 K2: only the own path of a row counts, not the readings it combines: a row calculated from a path outside the offer is a new row after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "    paths = set(e.after.made_from.get(entity_id, ())) if entity_id else set()\n",
+      "replace": "    paths = set()\n",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-37",
+      "description": "RV-ON-3 K2: the list of the values the Open Web API lacks is ignored (only the offer); the pressure status, calculated from a range the test plant does not offer, is a new row after a change to the app",
+      "file": "tests/helpers/mode_harness.py",
+      "search": "            or list_name(key) in self.lacking\n",
+      "replace": "",
+      "killers": [
+        "tests/test_mode_harness.py::test_on_3_k2_app_rows_are_rows_of_paths_the_open_web_api_lacks"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-38",
+      "description": "RV-ON-3 K4: the source reads the imported table of the registry again (ACCESS_TYPES by name), so switching the registry row dark leaves the source offered",
+      "file": "custom_components/bosch_buderus_heating/managed_open_web_api.py",
+      "search": "    access = access_type(OPEN_WEB_API_KIND)\n    return access is not None and access.offered\n",
+      "replace": "    return ACCESS_TYPES[OPEN_WEB_API_KIND].offered\n",
+      "killers": [
+        "tests/test_open_web_api_source.py::test_on_3_k4_the_registry_row_alone_switches_the_source"
+      ]
+    },
+    {
+      "id": "M-OA-ON-3-39",
+      "description": "RV-ON-3 K5: the status line names the mode of each system only with a third kind of cloud, so not for a plant of the app account while the Open Web API is offered",
+      "file": "custom_components/bosch_buderus_heating/connection_status.py",
+      "search": "        and len(offered_cloud_kinds()) > 1\n",
+      "replace": "        and len(offered_cloud_kinds()) > 2\n",
+      "killers": [
+        "tests/test_connection_status.py::test_on_3_k5_the_status_line_names_the_mode_of_an_app_plant[choice]",
+        "tests/test_display_ch07.py::test_ch07_the_status_line_reads_as_before[choice]"
+      ]
+    }
+  ]
+}

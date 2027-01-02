@@ -102,7 +102,7 @@ async def test_the_cloud_s_own_reading_of_the_id_may_be_the_proof(gateway, sessi
 @pytest.mark.parametrize(
     ("change", "code"),
     [
-        ("password", "icom_invalid_auth"),
+        pytest.param("password", "icom_invalid_auth", id="passcode-icom_invalid_auth"),
         ("busy", "icom_busy"),
         ("hang", "icom_cannot_connect"),
         ("refused", "icom_cannot_connect"),
@@ -203,7 +203,7 @@ async def test_a_text_of_the_gateway_instead_of_its_id_counts_as_no_id_path(
     assert gateway.requests == ["/gateway/uuid"]
 
 
-async def test_invalid_passwords_are_named_before_any_request(gateway, session):
+async def test_invalid_passcodes_are_named_before_any_request(gateway, session):
     with pytest.raises(IcomSetupError, match="invalid_gateway_password"):
         await verify(session, gateway, gateway_password="")
     with pytest.raises(IcomSetupError, match="invalid_private_password"):
@@ -624,13 +624,13 @@ async def test_a_device_refusing_every_path_is_never_set_up(gateway, session, st
     assert gateway.requests[-len(PROOF_PATHS) :] == list(PROOF_PATHS)
 
 
-async def test_without_the_id_path_wrong_passwords_are_named(gateway, session):
+async def test_without_the_id_path_wrong_passcodes_are_named(gateway, session):
     gateway.path_status["/gateway/uuid"] = 404
     with pytest.raises(IcomSetupError, match="icom_invalid_auth"):
         await verify(session, gateway, private_password="wrong", cloud_readings={})
 
 
-async def test_a_value_that_decrypts_proves_the_passwords_without_more_requests(
+async def test_a_value_that_decrypts_proves_the_passcodes_without_more_requests(
     gateway, session
 ):
     gateway.path_status["/gateway/uuid"] = 404
@@ -642,7 +642,7 @@ async def test_a_value_that_decrypts_proves_the_passwords_without_more_requests(
 
 
 @pytest.mark.parametrize("status", [404, 500])
-async def test_without_any_decrypted_value_the_next_path_proves_the_passwords(
+async def test_without_any_decrypted_value_the_next_path_proves_the_passcodes(
     gateway, session, status
 ):
     gateway.path_status["/gateway/uuid"] = 404
@@ -713,7 +713,7 @@ PROOF_ANSWERS = [
 
 
 @pytest.mark.parametrize(("answer", "code", "asked"), PROOF_ANSWERS)
-async def test_each_answer_of_the_password_check_names_its_cause(
+async def test_each_answer_of_the_passcode_check_names_its_cause(
     gateway, session, answer, code, asked
 ):
     # No ID path and no value to compare: the paths every gateway answers
@@ -737,7 +737,7 @@ async def test_each_answer_of_the_password_check_names_its_cause(
         ((408, 410, 400), "icom_busy"),
     ],
 )
-async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
+async def test_a_busy_path_of_the_passcode_check_outweighs_a_refusal(
     gateway, session, answers, code
 ):
     gateway.path_status["/gateway/uuid"] = 404
@@ -749,7 +749,7 @@ async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
     assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS]
 
 
-async def test_a_later_answer_that_does_not_decrypt_still_names_the_passwords(
+async def test_a_later_answer_that_does_not_decrypt_still_names_the_passcodes(
     gateway, session
 ):
     # The ID path decrypts but is not the cloud's; a value of the comparison
@@ -764,7 +764,7 @@ async def test_a_later_answer_that_does_not_decrypt_still_names_the_passwords(
 
 
 @pytest.mark.parametrize("refusal", [400, 410])
-async def test_a_refused_path_of_the_password_check_tries_the_next_one(
+async def test_a_refused_path_of_the_passcode_check_tries_the_next_one(
     gateway, session, refusal
 ):
     # Not stricter than needed: the next path proves the passwords.
@@ -775,7 +775,7 @@ async def test_a_refused_path_of_the_password_check_tries_the_next_one(
     assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS[:2]]
 
 
-async def test_a_text_of_the_gateway_that_is_no_object_proves_the_passwords(
+async def test_a_text_of_the_gateway_that_is_no_object_proves_the_passcodes(
     gateway, session
 ):
     # The answer decrypts with the passwords, only its text is no JSON

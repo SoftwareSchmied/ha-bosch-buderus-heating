@@ -790,13 +790,15 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
     assert report["local_sensors"] == 1
     assert report["skipped"] == {"private": 2}
     assert report["templates_compatible"] == 1
-    # The paired reading and the running P45 entity keep their IDs.
+    # The paired reading and the running P45 entity keep their IDs; so does
+    # the reading this cloud does not offer: its view shows it with the local
+    # value under the cloud-form ID (0f no. 26).
     assert report["matching"] == [
+        "sensor:gateway:return_temperature",
         "sensor:heatingCircuits:hc2:currentRoomSetpoint",
         "sensor:local_only:heatSources:currentSupplySetpoint",
     ]
-    # Not offered by this cloud: a cloud-form ID the local access adds.
-    assert report["only_local"] == ["sensor:gateway:return_temperature"]
+    assert report["only_local"] == []
     # Controls, cloud-only readings, faults and notifications need the cloud.
     assert report["needs_cloud"] == [
         "binary_sensor:cloud_control",
@@ -806,6 +808,8 @@ async def test_diagnostics_compare_the_local_entities_with_the_cloud(hass) -> No
         "number:heatingCircuits:hc2:manualRoomSetpoint:control",
         "sensor:active_faults",
         "sensor:active_notifications",
+        # B-08: the part number is read from the cloud only.
+        "sensor:gateway_part_number",
         "sensor:heatingCircuits:hc2:manualRoomSetpoint",
     ]
     assert report["counts"]["per_source_entities"] == 2

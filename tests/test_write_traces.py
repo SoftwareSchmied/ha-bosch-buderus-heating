@@ -252,14 +252,14 @@ async def test_requests_of_other_tasks_and_outside_a_change_are_not_traced() -> 
 
         async def elsewhere() -> None:
             # Planned inside the transaction, but not part of it.
-            transport._trace_request(**step)
+            transport.trace_request(**step)
 
         await asyncio.create_task(elsewhere())
-        transport._trace_request(**step)
-        transport._trace_request(
+        transport.trace_request(**step)
+        transport.trace_request(
             **{**step, "method": "POST", "category": "bulk", "bulk_size": 7}
         )
-    transport._trace_request(**step)
+    transport.trace_request(**step)
     assert scope.steps == [
         {
             "type": "read",
@@ -287,7 +287,7 @@ async def test_a_long_change_keeps_its_first_requests_and_counts_the_rest() -> N
     loop = asyncio.get_running_loop()
     with transport.write_deadline(loop.time() + 10) as scope:
         for _ in range(transport.MAX_TRACE_STEPS + 3):
-            transport._trace_request(
+            transport.trace_request(
                 method="PUT",
                 category="resource",
                 resource_path=PATH,

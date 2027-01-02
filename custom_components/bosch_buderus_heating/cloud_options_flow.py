@@ -10,6 +10,8 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlowResult
 from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .access_behaviors import takes_api_key
+from .access_types import offered_cloud_kinds
 from .auth_lifecycle import async_wait_for_entry_refresh
 from .bacon import flow as bacon_flow
 from .bacon.models import BaconError
@@ -37,12 +39,16 @@ from .configuration_access import EntryConfiguration
 from .configuration_management import ConnectionEdit, not_found_bindings
 from .connection_flow import ConnectionOptionsFlow
 from .const import CONF_BRAND, DOMAIN
+from .entry_runtime import runtime_of
 from .local_identity import (
     ComparisonRefused,
     LocalAccessRefused,
     verify_local_first_merges,
 )
 from .local_setup_history import cloud_sign_in_history
+from .open_web_api_flow import KIND, STEP_INTRO, KeyEntryPoint
+from .open_web_api_options_flow import OpenWebApiOptionsSteps
+from .options_navigation import BACK
 from .pointt import (
     AuthenticationError,
     AuthTokens,
@@ -71,7 +77,9 @@ LOCAL_FIRST_ERRORS = frozenset(
 )
 
 
-class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
+class CloudOptionsFlow(
+    OpenWebApiOptionsSteps, CloudAuthorizationFlow, ConnectionOptionsFlow
+):
     """Use one bounded sign-in flow and retain the entry throughout it."""
 
     _AUTH_STEP_ID: ClassVar[str] = "cloud_auth"
@@ -85,19 +93,66 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
     # A new sign-in of this cloud access, started in this dialog.
     _cloud_reauth: ConnectionEdit | None = None
 
+    # OA-UX2: the app account was chosen in "Add cloud access".
+    _cloud_app_chosen: bool = False
+
+    def _missing_clouds(self) -> list[str]:
+        """The offered kinds of cloud the entry has no access of (OA-RES:
+        from the registry rows)."""
+        present = {
+            connection.kind
+            for connection in self._management().current().connections.values()
+        }
+        return [kind for kind in offered_cloud_kinds() if kind not in present]
+
     def cloud_add_available(self) -> bool:
         try:
-            return not any(
-                v.kind == CLOUD_KIND
-                for v in self._management().current().connections.values()
-            )
+            return bool(self._missing_clouds())
         except ConfigurationError:
             return False
+
+    async def async_step_connection_add_cloud_kind(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The menu of the kinds of cloud the entry still lacks (B-037)."""
+        return await self.async_step_connection_add_cloud()
+
+    async def async_step_connection_add_cloud_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The app account chosen in "Add cloud access": its sign-in."""
+        self._cloud_app_chosen = True
+        return await self.async_step_connection_add_cloud()
 
     async def async_step_connection_add_cloud(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         from .config_flow import BRAND_SCHEMA
+
+        if user_input is None and not self._cloud_app_chosen:
+            try:
+                missing = self._missing_clouds()
+            except ConfigurationError:
+                return self.async_abort(reason="configuration_changed")
+            if KIND in missing:
+                # B-037: a menu of the kinds still missing; the key of the
+                # Open Web API opens its key menu, the app account its
+                # sign-in below.
+                self.open_web_api_way(KeyEntryPoint.ADD_ACCESS, "connection_add_cloud")
+                self._back_target = "init"
+                return self.async_show_menu(
+                    step_id="connection_add_cloud_kind",
+                    menu_options=[
+                        *(
+                            ["connection_add_cloud_app"]
+                            if CLOUD_KIND in missing
+                            else []
+                        ),
+                        STEP_INTRO,
+                        BACK,
+                    ],
+                )
+        self._cloud_app_chosen = False
 
         try:
             claim_cloud_setup(
@@ -112,6 +167,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             )
         self._cloud_brand = Brand(user_input["brand"])
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         return self._start_authorization()
 
     def _note_comparison(self, step: str, error: ConfigurationError) -> None:
@@ -137,9 +193,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             _LOGGER.debug("Cloud comparison attempt not noted")
 
     def _claim_abort(self, error: ConfigurationError) -> ConfigFlowResult:
-        return self.async_abort(
-            reason=str(error) if str(error) in CLAIM_ABORTS else "configuration_changed"
-        )
+        return self._save_refused(error, CLAIM_ABORTS)
 
     def _cloud_taken_over(self) -> ConfigFlowResult | None:
         if renew_cloud_claim(cast(dict[str, Any], self.context)):
@@ -227,6 +281,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._cloud_brand = brand
         self._cloud_tokens = None
         self._cloud_backoff = RateLimitBackoff()
+        await self._async_prepare_sign_in()  # L-49
         if error is not None:
             return self._restart_authorization(error=error)
         return self._start_authorization()
@@ -282,7 +337,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         self._auth_outcome(None)
         from .managed_entry import ManagedEntry
 
-        runtime = getattr(self._entry, "runtime_data", None)
+        runtime = runtime_of(self._entry)
         if isinstance(runtime, ManagedEntry):
             self.hass.loop.call_soon(runtime.schedule_reauthentication)
         self._end_pending_reauth(edit.connection_id)
@@ -327,6 +382,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 step_id="cloud_retry", errors={"base": "cloud_rate_limited"}
             )
         if self._cloud_tokens is None:
+            await self._async_prepare_sign_in()  # L-49
             return self._show_or_start_authorization()
         if self._cloud_reauth is not None:
             return await self._finish_reauthentication()
@@ -499,6 +555,10 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         edit = self._connection_edit
         if edit is None:
             return self.async_abort(reason="configuration_changed")
+        stored = self._management().current().connections.get(edit.connection_id)
+        if stored is not None and takes_api_key(stored.kind):
+            # OA-UX2: "Search gateways" of a key access (one list).
+            return await self.open_web_api_rescan()
         errors: dict[str, str] = {}
         try:
             if self._management().edit(edit.connection_id) != edit:
@@ -581,7 +641,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 return self.async_show_form(
                     step_id="connection_discover_retry", errors={"base": str(error)}
                 )
-            return self.async_abort(reason="configuration_changed")
+            return self._save_refused(error)
         except AuthenticationError:
             return await self._begin_reauthentication(error="invalid_auth")
         except RateLimited as error:

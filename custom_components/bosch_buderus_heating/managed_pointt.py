@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from time import monotonic
-from typing import TYPE_CHECKING, cast
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, TypeGuard, cast
 
 from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -16,341 +17,136 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .access_types import counter_origin
 from .aircon import is_aircon_gateway
 from .configuration import ConfigurationError, JsonObject, StoredBinding
 from .connection_runtime import (
     ConnectionPhase,
     RepeatedFailure,
-    SourceContext,
     SourceFailure,
 )
 from .coordinator import (
+    EXPIRED_CATEGORY,
     SOURCE_STOPPED_CATEGORY,
+    VALIDITY_TIMER_MARGIN,
     BoschBuderusDataUpdateCoordinator,
     Freshness,
     ResourceSnapshot,
     SourceOwnedCoordinator,
 )
-from .counter_selection import CounterGuard, counter_source_store
-from .discovery import error_category
-from .discovery_inventory import DiscoveryInventory, discovery_inventory
+from .counter_selection import (
+    BASELINE_SOURCE,
+    CounterGuard,
+    counter_source_store,
+    legacy_counter_rows,
+)
+from .discovery_inventory import DiscoveryInventory
 from .icom_profile import is_icom_gateway
 from .icom_write import WriteRoute, write_route
+from .local_gap_fill import GapMemo, gap_snapshots
 from .local_pacing import LocalPassPacer
 from .local_selection import LocalSelection
 from .log_helpers import log_failure
 from .managed_aircon import ManagedAirconCoordinator
+from .managed_cloud_source import ManagedCloudSource
 from .managed_updates import SourceUpdates
 from .managed_wallbox import ManagedWallboxCoordinator
 from .pointt import Gateway, PointTClient
-from .pointt.exceptions import (
-    AuthenticationError,
-    PointTError,
-    RateLimited,
-    SourceStopped,
-)
+from .pointt.models import Resource
 from .wallbox import is_wallbox
 
 if TYPE_CHECKING:
-    from .faults import FaultTracker
     from .managed_cloud import CloudConnection
 
 _LOGGER = logging.getLogger(__name__)
+# INV-28 (AK-07, RV-ON-2 K-1/K-2): the longest a hand-over holds. The view
+# that hands over and the values carried over from it end at the latest
+# then, each value earlier with its validity (a hanging next source: a 429
+# pause, a long discovery, no first cycle).
+HAND_OVER_LIMIT: Final = timedelta(minutes=30)
+# The coordinators of an app cloud binding: a plant or a fixed device.
+type ManagedCoordinator = (
+    ManagedPointTCoordinator | ManagedWallboxCoordinator | ManagedAirconCoordinator
+)
 # P42: the local error list as a second fault source. A switch, so it can be
 # turned off without touching the tracker if a device shows a mismatch.
 LOCAL_FAULT_SOURCE = True
-# P49b (S1): a switched-off access shows its stored inventory for up to 30
-# days (P49), afterwards the plant's full local entities (read-only). Only for
-# a switched-off access; a sign-in or start-up failure keeps the P40/P47 view.
-# A switch, so it can be turned off without touching the views.
-LOCAL_PLANT_VIEW = True
 # The inventory has passed its age limit only after this margin.
 INVENTORY_EXPIRY_MARGIN = timedelta(seconds=1)
 # A timer that fires early (clock change) checks again after this time.
 INVENTORY_RECHECK = timedelta(minutes=5)
-# P49: an outdated inventory of a switched-off access is reported once.
-_OLD_INVENTORY_REPORTED: set[str] = set()
 
 
-class PointTSource:
-    """Reuse normal discovery, polling and confirmed writes for one exact gateway."""
+class PointTSource(ManagedCloudSource):
+    """The runtime source of an app cloud binding: the provider hooks of the
+    app cloud (Plan 3.3) for one exact gateway."""
+
+    connection: CloudConnection
 
     def __init__(
         self, connection: CloudConnection, binding_id: str, binding: StoredBinding
     ) -> None:
-        self.connection, self.binding_id, self.binding = connection, binding_id, binding
-        self.context: SourceContext | None = None
-        self.coordinator: (
-            ManagedPointTCoordinator
-            | ManagedWallboxCoordinator
-            | ManagedAirconCoordinator
-            | None
-        ) = None
-        self._auth_failed = asyncio.Event()
-        self._closed = False
-        self._gateway_id: str | None = None
-        self._inventory: DiscoveryInventory | None = None
-        self._remove_listener: Callable[[], None] | None = None
-        # P49b: the retained view that handed its fault baseline to this
-        # attempt, and whether this attempt published (took over).
-        self._faults_from: object | None = None
-        # The fault tracker of this attempt's own coordinator (review P49b).
-        self._attempt_faults: FaultTracker | None = None
-        self._published = False
+        super().__init__(connection, binding_id, binding)
+        self.coordinator: ManagedCoordinator | None = None
 
-    def current(self) -> bool:
-        return (
-            not self._closed
-            and not self._auth_failed.is_set()
-            and self.context is not None
-            and self.context.current
+    def _client(self, gateway_id: str) -> PointTClient:
+        connection = self.connection
+        return PointTClient(
+            async_get_clientsession(connection.hass),
+            connection.tokens,
+            metrics=connection.resources.metrics,
+            backoff=connection.backoff,
+            request_semaphore=connection.resources.semaphore,
+            request_guard=self.ensure_current,
+            gateway_id=gateway_id,
         )
 
-    def ensure_current(self) -> None:
-        if not self.current():
-            raise SourceStopped()
+    def _coordinator(
+        self, client: PointTClient, gateway: Gateway
+    ) -> ManagedCoordinator:
+        if is_aircon_gateway(gateway):
+            # An air conditioner has its own fixed read list, no heating
+            # discovery and no supplementary-read queue.
+            self.connection.startup_finished(self.binding_id)
+            return ManagedAirconCoordinator(self, client, gateway)
+        if is_wallbox(gateway):
+            # Wallboxes have no heating discovery or supplementary-read queue.
+            self.connection.startup_finished(self.binding_id)
+            return ManagedWallboxCoordinator(self, client, gateway)
+        coordinator = ManagedPointTCoordinator(self, client, gateway)
+        # INV-28 (AK-07): the view the other cloud of the plant handed over.
+        coordinator.carry_over(self.connection.runtime.retained_data(self.binding_id))
+        return coordinator
 
-    @property
-    def owns_baseline(self) -> bool:
-        """P86: this attempt took over a fault baseline handed to it (it
-        published) or may still do so (it has not ended). The view that
-        handed it over keeps its fault display unchanged meanwhile, however
-        long the cloud fails or answers slowly, also while that view is
-        still being released after the publication; an attempt that ended
-        without publishing gives the baseline back."""
-        return self._published or not self._closed
+    def _plant_coordinator(
+        self, coordinator: object
+    ) -> TypeGuard[ManagedPointTCoordinator]:
+        return isinstance(coordinator, ManagedPointTCoordinator)
 
-    def publish_partial(self, coordinator: ManagedPointTCoordinator) -> None:
-        """A first discovery shows what it found so far: its entities appear
-        now, the rest follows through the coordinator's listeners."""
-        if self.context is not None and self.context.publish(coordinator):
-            self._published = True
+    def _inventory_view(
+        self, gateway_id: str, gateway: Gateway
+    ) -> ManagedPointTCoordinator | None:
+        if is_wallbox(gateway) or is_aircon_gateway(gateway):
+            return None
+        return ManagedPointTCoordinator(self, self._client(gateway_id), gateway)
 
-    def authentication_failed(self) -> None:
-        if self.current():
-            self._auth_failed.set()
-
-    async def run(self, context: SourceContext) -> None:
-        from . import _start_from_inventory, _temporary
-
-        self.context = context
+    def _gateway_found(self, gateway: Gateway, *, listed: bool) -> None:
+        self._switch_icom_profile(gateway)
+        if not listed:
+            return
         connection = self.connection
-        locator = cast(JsonObject, self.binding.to_data()["locator"])
-        gateway_id = cast(str, locator["value"])
-        inventory = discovery_inventory(connection.hass, connection.entry.entry_id)
-        await inventory.async_load()
-        self._gateway_id, self._inventory = gateway_id, inventory
-        # P40: the inventory of a gateway whose cloud access was removed stays
-        # until its age limit, so adding the access again can start with it.
-        # P47: a temporary cloud failure starts with the stored inventory, so
-        # the source's entities exist (unavailable) instead of waiting for a
-        # source retry while "not provided".
-        inventory_reason: str | None = None
-        rate_limit: RateLimited | None = None
-        gateway_error: PointTError | None = None
-        try:
-            try:
-                gateways = await connection.gateways()
-            except SourceStopped:
-                raise
-            except AuthenticationError:
-                # P40: with a local access, start from the stored inventory so
-                # local readings are shown until the sign-in is renewed.
-                await self._retain_from_inventory(context, gateway_id, inventory)
-                raise
-            except PointTError as err:
-                stored = inventory.startup_gateways((gateway_id,))
-                temporary = _temporary(error_category(err))
-                if stored is None and temporary and LOCAL_PLANT_VIEW:
-                    # 2A: without a usable inventory, the local readings show
-                    # the plant until the cloud answers; retries go on.
-                    await self._retain_local_plant(
-                        context, gateway_id, inventory, startup=True
-                    )
-                if stored is None or not temporary:
-                    raise
-                gateways = stored
-                inventory_reason = f"gateway_list_{error_category(err)}"
-                rate_limit = err if isinstance(err, RateLimited) else None
-                gateway_error = err
-            self.ensure_current()
-            gateway = next(
-                (item for item in gateways if item.gateway_id == gateway_id), None
-            )
-            if gateway is None and inventory_reason is None:
-                # P50: perhaps the gateway was exchanged; decided from this
-                # list alone, without another request.
-                await self._sync_exchange_issue(gateways, inventory)
-                # START-4: an answered list without this gateway (also an
-                # empty one) is shown like a list that did not answer: with
-                # the stored inventory, or else with the local readings. The
-                # age limit of the inventory and the exchange question cover
-                # a gateway that is really gone.
-                stored = inventory.startup_gateways((gateway_id,))
-                if stored is None:
-                    if LOCAL_PLANT_VIEW:
-                        await self._retain_local_plant(
-                            context, gateway_id, inventory, startup=True
-                        )
-                    raise SourceFailure()
-                self.ensure_current()
-                gateways = stored
-                inventory_reason = "gateway_not_listed"
-                gateway = next(
-                    (item for item in gateways if item.gateway_id == gateway_id),
-                    None,
-                )
-            if gateway is None:
-                raise SourceFailure()
-            self._switch_icom_profile(gateway)
-            if inventory_reason is None:
-                inventory.remember_gateways((gateway,))
-                from .gateway_exchange import clear_exchange_issue
+        assert self._inventory is not None
+        self._inventory.remember_gateways((gateway,))
+        from .gateway_exchange import clear_exchange_issue
 
-                clear_exchange_issue(
-                    connection.hass,
-                    connection.entry,
-                    connection.connection_id,
-                    self.binding_id,
-                )
-            client = PointTClient(
-                async_get_clientsession(connection.hass),
-                connection.tokens,
-                metrics=connection.resources.metrics,
-                backoff=connection.backoff,
-                request_semaphore=connection.resources.semaphore,
-                request_guard=self.ensure_current,
-                gateway_id=gateway_id,
-            )
-            coordinator: (
-                ManagedPointTCoordinator
-                | ManagedWallboxCoordinator
-                | ManagedAirconCoordinator
-            )
-            if is_aircon_gateway(gateway):
-                # An air conditioner has its own fixed read list, no heating
-                # discovery and no supplementary-read queue.
-                connection.startup_finished(self.binding_id)
-                coordinator = ManagedAirconCoordinator(self, client, gateway)
-                self.coordinator = coordinator
-            elif is_wallbox(gateway):
-                # Wallboxes have no heating discovery or supplementary-read queue.
-                connection.startup_finished(self.binding_id)
-                coordinator = ManagedWallboxCoordinator(self, client, gateway)
-                self.coordinator = coordinator
-            else:
-                coordinator = ManagedPointTCoordinator(self, client, gateway)
-                self.coordinator = coordinator
-                # Reuse exact registry-path recovery without its cleanup paths.
-                from . import _restore_registered_startup_paths
+        clear_exchange_issue(
+            connection.hass,
+            connection.entry,
+            connection.connection_id,
+            self.binding_id,
+        )
 
-                _restore_registered_startup_paths(
-                    connection.hass, connection.entry, coordinators=(coordinator,)
-                )
-                coordinator.inventory = inventory
-                # A first start (nothing stored for the gateway) shows its
-                # entities step by step; with an inventory it does as before.
-                coordinator.progressive_discovery = not inventory.resources(gateway_id)
-                # A retained view of this binding saves its fault baseline
-                # first, so the cloud continues from it (review P49b).
-                self._faults_from = await connection.runtime.async_settle_faults(
-                    self.binding_id, self
-                )
-                self._attempt_faults = coordinator.faults
-                await coordinator.async_load_fault_state()
-            self.ensure_current()
-            if inventory_reason is not None and isinstance(
-                coordinator, ManagedPointTCoordinator
-            ):
-                if not _start_from_inventory(
-                    coordinator, inventory, inventory_reason, rate_limit=rate_limit
-                ):
-                    if gateway_error is None:
-                        # START-4: not listed and no stored resources to show.
-                        raise SourceFailure()
-                    # Keep the runtime's handling of the original error, for
-                    # example its Retry-After pause.
-                    raise gateway_error
-            else:
-                # Sources can start after the owner is already LOADED. The HA
-                # first-setup helper is reserved for global entry setup.
-                await coordinator.async_refresh()
-            if not coordinator.last_update_success and (
-                coordinator.startup_mode == "live"
-                if isinstance(coordinator, ManagedPointTCoordinator)
-                else True
-            ):
-                if self._auth_failed.is_set():
-                    raise SourceFailure(ConnectionPhase.AUTH_REQUIRED)
-                # A source stopped meanwhile is no start-up failure.
-                self.ensure_current()
-                reason = (
-                    coordinator.discovery_diagnostics.stop_reason
-                    if isinstance(coordinator, ManagedPointTCoordinator)
-                    else None
-                )
-                if not (
-                    isinstance(coordinator, ManagedPointTCoordinator)
-                    and _temporary(reason)
-                    and _start_from_inventory(
-                        coordinator, inventory, f"discovery_{reason}"
-                    )
-                ):
-                    connection.backoff.raise_if_active()
-                    # An identified wallbox has a fixed read-only sensor set.
-                    # Keep those sensors unavailable and let polling recover.
-                    if not isinstance(
-                        coordinator,
-                        ManagedWallboxCoordinator | ManagedAirconCoordinator,
-                    ):
-                        precondition = coordinator.gateway_access.precondition
-                        if precondition.active:
-                            # #146: the cloud refuses the data (428); the next
-                            # start waits for the growing pause, not a minute.
-                            raise SourceFailure(
-                                retry_after=precondition.remaining(monotonic())
-                            )
-                        raise SourceFailure()
-        finally:
-            connection.startup_finished(self.binding_id)
-        self.ensure_current()
-
-        from .gateway_exchange import module_fingerprints
-
-        fingerprints = module_fingerprints(connection.hass, connection.entry.entry_id)
-        await fingerprints.async_load()
-        self.ensure_current()
-
-        @callback
-        def updated() -> None:
-            if getattr(coordinator, "local_refreshing", False):
-                # Only paired local readings changed: the runtime already
-                # notified about them, and the cloud data is unchanged.
-                return
-            if self.current():
-                if context.publish(coordinator):
-                    self._published = True
-                # P50: the device modules as evidence for a gateway exchange.
-                snapshot = (
-                    (coordinator.data or {}).get("/system/info")
-                    if isinstance(coordinator, ManagedPointTCoordinator)
-                    else None
-                )
-                if (
-                    snapshot is not None
-                    and snapshot.available
-                    and coordinator.last_update_success
-                ):
-                    fingerprints.observe(
-                        self.binding.target_id, snapshot.resource.values
-                    )
-
-        self._remove_listener = coordinator.async_add_listener(updated)
-        updated()
-        await self._auth_failed.wait()
-        raise SourceFailure(ConnectionPhase.AUTH_REQUIRED)
-
-    async def _sync_exchange_issue(
+    async def _gateway_not_listed(
         self, gateways: tuple[Gateway, ...], inventory: DiscoveryInventory
     ) -> None:
         from .gateway_exchange import module_fingerprints, sync_exchange_issue
@@ -378,193 +174,45 @@ class PointTSource:
             # Another entry's stored data cannot be read: no question now.
             _LOGGER.debug("Gateway exchange undecided: other entries unreadable")
 
-    async def run_dormant(self, context: SourceContext) -> None:
-        """P49: start a switched-off access from its stored inventory.
-
-        Never requests anything: the connection is dormant and the context is
-        never current. Kept only if a local access can show the readings.
-        """
-        self.context = context
-        if not LocalSelection(
-            self.connection.runtime, self.binding.target_id
-        ).has_local_access:
-            return  # nothing could show the readings; build nothing
-        locator = cast(JsonObject, self.binding.to_data()["locator"])
-        gateway_id = cast(str, locator["value"])
-        inventory = discovery_inventory(
-            self.connection.hass, self.connection.entry.entry_id
-        )
-        await inventory.async_load()
-        if inventory.startup_gateways((gateway_id,)) is None:
-            if LOCAL_PLANT_VIEW:
-                await self._retain_local_plant(context, gateway_id, inventory)
-                await self.close()
-                return
-            if gateway_id not in _OLD_INVENTORY_REPORTED:
-                _OLD_INVENTORY_REPORTED.add(gateway_id)
-                _LOGGER.warning(
-                    "The cloud access is switched off and no inventory of the "
-                    "last 30 days is stored; switch the cloud access on once to "
-                    "show local readings after a restart"
-                )
-            return
-        await self._retain_from_inventory(
-            context, gateway_id, inventory, reason="cloud_switched_off"
-        )
-        # Like a stopped source: kept for local readings, or stopped entirely.
-        await self.close()
-
-    async def _retain_from_inventory(
-        self,
-        context: SourceContext,
-        gateway_id: str,
-        inventory: DiscoveryInventory,
-        *,
-        reason: str = "sign_in_required",
-    ) -> None:
-        from . import _announce_inventory_start, _start_from_inventory
-
-        stored = inventory.startup_gateways((gateway_id,))
-        gateway = next(
-            (item for item in stored or () if item.gateway_id == gateway_id), None
-        )
-        if stored is None and reason != "cloud_switched_off" and LOCAL_PLANT_VIEW:
-            # 2A: a sign-in is required and the inventory is older than its
-            # age limit: the local readings show the plant until it is renewed.
-            await self._retain_local_plant(context, gateway_id, inventory, startup=True)
-            return
-        if gateway is None or is_wallbox(gateway) or is_aircon_gateway(gateway):
-            return
-        connection = self.connection
-        client = PointTClient(
-            async_get_clientsession(connection.hass),
-            connection.tokens,
-            metrics=connection.resources.metrics,
-            backoff=connection.backoff,
-            request_semaphore=connection.resources.semaphore,
-            request_guard=self.ensure_current,
-            gateway_id=gateway_id,
-        )
-        coordinator = ManagedPointTCoordinator(self, client, gateway)
-        # Never polls: the cloud needs a new sign-in first.
-        coordinator.update_interval = None
-        # Shown from the stored inventory alone, until its age limit (2A).
-        coordinator.inventory_view = True
-        coordinator.inventory = inventory
-        retain = (
-            connection.runtime.retain_dormant
-            if reason == "cloud_switched_off"
-            else connection.runtime.retain_startup
-        )
-        if (
-            not coordinator.retain_for_local()
-            or not _start_from_inventory(coordinator, inventory, reason, announce=False)
-            or not retain(context, coordinator)
+    def _startup_failed(self, coordinator: ManagedCoordinator) -> None:
+        self.connection.backoff.raise_if_active()
+        # An identified wallbox has a fixed read-only sensor set.
+        # Keep those sensors unavailable and let polling recover.
+        if not isinstance(
+            coordinator,
+            ManagedWallboxCoordinator | ManagedAirconCoordinator,
         ):
-            await coordinator.async_stop_source()
-            return
-        self.coordinator = coordinator
-        if reason == "cloud_switched_off":
-            # 5A: without a cloud, the local error list alone decides the
-            # faults. Loaded once the view holds the binding's slot, so a
-            # released predecessor has saved its baseline (review P49b).
-            coordinator.faults.local_authority = True
-            await coordinator.async_load_fault_state()
-        # Announced only once the view is really kept (review P49).
-        _announce_inventory_start(reason, coordinator.startup_age_seconds)
+            precondition = coordinator.gateway_access.precondition
+            if precondition.active:
+                # #146: the cloud refuses the data (428); the next
+                # start waits for the growing pause, not a minute.
+                raise SourceFailure(retry_after=precondition.remaining(monotonic()))
+            raise SourceFailure()
 
-    async def run_local_plant(self, context: SourceContext) -> None:
-        """2A: replace an expired inventory view of a cloud that is not
-        available (sign-in required, outage) by the local plant view.
-
-        Never requests anything: the connection is dormant.
-        """
-        self.context = context
-        locator = cast(JsonObject, self.binding.to_data()["locator"])
-        gateway_id = cast(str, locator["value"])
-        inventory = discovery_inventory(
-            self.connection.hass, self.connection.entry.entry_id
-        )
-        await inventory.async_load()
-        await self._retain_local_plant(context, gateway_id, inventory, startup=True)
-        await self.close()
-
-    async def _retain_local_plant(
-        self,
-        context: SourceContext,
-        gateway_id: str,
-        inventory: DiscoveryInventory,
-        *,
-        startup: bool = False,
-    ) -> None:
-        """P49b: the plant's entities from its local readings alone.
-
-        Never requests anything. Readings of paths the cloud offered (the
-        recorded entities of this binding and the stored inventory) keep the
-        cloud's IDs; registered local-only sensors keep theirs.
-        """
-        from .managed_local_plant import async_build_local_plant
+    async def _publication_observer(
+        self, coordinator: ManagedCoordinator
+    ) -> Callable[[], None]:
+        from .gateway_exchange import module_fingerprints
 
         connection = self.connection
-        if connection.runtime.retained_data(self.binding_id) is not None:
-            return  # a view exists (for example from an earlier retry)
-        coordinator = await async_build_local_plant(self, gateway_id, inventory)
-        if coordinator is None:
-            return
-        retain = (
-            connection.runtime.retain_startup
-            if startup
-            else connection.runtime.retain_local_plant
-        )
-        if not coordinator.retain_for_local() or not retain(context, coordinator):
-            # Never writes the baseline another view of the binding keeps.
-            coordinator.faults.discard()
-            await coordinator.async_stop_source()
-            return
-        self.coordinator = coordinator
-        if startup:
-            _LOGGER.warning(
-                "The cloud is not available and no inventory of the last 30 "
-                "days is stored; showing the plant's local readings until it "
-                "answers again"
-            )
-        else:
-            _LOGGER.info(
-                "The cloud access is switched off and no recent inventory is "
-                "stored; showing the plant's local readings"
-            )
+        fingerprints = module_fingerprints(connection.hass, connection.entry.entry_id)
+        await fingerprints.async_load()
 
-    async def close(self) -> None:
-        try:
-            await self._stop()
-        finally:
-            await self._resume_faults()
-
-    async def _resume_faults(self) -> None:
-        """An attempt that never published gives the fault baseline back.
-
-        Runs after this attempt's own coordinator saved its copy, so the
-        retained view's save is the last write (review P49b).
-        """
-        view, self._faults_from = self._faults_from, None
-        attempt, self._attempt_faults = self._attempt_faults, None
-        resume = getattr(view, "async_resume_faults", None)
-        if resume is None or self._published:
-            return
-        try:
-            if attempt is not None:
-                # Even if this attempt's stop failed or timed out: its copy
-                # is saved now and never written again, so it cannot replace
-                # the view's baseline later.
-                await attempt.async_hand_over()
-            await resume(self)
-        except Exception as err:
-            log_failure(
-                _LOGGER,
-                logging.ERROR,
-                "A fault baseline could not be taken back",
-                error=err,
+        def observe() -> None:
+            # P50: the device modules as evidence for a gateway exchange.
+            snapshot = (
+                (coordinator.data or {}).get("/system/info")
+                if isinstance(coordinator, ManagedPointTCoordinator)
+                else None
             )
+            if (
+                snapshot is not None
+                and snapshot.available
+                and coordinator.last_update_success
+            ):
+                fingerprints.observe(self.binding.target_id, snapshot.resource.values)
+
+        return observe
 
     def _switch_icom_profile(self, gateway: Gateway) -> None:
         """I1: an existing connection with an iCom gateway changes once to the
@@ -592,42 +240,6 @@ class PointTSource:
         )
         self.ensure_current()
 
-    async def _stop(self) -> None:
-        self._closed = True
-        if self._remove_listener is not None:
-            self._remove_listener()
-            self._remove_listener = None
-        coordinator = self.coordinator
-        if (
-            coordinator is None
-            and self.context is not None
-            and self._inventory is not None
-            and self._gateway_id is not None
-            and self.connection.runtime.connection_phase(self.connection.connection_id)
-            is ConnectionPhase.AUTH_REQUIRED
-        ):
-            # A sibling stopped by the shared sign-in failure before it could
-            # start from its inventory (review P40).
-            await self._retain_from_inventory(
-                self.context, self._gateway_id, self._inventory
-            )
-            coordinator = self.coordinator
-        if coordinator is None:
-            return
-        if isinstance(
-            coordinator, ManagedPointTCoordinator
-        ) and self.connection.runtime.is_retained(self.binding_id, coordinator):
-            await coordinator.async_stop_source(retain=True)
-            if (
-                LOCAL_PLANT_VIEW
-                and coordinator.inventory_view
-                and self.connection.runtime.is_retained(self.binding_id, coordinator)
-            ):
-                # S1/2A: after its 30 days the local plant view takes over.
-                coordinator.schedule_inventory_expiry()
-        else:
-            await coordinator.async_stop_source()
-
 
 class ManagedPointTCoordinator(
     BoschBuderusDataUpdateCoordinator,
@@ -640,6 +252,18 @@ class ManagedPointTCoordinator(
 
     # P16b/P16c: a plant without a cloud account; it writes only locally.
     local_control: bool = False
+    # K-4 (RV-OA-5a-N4), INV-28 (AK-07): this view hands over to the next
+    # source of its plant; the values that one shows until it read them
+    # itself (carry_over).
+    _handing_over = False
+    _carried: Mapping[str, ResourceSnapshot] = MappingProxyType({})
+    # INV-28: the first own cycle of a source that took a view over ended.
+    _own_cycle_ended = False
+    # RV-ON-2 K-1/K-2: the end of the hand-over of this view (its timer) and
+    # the end of each value carried over to it, both at most HAND_OVER_LIMIT.
+    _hand_over_until: datetime | None = None
+    _hand_over_unsub: CALLBACK_TYPE | None = None
+    _carried_ends: Mapping[str, datetime] = MappingProxyType({})
 
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
@@ -665,6 +289,8 @@ class ManagedPointTCoordinator(
             counter_source_store(connection.hass),
             connection.runtime.snapshot.owner_id,
             source.binding.target_id,
+            origin=self._counter_origin,
+            legacy=legacy_counter_rows(connection.entry),
         )
         self._local_fault_failure = RepeatedFailure(
             _LOGGER, "The local error list could not be applied"
@@ -686,9 +312,60 @@ class ManagedPointTCoordinator(
         # (every entity looks again) in every other update pass.
         self.local_changed_paths: frozenset[str] | None = None
         self._local_pass_context: tuple[bool, bool] | None = None
+        # 0f no. 26: the readings only the local access has (per path).
+        self._gap_memo: GapMemo = {}
+        # ON-2-T5: the paths this view showed from the local access alone.
+        self._gaps_shown: set[str] = set()
+
+    def _counter_origin(self, source: str) -> str | None:
+        """B-079 (plan 3.15): the adapter the counters of ``source`` are read
+        through now: this coordinator's own binding for the cloud, the local
+        binding that shows the plant for the local access."""
+        if source == BASELINE_SOURCE:
+            return counter_origin(self.source.binding)
+        runtime = self.source.connection.runtime
+        if (access := getattr(runtime, "plant_access", None)) is None:
+            return None  # a runtime that cannot tell: no origin, as before
+        local = access(self.source.binding.target_id).local
+        return counter_origin(runtime.snapshot.bindings.get(local or ""))
 
     def _partial_allowed(self) -> bool:
         return self.source.current()
+
+    def local_gaps(self) -> dict[str, ResourceSnapshot]:
+        """AENDERUNGEN 0f no. 26: the current local readings of paths the cloud
+        of this view does not deliver (``local_gap_fill``); within an update
+        pass worked out once."""
+        selection = self.local_selection
+        if selection is None:
+            return {}
+        gaps = selection._cached(
+            ("local_gaps", id(self)), lambda: gap_snapshots(self, self._gap_memo)
+        )
+        self._gaps_shown.update(gaps)
+        return gaps
+
+    def showed_local_gap(self, path: str) -> bool:
+        """ON-2-T5: whether this view showed the reading of ``path`` from the
+        local access alone (``local_gaps``) since it was built; such an
+        entity is without a source once the local access is gone
+        (``lost_gap_source``)."""
+        return path in self._gaps_shown
+
+    def icom_supplement(self, path: str) -> ResourceSnapshot | None:
+        """P69, and a reading only the local access has (0f no. 26): its
+        local value, for as long as the cloud does not deliver the path."""
+        supplement = super().icom_supplement(path)
+        if supplement is not None or path in (self.data or {}):
+            return supplement
+        return self.local_gaps().get(path)
+
+    def icom_supplement_resources(self) -> dict[str, Resource]:
+        """P69, and the readings only the local access has (0f no. 26): the
+        resources of their entities, the cloud's IDs."""
+        found = {path: item.resource for path, item in self.local_gaps().items()}
+        found.update(super().icom_supplement_resources())
+        return found
 
     def _publish_partial(self) -> None:
         self.source.publish_partial(self)
@@ -719,7 +396,7 @@ class ManagedPointTCoordinator(
         self._inventory_expiry = None
         source = self.source
         runtime = source.connection.runtime
-        if self.inventory is None or not runtime.is_retained(source.binding_id, self):
+        if self.inventory is None or not runtime.holds_view(source.binding_id, self):
             return
         if self.inventory.startup_gateways((self.gateway.gateway_id,)) is not None:
             self.schedule_inventory_expiry(recheck=True)  # still valid
@@ -879,7 +556,7 @@ class ManagedPointTCoordinator(
         connection_id = self.source.connection.connection_id
         if (
             self.faults.baseline_known
-            and runtime.is_retained(self.source.binding_id, self)
+            and runtime.holds_view(self.source.binding_id, self)
             and connection_id is not None
             and runtime.connection_phase(connection_id) is ConnectionPhase.DISABLED
         ):
@@ -901,13 +578,140 @@ class ManagedPointTCoordinator(
         await self.faults.async_resume(owner)
 
     def retain_for_local(self) -> bool:
-        """P40: worth keeping after the cloud stopped (a local access exists)."""
+        """P40: worth keeping after the cloud stopped (a local access exists).
+
+        K-4 (RV-OA-5a-N4, INV-28): the view of a source that hands over to
+        the next source of its plant (a new read plan, a cloud change) stays
+        shown until that publishes, also without a local access."""
+        if self._handing_over:
+            return True
         selection = self.local_selection
         return (
             self._remove_local_listener is not None
             and selection is not None
             and selection.has_local_access
         )
+
+    def hand_over(self) -> None:
+        """K-4, INV-28 (AK-07): this view hands over to the next source of its
+        plant: once stopped it keeps its values and its display until that
+        source publishes (``async_stop_source``, ``carry_over``), each value
+        within its validity and the whole at most HAND_OVER_LIMIT."""
+        self._handing_over = True
+        self._hand_over_until = dt_util.utcnow() + HAND_OVER_LIMIT
+
+    def refuses(self, path: str) -> bool:
+        """ON-2-T3: whether the access of this view refused a path it offers
+        (the Open Web API, REFUSED); the app cloud refuses none."""
+        return False
+
+    def carry_over(self, previous: object) -> None:
+        """K-4, INV-28: the values of the view that hands over to this one
+        (the previous source of the binding, or the other cloud of the plant),
+        shown until this one read them itself.
+
+        RV-ON-2 K-2: each one only up to the end of its validity in the view
+        it came from (that view's read plan; a value valid without limit up
+        to the limit of a hand-over), all at most HAND_OVER_LIMIT."""
+        if (
+            isinstance(previous, ManagedPointTCoordinator)
+            and previous._handing_over
+            and previous.gateway.gateway_id == self.gateway.gateway_id
+        ):
+            limit = dt_util.utcnow() + HAND_OVER_LIMIT
+            carried: dict[str, ResourceSnapshot] = {}
+            ends: dict[str, datetime] = {}
+            for path, snapshot in (previous.data or {}).items():
+                if not snapshot.available or snapshot.last_success is None:
+                    continue
+                validity = previous.validity_limit(snapshot)
+                end = limit if validity is None else snapshot.last_success + validity
+                carried[path], ends[path] = snapshot, min(end, limit)
+            self._carried, self._carried_ends = carried, ends
+            # ON-N4 (K-4): the local single entities that view built.
+            self.carried_local_only = previous.local_only_forms
+
+    def _carried_shown(
+        self, path: str, carried: ResourceSnapshot, now: datetime
+    ) -> bool:
+        """Whether a value carried over is still shown: within its validity
+        (``carry_over``), and this coordinator has not read the path since
+        (also not in vain)."""
+        own = (self.data or {}).get(path)
+        end = self._carried_ends.get(path)
+        return (
+            end is not None
+            and now <= end
+            and carried.last_success is not None
+            and not (own is not None and own.available)
+            and not (
+                own is not None
+                and own.last_attempt is not None
+                and own.last_attempt > carried.last_success
+            )
+        )
+
+    def _prune_carried(self, now: datetime) -> None:
+        """RV-ON-2 K-2: a carried value goes once this coordinator read its
+        path or its validity passed (at the latest at the limit of the
+        hand-over)."""
+        if not self._carried:
+            return
+        kept = {
+            path: carried
+            for path, carried in self._carried.items()
+            if self._carried_shown(path, carried, now)
+        }
+        if len(kept) != len(self._carried):
+            self._carried = kept
+            self._carried_ends = {path: self._carried_ends[path] for path in kept}
+
+    def _schedule_validity_refresh(self) -> None:
+        """RV-ON-2 K-2: the values carried over end at their validity like the
+        ones read (the timer of the coordinator), not at the next update."""
+        now = dt_util.utcnow()
+        self._prune_carried(now)
+        super()._schedule_validity_refresh()
+        if not self._carried or not self._listeners or self.hass.is_stopping:
+            return
+        due = min(
+            (end for end in self._carried_ends.values() if end >= now), default=None
+        )
+        if due is None or (
+            self._validity_unsub is not None
+            and self._validity_due is not None
+            and self._validity_due <= due
+        ):
+            return
+        self._cancel_validity_timer()
+        self._validity_due = due
+        self._validity_unsub = async_track_point_in_utc_time(
+            self.hass, self._validity_reached, due + VALIDITY_TIMER_MARGIN
+        )
+
+    @callback
+    def async_add_listener(
+        self, update_callback: CALLBACK_TYPE, context: object = None
+    ) -> Callable[[], None]:
+        """RV-ON-2 K-2: an entity hung over to this view shows a carried value
+        only up to its validity, also before the first update."""
+        remove = super().async_add_listener(update_callback, context)
+        if self._carried and self._validity_unsub is None:
+            self._schedule_validity_refresh()
+        return remove
+
+    def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """K-4, INV-28: a reading this coordinator has not read yet shows the
+        value carried over from the view it took over, within its validity."""
+        shown = super().displayed_cloud_snapshot(path)
+        carried = self._carried.get(path)
+        if (
+            carried is None
+            or (shown is not None and shown.available)
+            or not self._carried_shown(path, carried, dt_util.utcnow())
+        ):
+            return shown
+        return carried
 
     def _request_reauthentication(self) -> None:
         self.source.authentication_failed()
@@ -920,10 +724,40 @@ class ManagedPointTCoordinator(
         )
 
     def _cloud_source_stopped(self) -> bool:
-        return not self.source.current()
+        """K-4: a hand-over is no stop of the cloud: the values read stay
+        valid until the next source of the plant shows its own."""
+        return not self._handing_over and not self.source.current()
+
+    def _cloud_down(self) -> tuple[str | None, datetime | None]:
+        """K-4, INV-28 (AK-07): a view that hands over is no cloud to write
+        to; its controls show their values until the next source publishes,
+        a change is refused as with a stopped cloud."""
+        if self._handing_over and not self.source.current():
+            return "cloud_stopped", None
+        return super()._cloud_down()
+
+    def cloud_holding(self) -> bool:
+        """INV-28 (AK-07): the display hold of a hand-over. The view that hands
+        over keeps showing its values and controls until the next source
+        publishes; the source that took a view over shows the carried values
+        with its controls until its first own cycle ended. Both refuse a
+        change meanwhile (``control.refuse_in_hold``, ``control_status``)."""
+        now = dt_util.utcnow()
+        if self._handing_over and not self.source.current():
+            # RV-ON-2 K-1: not beyond the limit of the hand-over.
+            return self._hand_over_until is None or now < self._hand_over_until
+        return super().cloud_holding() or (
+            any(end >= now for end in self._carried_ends.values())
+            and not self._own_cycle_ended
+            and not self.last_update_success
+            and not self._cloud_auth_required()
+        )
 
     async def _async_update_data(self) -> dict[str, ResourceSnapshot]:
-        return await self._updates.run(super()._async_update_data)
+        try:
+            return await self._updates.run(super()._async_update_data)
+        finally:
+            self._own_cycle_ended = True
 
     @callback
     def async_set_updated_data(self, data: dict[str, ResourceSnapshot]) -> None:
@@ -936,9 +770,14 @@ class ManagedPointTCoordinator(
             super().async_update_listeners()
 
     async def async_release_retention(self) -> None:
-        """The retained view ends (cloud back, access removed or unloaded)."""
+        """The retained view ends (cloud back, access removed or unloaded).
+
+        K-4, INV-28: a handed-over view ends like a stopped source once the
+        next source published (no value of it stays current, no timer of it
+        runs)."""
         _cancel_inventory_expiry(self)
         _cancel_hold(self)
+        _cancel_hand_over_end(self)
         if not self.local_retained:
             return
         self.local_retained = False
@@ -950,9 +789,32 @@ class ManagedPointTCoordinator(
             self._remove_local_listener = None
         DataUpdateCoordinator.async_update_listeners(self)
         await self.faults.async_close()
+        # RV-ON-2 K-1: no timer of a view that ended runs on (a view that
+        # handed over armed its validity timer again after its stop).
+        self._cancel_validity_timer()
+        if not self._handing_over:
+            return
+        self.data = {
+            key: replace(
+                value,
+                available=False,
+                freshness=Freshness.STALE,
+                last_error_category=SOURCE_STOPPED_CATEGORY,
+                ended=True,
+            )
+            for key, value in (self.data or {}).items()
+        }
 
     async def async_stop_source(self, *, retain: bool = False) -> None:
-        """Stop cloud work; ``retain`` keeps local readings flowing (P40)."""
+        """Stop cloud work; ``retain`` keeps local readings flowing (P40).
+
+        K-4, INV-28: a source that hands its view over (a new read plan, plan
+        3.9; a cloud change, AK-07) stops its cloud work but keeps its values
+        and its display; the fault baseline goes to the next source (P49b).
+        Released when that source publishes (``async_release_retention``)."""
+        if retain and self._handing_over:
+            await self._stop_handing_over()
+            return
         # Set before the first await, so a release during the stop is not lost.
         self.local_retained = retain
         _cancel_inventory_expiry(self)
@@ -995,6 +857,100 @@ class ManagedPointTCoordinator(
         DataUpdateCoordinator.async_update_listeners(self)
         if not retain:
             await self.faults.async_close()
+
+    async def async_end_hand_over(self) -> bool:
+        """INV-28 (AK-07): the next source failed before it published: the
+        view ends its hand-over as a cloud that stopped now, kept for the
+        local readings (P40) or not (then released); the fault baseline stays
+        with it. Returns whether it stays kept; True for a view that does not
+        hand over (nothing to end)."""
+        if not self._handing_over:
+            return True
+        self._handing_over = False
+        _cancel_hand_over_end(self)
+        await self.async_resume_faults()
+        if not self.retain_for_local():
+            return False
+        await self.async_stop_source(retain=True)
+        return self.local_retained
+
+    async def _stop_handing_over(self) -> None:
+        """K-4, INV-28: the cloud work ends, the values and the display stay."""
+        self.local_retained = True
+        tasks = tuple(self._manual_setpoint_tasks.values())
+        self.cancel_manual_setpoint_recovery()
+        await self.async_shutdown()
+        await self._updates.stop(tasks)
+        await self.faults.async_hand_over()
+        # RV-ON-2 K-1: the shutdown cancelled the validity timer; each value
+        # still ends with its validity, and the hand-over ends once none is
+        # left, at the latest at its limit (a hanging next source).
+        self._arm_hand_over_end()
+        self._schedule_validity_refresh()
+
+    def _arm_hand_over_end(self) -> None:
+        now = dt_util.utcnow()
+        limit = self._hand_over_until or now + HAND_OVER_LIMIT
+        ends: list[datetime] = []
+        for path in self.data or {}:
+            shown = self.displayed_cloud_snapshot(path)
+            if shown is None or not shown.available or shown.last_success is None:
+                continue
+            validity = self.validity_limit(shown)
+            ends.append(limit if validity is None else shown.last_success + validity)
+        self._hand_over_until = min(limit, max(ends, default=now))
+        _cancel_hand_over_end(self)
+        self._hand_over_unsub = async_track_point_in_utc_time(
+            self.hass,
+            self._hand_over_end_reached,
+            self._hand_over_until + VALIDITY_TIMER_MARGIN,
+        )
+
+    @callback
+    def _validity_reached(self, now: datetime) -> None:
+        """RV-ON-2 K-1: a view that hands over reads no more, so a value whose
+        validity passed is stored as expired: every entity ends with it, also
+        one that shows the stored reading while the last cycle succeeded
+        (``held_readings``); a local reading of the path follows (P1)."""
+        if self._handing_over and not self.source.current():
+            moment = dt_util.utcnow()
+            data = self.data or {}
+            expired = {
+                path: replace(
+                    snapshot,
+                    available=False,
+                    freshness=Freshness.STALE,
+                    last_error_category=EXPIRED_CATEGORY,
+                )
+                for path, snapshot in data.items()
+                if snapshot.available
+                and snapshot.last_success is not None
+                and self._expired(snapshot, moment)
+            }
+            if expired:
+                self.data = {**data, **expired}
+        super()._validity_reached(now)
+
+    @callback
+    def _hand_over_end_reached(self, _now: datetime) -> None:
+        """RV-ON-2 K-1: no value of the view is valid any more, or the limit
+        passed: the hand-over ends as when the next source failed (kept for
+        the local readings, P40, or released)."""
+        self._hand_over_unsub = None
+        if not self._handing_over:
+            return
+        runtime = getattr(self.source.connection, "runtime", None)
+        end = getattr(runtime, "end_hand_over", None)
+        if callable(end):
+            end(self.source.binding_id, self)
+
+
+def _cancel_hand_over_end(coordinator: ManagedPointTCoordinator) -> None:
+    """RV-ON-2 K-1: the timer of the end of a hand-over goes with the view."""
+    unsub = coordinator._hand_over_unsub
+    if unsub is not None:
+        unsub()
+        coordinator._hand_over_unsub = None
 
 
 def _cancel_hold(coordinator: BoschBuderusDataUpdateCoordinator) -> None:

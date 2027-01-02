@@ -22,17 +22,19 @@ readings the integration reads anyway (``derived_inputs``).
 * Supply above setpoint: the supply temperature minus its setpoint, while
   the heat source runs for heating (heat source) or the circuit heats
   (heating circuit with its own supply sensor).
+* The air quality level of a ventilation zone and the solar state of a solar
+  circuit (``derived_air_solar``), disabled by default.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from decimal import Decimal
-from functools import partial
+from functools import cache, partial
 from math import isfinite
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from homeassistant.components.sensor import (
     RestoreSensor,
@@ -46,12 +48,15 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import derived_defrost
-from .circuit_supply import circuit_supply_path
+from .circuit_supply import SUPPLY_ALIAS_LEAF, SUPPLY_LEAF, circuit_supply_path
+from .const import DOMAIN
 from .counter_drop import DropHold
+from .derived import DEW_POINT_MADE_FROM
 from .derived_activity import (
     ACTIVITIES,
     CIRCUIT,
@@ -65,6 +70,7 @@ from .derived_activity import (
     heat_source_running,
 )
 from .derived_inputs import (
+    CLOUD,
     Trace,
     energy_part,
     first,
@@ -88,9 +94,15 @@ if TYPE_CHECKING:
 
     from .coordinator import BoschBuderusDataUpdateCoordinator
     from .platform_scope import DiscoveryLifecycle
+    from .pointt import Resource
 
 _MODE_PATH: Final = re.compile(r"^(/heatingCircuits/hc\d+)/operationMode$")
 _HEAT_SOURCE: Final = re.compile(r"^(/heatSources/hs\d+)/workingTime$")
+_HEAT_SOURCE_STARTS: Final = re.compile(r"^(/heatSources/hs\d+)/numberOfStarts$")
+# P22.1: the supply temperature of a circuit under either name.
+_CIRCUIT_SUPPLY: Final = re.compile(
+    rf"^(/heatingCircuits/hc\d+)/(?:{SUPPLY_LEAF}|{SUPPLY_ALIAS_LEAF})$"
+)
 NET_COLLECTIONS: Final = {
     "/heatSources/emon/totalConsumption": "total",
     "/heatSources/emon/chConsumption": "ch",
@@ -104,10 +116,40 @@ RESET_DROP_KWH: Final = 10.0
 RETURN_FRACTION: Final = 0.9
 SUPPLY: Final = "/heatSources/actualSupplyTemperature"
 SUPPLY_SETPOINT: Final = "/heatSources/currentSupplySetpoint"
+_SUPPLY: Final = re.compile(f"^(/heatSources)/{SUPPLY.rsplit('/', 1)[1]}$")
 
 
 def _key(path: str) -> str:
     return path.strip("/").replace("/", ":")
+
+
+@cache
+def made_from() -> tuple[tuple[re.Pattern[str], str], ...]:
+    """RV-OA-LL round 12 P3 (0f Nr. 33, P10), round 18: the stored paths each
+    calculated sensor is made from, as (pattern, name in its unique ID) by
+    what the sensor names (``MADE_FROM``), and the dew point of sensor.py
+    (round 19 H-5: one call for the consumer); the first match of a pattern
+    is the group whose key starts the unique ID."""
+    return (
+        *(
+            (pattern, sensor.KEY)
+            for sensor in _calculated_sensors()
+            for pattern in sensor.MADE_FROM
+        ),
+        *DEW_POINT_MADE_FROM,
+    )
+
+
+def _calculated_sensors() -> list[type[_CalculatedSensor]]:
+    """Every calculated sensor, also those of ``derived_air_solar``."""
+    from . import derived_air_solar  # noqa: F401  (its sensors)
+
+    found: list[type[_CalculatedSensor]] = []
+    queue = [_CalculatedSensor]
+    while queue:
+        found.extend(subclasses := queue.pop().__subclasses__())
+        queue.extend(subclasses)
+    return found
 
 
 class _CalculatedSensor(
@@ -116,6 +158,13 @@ class _CalculatedSensor(
     """A calculated value of one coordinator; ``_derive`` works it out."""
 
     _attr_has_entity_name = True
+    # The name in its unique ID ``<gateway>:<key of its group>:<KEY>``, and
+    # the stored paths it is made from, its group in the first match
+    # (RV-OA-LL round 12 P3, round 18: ``made_from``). A sensor of a
+    # path itself (the net heat, the air quality) starts its unique ID with
+    # the path's key and needs none.
+    KEY: ClassVar[str] = ""
+    MADE_FROM: ClassVar[tuple[re.Pattern[str], ...]] = ()
 
     def __init__(
         self,
@@ -172,6 +221,8 @@ class _CalculatedSensor(
 class CircuitActivitySensor(_CalculatedSensor):
     """What the heating circuit does: heating, cooling, defrosting, idle, off."""
 
+    KEY = "calculated_activity"
+    MADE_FROM = (_MODE_PATH,)
     _attr_device_class = SensorDeviceClass.ENUM
 
     def __init__(
@@ -180,7 +231,7 @@ class CircuitActivitySensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             root,
-            "calculated_activity",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Aktivität (berechnet)",
@@ -210,6 +261,8 @@ class CircuitActivitySensor(_CalculatedSensor):
 class RunTimePerStartSensor(_CalculatedSensor):
     """Heating operating hours of a heat source per heating start."""
 
+    KEY = "calculated_run_time_per_start_heating"
+    MADE_FROM = (_HEAT_SOURCE, _HEAT_SOURCE_STARTS)
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
@@ -224,7 +277,7 @@ class RunTimePerStartSensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             source,
-            "calculated_run_time_per_start_heating",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Mittlere Laufzeit je Start Heizen (berechnet)",
@@ -253,6 +306,8 @@ class RunTimePerStartSensor(_CalculatedSensor):
 class SupplyOvershootSensor(_CalculatedSensor):
     """Supply temperature minus its setpoint while heating."""
 
+    KEY = "calculated_supply_overshoot"
+    MADE_FROM = (_SUPPLY, _CIRCUIT_SUPPLY)
     _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
@@ -281,7 +336,7 @@ class SupplyOvershootSensor(_CalculatedSensor):
         super().__init__(
             coordinator,
             root or "/heatSources",
-            "calculated_supply_overshoot",
+            self.KEY,
             localize(
                 coordinator.hass.config.language,
                 "Vorlauf über Sollwert (berechnet)",
@@ -498,10 +553,63 @@ type _Factory = Callable[[], Entity]
 def _candidates(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> list[tuple[str, _Factory]]:
-    """Each calculated sensor whose inputs exist, by a stable key."""
-    found: list[tuple[str, _Factory]] = []
+    """Each calculated sensor whose inputs exist, by a stable key: of the
+    inputs a source of the plant delivers (``_delivered``)."""
+    return [(key, create) for key, create, ok in _all_candidates(coordinator) if ok]
+
+
+def _all_candidates(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> list[tuple[str, _Factory, bool]]:
+    """Each calculated sensor whose inputs exist, and whether every input is
+    delivered (P10a, RV-OA-LL round 12): a stored resource the active cloud
+    source withholds (``withholds``: refused, or outside its positive
+    list; it stays only for the object of its entity, P10) is no input, as
+    in the live view of the source, which does not have it. The inputs a
+    calculation reads (``derived_inputs.read``: a local signal or a local
+    reading of a path, 0f Nr. 26) count as before."""
     resources = getattr(coordinator, "resources", None) or {}
     data = getattr(coordinator, "data", None) or {}
+    found = _found(coordinator, resources, data)
+    withholds = getattr(coordinator, "withholds", None)
+    if withholds is None or not found:
+        return [(key, create, True) for key, create in found]
+    kept = {
+        path for path in {*resources, *data} if _delivered(coordinator, path, withholds)
+    }
+    delivered = {
+        key
+        for key, _create in _found(
+            coordinator,
+            {path: item for path, item in resources.items() if path in kept},
+            {path: item for path, item in data.items() if path in kept},
+        )
+    }
+    return [(key, create, key in delivered) for key, create in found]
+
+
+def _delivered(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    withholds: Callable[[str], bool],
+) -> bool:
+    """Whether the cloud source delivers the resource: it does not withhold
+    it, or it answered it after all (a current reading of the cloud). A
+    local reading alone does not make it a resource (the live view of the
+    source does not have it either)."""
+    if not withholds(path):
+        return True
+    reading = read(coordinator, path)
+    return reading is not None and reading.origin == CLOUD
+
+
+def _found(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, Resource],
+    data: Mapping[str, Any],
+) -> list[tuple[str, _Factory]]:
+    """Each calculated sensor whose inputs are among ``resources``."""
+    found: list[tuple[str, _Factory]] = []
     if not data:
         return found
     rrc_plant = context_of(coordinator).rrc_plant
@@ -550,6 +658,10 @@ def _candidates(
                     partial(RunTimePerStartSensor, coordinator, match[1]),
                 )
             )
+    # L-40, L-41: the air quality level and the solar state.
+    from .derived_air_solar import candidates
+
+    found.extend(candidates(coordinator, resources))
     if SUPPLY in resources and (
         SUPPLY_SETPOINT in resources or read(coordinator, SUPPLY_SETPOINT) is not None
     ):
@@ -575,16 +687,23 @@ def track_calculated_sensors(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add each calculated sensor once its inputs exist, and the defrost
-    sensors once the plant shows that it defrosts."""
+    sensors once the plant shows that it defrosts. A sensor of an input the
+    cloud source withholds is added only while the entity registry has it
+    (P10: it keeps its object, unavailable; RV-OA-LL round 12): no new one
+    the live view of the source never makes (P10a)."""
     seen: set[str] = set()
 
     @callback
     def discover() -> None:
         additions = []
-        for key, create in _candidates(coordinator):
-            if key not in seen:
-                seen.add(key)
-                additions.append(create())
+        for key, create, delivered in _all_candidates(coordinator):
+            if key in seen:
+                continue
+            entity = create()
+            if not delivered and not _registered(coordinator, entity):
+                continue  # asked again with the next update
+            seen.add(key)
+            additions.append(entity)
         if additions:
             async_add_entities(additions)
 
@@ -592,4 +711,16 @@ def track_calculated_sensors(
     entry.async_on_unload(coordinator.async_add_listener(discover))
     derived_defrost.track_defrost_entities(
         entry, coordinator, async_add_entities, derived_defrost.sensors
+    )
+
+
+def _registered(coordinator: BoschBuderusDataUpdateCoordinator, entity: Entity) -> bool:
+    """Whether the entity registry has this calculated sensor (an existing
+    one, as opposed to a new one)."""
+    hass = getattr(coordinator, "hass", None)
+    if hass is None or entity.unique_id is None:
+        return False
+    return (
+        er.async_get(hass).async_get_entity_id("sensor", DOMAIN, entity.unique_id)
+        is not None
     )

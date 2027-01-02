@@ -1,0 +1,13 @@
+The extracted facts in _spec_schemas.py, _spec_k40_web.py and _spec_k30_web.py
+are adapted from the K 40 RF | MX400 and K 30 RF | MX300 Open Web API
+specifications (openapi/k40-web.yaml and openapi/k30-web.yaml, version
+v16.00.01).
+Copyright Bosch Thermotechnik GmbH 2026.
+Source: https://github.com/bosch-home-comfort/api-docs/tree/9b278213c8bdde530615a903338874babcdb5d71
+SHA-256 of the sources:
+  openapi/k40-web.yaml d583ee10859ffcda66b86e28393a7c4307db78f0e203d946bddbceb8b790e50b
+  openapi/k30-web.yaml 84c263f2489067170a307cb81a3b1f0bfa016737259d90f9129328e697c43606
+Licensed under Apache License 2.0; see LICENSE in this directory.
+The extraction removes descriptions and examples and retains schema
+constraints, PUT bodies, write limits and rate rules.
+The handwritten modules in this package use the integration's project license.
