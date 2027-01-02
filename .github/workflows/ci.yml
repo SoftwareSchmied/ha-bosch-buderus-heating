@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+# Pins that only the test environments need, in one file for CI and release.
+env:
+  PIP_CONSTRAINT: .github/pip-constraints.txt
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
