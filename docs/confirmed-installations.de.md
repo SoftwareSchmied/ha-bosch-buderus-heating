@@ -21,7 +21,7 @@ lass Seriennummern, Gateway-IDs und Kontodaten aus deinem Beitrag heraus.
 
 Danke an alle, die ihre Anlage und ihre Testergebnisse geteilt haben.
 
-Zuletzt aktualisiert: 2026-12-18.
+Zuletzt aktualisiert: 2027-01-02.
 
 ## Getestete Wärmeerzeuger
 
@@ -31,6 +31,7 @@ Zuletzt aktualisiert: 2026-12-18.
 | [Bosch Compress 6000 AWM](#bosch-compress-6000-awm) | Luft-Wasser-Wärmepumpe | – | iCom-IP-Modul | Energie-Aufzeichnungen |
 | [Bosch Compress 6800i AW](#bosch-compress-6800i-aw) | Luft-Wasser-Wärmepumpe | UI 800 | K40RF | Werte, lokaler Zugang, Silent-Modus, Temperaturen |
 | [Bosch Compress 7800i LW](#bosch-compress-7800i-lw) | Sole-Wasser-Wärmepumpe | – | K40RF | Werte, lokaler Zugang, Energie |
+| [Bosch Condens GC9000iW](#bosch-condens-gc9000iw) | Gas-Brennwertkessel | – | MB LANi (iCom) | Anmeldung und Einrichtung über die Cloud |
 | [Buderus Logatherm WLW176i](#buderus-logatherm-wlw176i) | Luft-Wasser-Wärmepumpe | BC400 | MX400 (K40RF) | Werte, Bedienung, Störungen, Betrieb ohne Cloud |
 | [Buderus Logatherm WLW186i](#buderus-logatherm-wlw186i) | Luft-Wasser-Wärmepumpe | BC400 | MX400 (K40RF) | Werte, Heizung und Warmwasser bedienen, lokaler Zugang |
 | [Buderus Logatherm WLW196i](#buderus-logatherm-wlw196i) | Luft-Wasser-Wärmepumpe | – | MX300 (K30) | Werte, Urlaub, Taupunkt |
@@ -98,6 +99,13 @@ Zuletzt aktualisiert: 2026-12-18.
 - **Bestätigt:** Werte (Cloud und lokal), Soletemperaturen, Warmwasser,
   Energiezähler, Leistung von Verdichter und elektrischem Zuheizer, lokaler
   Zugang
+
+### Bosch Condens GC9000iW
+
+- **Art:** Gas-Brennwertkessel
+- **Gateway:** MB LANi (iCom_Low_NSC_v1)
+- **Bestätigt:** Anmeldung mit SingleKey ID und Einrichtung des Cloud-Zugangs
+  mit 0.9.5 (gemeldet von permutus in Diskussion #81)
 
 ### Buderus Logatherm WLW176i
 

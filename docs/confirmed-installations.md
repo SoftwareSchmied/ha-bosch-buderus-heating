@@ -19,7 +19,7 @@ and keep serial numbers, gateway IDs and account details out of your post.
 
 Thank you to everyone who has shared their system and test results.
 
-Last updated: 2026-12-18.
+Last updated: 2027-01-02.
 
 ## Tested heaters
 
@@ -29,6 +29,7 @@ Last updated: 2026-12-18.
 | [Bosch Compress 6000 AWM](#bosch-compress-6000-awm) | air-to-water heat pump | – | iCom IP module | energy recordings |
 | [Bosch Compress 6800i AW](#bosch-compress-6800i-aw) | air-to-water heat pump | UI 800 | K40RF | readings, local access, silent mode, temperatures |
 | [Bosch Compress 7800i LW](#bosch-compress-7800i-lw) | brine-to-water heat pump | – | K40RF | readings, local access, energy |
+| [Bosch Condens GC9000iW](#bosch-condens-gc9000iw) | gas condensing boiler | – | MB LANi (iCom) | sign-in and cloud setup |
 | [Buderus Logatherm WLW176i](#buderus-logatherm-wlw176i) | air-to-water heat pump | BC400 | MX400 (K40RF) | readings, controls, faults, operation without cloud |
 | [Buderus Logatherm WLW186i](#buderus-logatherm-wlw186i) | air-to-water heat pump | BC400 | MX400 (K40RF) | readings, heating and hot water controls, local access |
 | [Buderus Logatherm WLW196i](#buderus-logatherm-wlw196i) | air-to-water heat pump | – | MX300 (K30) | readings, holidays, dew point |
@@ -93,6 +94,13 @@ Last updated: 2026-12-18.
 - **Gateway:** K40RF, firmware 15.00.01
 - **Confirmed:** readings (cloud and local), brine temperatures, hot water,
   energy counters, compressor and electric heater power, local access
+
+### Bosch Condens GC9000iW
+
+- **Type:** gas condensing boiler
+- **Gateway:** MB LANi (iCom_Low_NSC_v1)
+- **Confirmed:** sign-in with SingleKey ID and cloud access setup with 0.9.5
+  (reported by permutus in discussion #81)
 
 ### Buderus Logatherm WLW176i
 
